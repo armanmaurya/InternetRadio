@@ -566,4 +566,26 @@
     <string name="settings_auto_switch_on_stream_end">Cambio automatico di stazione</string>
     <string name="settings_auto_switch_on_stream_end_desc">Riproduci la stazione successiva se termina lo streaming</string>
     <string name="home_no_stations_found">Nessuna stazione trovata</string>
+    <string name="settings_audio_section">Audio</string>
+    <string name="player_mode_radio">Radio</string>
+    <string name="player_mode_recording">Registrazione</string>
+    <string name="player_cd_switch_to_radio">Passa al lettore radio</string>
+    <string name="player_cd_switch_to_recording">Passa al lettore di registrazione</string>
+    <string name="recording_cd_rewind_5s">Torna indietro di 5 secondi</string>
+    <string name="recording_cd_forward_5s">Vai avanti di 5 secondi</string>
+    <string name="recording_label_station">Stazione</string>
+    <string name="recording_label_duration">Durata</string>
+    <string name="recording_label_size">Dimensione</string>
+    <string name="recording_label_recorded_at">Registrato</string>
+    <string name="recording_label_file">File</string>
+    <string name="recording_label_note">Nota</string>
+    <string name="recording_file_copied">Nome del file copiato</string>
+    <string name="settings_equalizer_title">Equalizzatore</string>
+    <string name="settings_equalizer_off">Disattivato</string>
+    <string name="settings_equalizer_enabled">Attivato</string>
+    <string name="settings_equalizer_enable_label">Attiva equalizzatore</string>
+    <string name="settings_equalizer_reset">Reimposta</string>
+    <string name="settings_equalizer_presets">Predefiniti</string>
+    <string name="settings_equalizer_preamp">Preamplificatore</string>
+    <string name="settings_equalizer_bands">Bande di frequenza</string>
 </resources>
