@@ -592,4 +592,6 @@
     <string name="equalizer_preset_classical">Clasic</string>
     <string name="equalizer_preset_custom">Personalizat</string>
     <string name="equalizer_cd_band_slider">%1$s Hz amplificare bandă</string>
+    <string name="player_mode_radio">Radio</string>
+    <string name="player_mode_recording">Înregistrare</string>
 </resources>
