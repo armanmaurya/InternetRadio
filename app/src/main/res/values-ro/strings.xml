@@ -594,4 +594,6 @@
     <string name="equalizer_cd_band_slider">%1$s Hz amplificare bandă</string>
     <string name="player_mode_radio">Radio</string>
     <string name="player_mode_recording">Înregistrare</string>
+    <string name="player_cd_switch_to_radio">Comută la playerul radio</string>
+    <string name="player_cd_switch_to_recording">Comută la playerul de înregistrări</string>
 </resources>
