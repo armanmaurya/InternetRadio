@@ -609,4 +609,17 @@
     <string name="equalizer_preset_custom">Niestandardowy</string>
     <string name="equalizer_cd_band_slider">Wzmocnienie pasma %1$s Hz</string>
     <string name="settings_audio_section">Dźwięk</string>
+    <string name="player_mode_radio">Radio</string>
+    <string name="player_mode_recording">Nagrywanie</string>
+    <string name="player_cd_switch_to_radio">Przełącz na odtwarzacz radia</string>
+    <string name="player_cd_switch_to_recording">Przełącz na odtwarzacz nagrań</string>
+    <string name="recording_cd_rewind_5s">Przewiń do tyłu o 5 sekund</string>
+    <string name="recording_cd_forward_5s">Przewiń do przodu o 5 sekund</string>
+    <string name="recording_label_station">Stacja</string>
+    <string name="recording_label_duration">Czas trwania</string>
+    <string name="recording_label_size">Rozmiar</string>
+    <string name="recording_label_recorded_at">Nagrano</string>
+    <string name="recording_label_file">Plik</string>
+    <string name="recording_label_note">Notatka</string>
+    <string name="recording_file_copied">Skopiowano nazwę pliku</string>
 </resources>
