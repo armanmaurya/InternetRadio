@@ -88,6 +88,7 @@
     <string name="settings_update_failed">Suche nach Aktualisierungen fehlgeschlagen</string>
     <string name="settings_support_app">Unterstütze die App</string>
     <string name="settings_default_tab">Standardtab beim Start</string>
+    <string name="settings_audio_section">Audio</string>
     <string name="settings_player_section">Wiedergabe</string>
     <string name="settings_stop_on_audio_noisy">Pause bei Gerätetrennung</string>
     <string name="settings_stop_on_audio_noisy_desc">Wiedergabe pausieren, wenn Bluetooth- oder kabelgebundene Kopfhörer getrennt werden</string>
@@ -623,4 +624,44 @@
     <string name="recording_folder_access_message">Erlaube Zugriff auf Musik/Internet Radio um Titellisten zu behalten, Notizen füt Aufnahmen zu speichern und ältere Aufnahmen anzuzeigen. (Aufnahmen funktionieren auch ohne diese Berechtigung)</string>
     <string name="recording_folder_access_grant">Zugriff erlauben</string>
     <string name="recording_folder_access_wrong_folder">Wähle den Musik/Internet Radio Ordner aus</string>
+    <string name="player_mode_radio">Radio</string>
+    <string name="player_mode_recording">Aufnahme</string>
+    <string name="player_cd_switch_to_radio">Zum Radioplayer wechseln</string>
+    <string name="player_cd_switch_to_recording">Zum Aufnahmeplayer wechseln</string>
+    <string name="recording_cd_rewind_5s">5 Sekunden zurückspulen</string>
+    <string name="recording_cd_forward_5s">5 Sekunden vorspulen</string>
+    <string name="recording_label_station">Sender</string>
+    <string name="recording_label_duration">Dauer</string>
+    <string name="recording_label_size">Größe</string>
+    <string name="recording_label_recorded_at">Aufgenommen</string>
+    <string name="recording_label_file">Datei</string>
+    <string name="recording_label_note">Notiz</string>
+    <string name="recording_file_copied">Dateiname kopiert</string>
+
+    <!-- Equalizer -->
+    <string name="settings_equalizer_title">Equalizer</string>
+    <string name="settings_equalizer_off">Aus</string>
+    <string name="settings_equalizer_enabled">An</string>
+    <string name="settings_equalizer_enable_label">Equalizer einschalten</string>
+    <string name="settings_equalizer_enable_desc">Live-Radio und Audioaufnahmen gestalten</string>
+    <string name="settings_equalizer_reset">Zurücksetzen</string>
+    <string name="settings_equalizer_presets">Voreinstellungen</string>
+    <string name="settings_equalizer_preamp">Vorverstärker</string>
+    <string name="settings_equalizer_bands">Frequenzbänder</string>
+    <string name="settings_equalizer_cast_notice">Der Equalizer gilt nur für die Gerätewiedergabe, nicht für aktive Cast-Geräte.</string>
+    <string name="settings_equalizer_system_panel">System-Equalizer öffnen</string>
+    <string name="settings_equalizer_system_panel_desc">Nutze die Audioeffekteinstellungen des Gerätes</string>
+    <string name="settings_equalizer_tv_hint">Drücke OK beim Frequenzband oder Vorverstärker zum anpassen · Zurück zum Beenden</string>
+    <string name="settings_equalizer_tv_editing_band_hint">Auf/Ab verändert dB · OK oder Zurück zum Beenden</string>
+    <string name="settings_equalizer_tv_editing_preamp_hint">Links/Rechts verändert Vorverstärker dB · OK oder Zurück zum Beenden</string>
+    <string name="equalizer_preset_flat">Neutral/Ausgeglichen</string>
+    <string name="equalizer_preset_vocal">Gesang / Sprache</string>
+    <string name="equalizer_preset_bass_boost">Bassverstärkung</string>
+    <string name="equalizer_preset_treble_boost">Höhenverstärkung</string>
+    <string name="equalizer_preset_rock">Rock</string>
+    <string name="equalizer_preset_pop">Pop</string>
+    <string name="equalizer_preset_jazz">Jazz</string>
+    <string name="equalizer_preset_classical">Klassik</string>
+    <string name="equalizer_preset_custom">Benutzerdefiniert</string>
+    <string name="equalizer_cd_band_slider">%1$s Hz Bandverstärkung</string>
 </resources>
