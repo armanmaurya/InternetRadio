@@ -596,4 +596,13 @@
     <string name="player_mode_recording">Înregistrare</string>
     <string name="player_cd_switch_to_radio">Comută la playerul radio</string>
     <string name="player_cd_switch_to_recording">Comută la playerul de înregistrări</string>
+    <string name="recording_cd_rewind_5s">Derulează înapoi cu 5 secunde</string>
+    <string name="recording_cd_forward_5s">Derulează cu 5 secunde înainte</string>
+    <string name="recording_label_station">Stație</string>
+    <string name="recording_label_duration">Durată</string>
+    <string name="recording_label_size">Dimensiune</string>
+    <string name="recording_label_recorded_at">Înregistrat</string>
+    <string name="recording_label_file">Fișier</string>
+    <string name="recording_label_note">Notă</string>
+    <string name="recording_file_copied">Numele fișierului a fost copiat</string>
 </resources>
