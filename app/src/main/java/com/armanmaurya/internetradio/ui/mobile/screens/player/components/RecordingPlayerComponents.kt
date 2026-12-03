@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,23 +61,27 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -86,9 +91,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -100,9 +103,12 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.ui.mobile.components.RecordingFileItem
 import com.armanmaurya.internetradio.ui.mobile.screens.home.tabs.recordings.components.NowPlayingTrackQueue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.round
 import kotlin.math.sin
 
@@ -113,10 +119,11 @@ internal fun RecordingArtworkContent(
     showStationThumbnails: Boolean,
     showCoverArt: Boolean,
     onToggleCoverArt: () -> Unit,
-    baseExpandedSize: Dp,
-    progress: Float,
-    historyProgress: Float,
-    currentScale: Float
+    modifier: Modifier = Modifier,
+    overlaySize: Dp = 48.dp,
+    overlayPadding: Dp = 8.dp,
+    overlayCornerRadius: Dp = 6.dp,
+    clickable: Boolean = true
 ) {
     val context = LocalContext.current
     val coverUrl = trackCoverArtUrl?.takeIf { it.isNotBlank() }
@@ -126,19 +133,24 @@ internal fun RecordingArtworkContent(
         targetValue = if (isShowingCover) 1f else 0f,
         label = "recCoverFraction"
     )
-    val visualOverlaySize = lerp(lerp(16.dp, 48.dp, progress), 16.dp, historyProgress)
-    val overlaySize = visualOverlaySize / currentScale
-    val visualOverlayPadding = lerp(lerp(2.dp, 8.dp, progress), 2.dp, historyProgress)
-    val overlayPadding = visualOverlayPadding / currentScale
-    val animatedThumbSize = lerp(baseExpandedSize, overlaySize, coverFraction)
-    val animatedThumbPadding = lerp(0.dp, overlayPadding, coverFraction)
-    val animatedCornerRadius = lerp(0.dp, 6.dp / currentScale, coverFraction)
 
-    Box(
-        modifier = Modifier
+    BoxWithConstraints(
+        modifier = modifier
             .fillMaxSize()
-            .clickable(enabled = hasCoverArt, onClick = onToggleCoverArt)
+            .then(
+                if (clickable) {
+                    Modifier.clickable(enabled = hasCoverArt, onClick = onToggleCoverArt)
+                } else {
+                    Modifier
+                }
+            )
     ) {
+        val targetBadgeSize = overlaySize.coerceAtMost(minOf(maxWidth, maxHeight))
+        val animatedThumbWidth = lerp(maxWidth, targetBadgeSize, coverFraction)
+        val animatedThumbHeight = lerp(maxHeight, targetBadgeSize, coverFraction)
+        val animatedThumbPadding = lerp(0.dp, overlayPadding, coverFraction)
+        val animatedCornerRadius = lerp(0.dp, overlayCornerRadius, coverFraction)
+
         if (showStationThumbnails && hasCoverArt) {
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
@@ -166,14 +178,14 @@ internal fun RecordingArtworkContent(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(animatedThumbPadding)
-                    .size(animatedThumbSize)
+                    .size(width = animatedThumbWidth, height = animatedThumbHeight)
                     .clip(RoundedCornerShape(animatedCornerRadius))
                     .then(
                         if (isShowingCover) {
                             Modifier
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
-                                    1.dp / currentScale,
+                                    1.dp,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                     RoundedCornerShape(animatedCornerRadius)
                                 )
@@ -182,22 +194,10 @@ internal fun RecordingArtworkContent(
                         }
                     ),
                 error = {
-                    RecordingFallbackArtwork(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(animatedThumbPadding)
-                            .size(animatedThumbSize)
-                            .clip(RoundedCornerShape(animatedCornerRadius))
-                    )
+                    RecordingFallbackArtwork(modifier = Modifier.fillMaxSize())
                 },
                 loading = {
-                    RecordingFallbackArtwork(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(animatedThumbPadding)
-                            .size(animatedThumbSize)
-                            .clip(RoundedCornerShape(animatedCornerRadius))
-                    )
+                    RecordingFallbackArtwork(modifier = Modifier.fillMaxSize())
                 }
             )
         } else {
@@ -205,14 +205,14 @@ internal fun RecordingArtworkContent(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(animatedThumbPadding)
-                    .size(animatedThumbSize)
+                    .size(width = animatedThumbWidth, height = animatedThumbHeight)
                     .clip(RoundedCornerShape(animatedCornerRadius))
                     .then(
                         if (isShowingCover) {
                             Modifier
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
-                                    1.dp / currentScale,
+                                    1.dp,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                     RoundedCornerShape(animatedCornerRadius)
                                 )
@@ -242,20 +242,387 @@ private fun RecordingFallbackArtwork(modifier: Modifier = Modifier) {
     }
 }
 
+internal fun computeRecordingFraction(positionMs: Double, durationMs: Long): Float {
+    if (durationMs <= 1L) return 0f
+    return (positionMs / durationMs.toDouble()).toFloat().coerceIn(0f, 1f)
+}
+
+/**
+ * Produces frame-rate-smooth recording progress by advancing at playback speed between player
+ * position samples, phase-locking gently to live player position, gliding smoothly across seek
+ * jumps, and keeping user scrubbing instantaneous.
+ */
+internal class SmoothRecordingProgressTracker(
+    initialPositionMs: Long,
+    initialDurationMs: Long
+) {
+    companion object {
+        internal const val SEEK_GLIDE_DURATION_MS = 180.0
+        private const val PHASE_LOCK_TAU_MS = 120.0
+        private const val JUMP_THRESHOLD_MS = 300.0
+        private const val BACKWARD_JUMP_THRESHOLD_MS = 80L
+        private const val IDLE_JITTER_THRESHOLD_MS = 50.0
+        private const val SCRUB_HOLD_NANOS = 350_000_000L
+        private const val BACKGROUND_RESUME_MS = 500.0
+        private const val HITCH_CHECK_MS = 80.0
+        private const val LOOP_PREV_FRACTION_THRESHOLD = 0.85f
+        private const val LOOP_RESET_MAX_POS_MS = 1_500L
+        private const val LOOP_MIN_DURATION_MS = 5_000L
+    }
+
+    var smoothedPositionMs: Double = initialPositionMs.coerceAtLeast(0L).toDouble()
+        private set
+    private var lastRawPositionMs: Long = initialPositionMs.coerceAtLeast(0L)
+    private var durationMs: Long = initialDurationMs
+
+    private var isAnimatingSeek: Boolean = false
+    private var seekStartMs: Double = 0.0
+    private var seekTargetMs: Double = 0.0
+    private var seekElapsedMs: Double = 0.0
+
+    private var pendingScrubTargetMs: Double? = null
+    private var pendingScrubExpiryNanos: Long = 0L
+
+    val needsFrameLoop: Boolean
+        get() = isAnimatingSeek
+
+    fun fraction(): Float = computeRecordingFraction(smoothedPositionMs, durationMs)
+
+    fun reset(positionMs: Long, durationMs: Long) {
+        val clampedPos = positionMs.coerceAtLeast(0L)
+        this.durationMs = durationMs
+        smoothedPositionMs = clampToDuration(clampedPos.toDouble(), durationMs)
+        lastRawPositionMs = clampedPos
+        isAnimatingSeek = false
+        pendingScrubTargetMs = null
+    }
+
+    fun onScrub(scrubFraction: Float, durationMs: Long) {
+        this.durationMs = durationMs
+        val target = (scrubFraction.coerceIn(0f, 1f) * durationMs.coerceAtLeast(1L)).toDouble()
+        smoothedPositionMs = clampToDuration(target, durationMs)
+        lastRawPositionMs = target.toLong()
+        isAnimatingSeek = false
+        pendingScrubTargetMs = null
+    }
+
+    fun onScrubEnd(scrubFraction: Float, durationMs: Long, nowNanos: Long) {
+        this.durationMs = durationMs
+        val target = clampToDuration(
+            (scrubFraction.coerceIn(0f, 1f) * durationMs.coerceAtLeast(1L)).toDouble(),
+            durationMs
+        )
+        smoothedPositionMs = target
+        lastRawPositionMs = target.toLong()
+        isAnimatingSeek = false
+        pendingScrubTargetMs = target
+        pendingScrubExpiryNanos = nowNanos + SCRUB_HOLD_NANOS
+    }
+
+    /**
+     * Handles state changes while paused and idle; returns true if a smooth seek glide should run.
+     */
+    fun onIdleStateSample(rawPositionMs: Long, durationMs: Long, nowNanos: Long): Boolean {
+        this.durationMs = durationMs
+        val raw = rawPositionMs.coerceAtLeast(0L)
+
+        val scrubHold = pendingScrubTargetMs
+        if (scrubHold != null) {
+            if (abs(raw - scrubHold) <= 250.0 || nowNanos >= pendingScrubExpiryNanos) {
+                pendingScrubTargetMs = null
+                lastRawPositionMs = raw
+                if (abs(raw - smoothedPositionMs) <= 250.0) {
+                    smoothedPositionMs = clampToDuration(raw.toDouble(), durationMs)
+                    return false
+                }
+            } else {
+                return false
+            }
+        }
+
+        val clampedRaw = clampToDuration(raw.toDouble(), durationMs)
+        val delta = abs(clampedRaw - smoothedPositionMs)
+        val isEndReset = fraction() > LOOP_PREV_FRACTION_THRESHOLD &&
+            raw < LOOP_RESET_MAX_POS_MS &&
+            durationMs > LOOP_MIN_DURATION_MS
+
+        if (isEndReset || delta <= IDLE_JITTER_THRESHOLD_MS) {
+            smoothedPositionMs = clampedRaw
+            lastRawPositionMs = raw
+            isAnimatingSeek = false
+            return false
+        }
+
+        startSeekAnimation(clampedRaw)
+        lastRawPositionMs = raw
+        return true
+    }
+
+    fun stepFrame(
+        dtMs: Double,
+        rawWallDeltaMs: Double,
+        rawPositionMs: Long,
+        durationMs: Long,
+        isPlaying: Boolean,
+        playbackSpeed: Float,
+        nowNanos: Long
+    ) {
+        this.durationMs = durationMs
+        val raw = rawPositionMs.coerceAtLeast(0L)
+        val speed = playbackSpeed.coerceAtLeast(0.1f)
+        val maxPos = if (durationMs > 1L) durationMs.toDouble() else Double.MAX_VALUE
+
+        val scrubHold = pendingScrubTargetMs
+        if (scrubHold != null) {
+            if (abs(raw - scrubHold) <= 250.0 || nowNanos >= pendingScrubExpiryNanos) {
+                pendingScrubTargetMs = null
+                lastRawPositionMs = raw
+            } else {
+                if (isPlaying && dtMs > 0.0) {
+                    smoothedPositionMs = (smoothedPositionMs + dtMs * speed).coerceAtMost(maxPos)
+                }
+                return
+            }
+        }
+
+        // Resuming after a long UI suspension (e.g. app backgrounded) should snap to live position.
+        if (rawWallDeltaMs > BACKGROUND_RESUME_MS) {
+            smoothedPositionMs = raw.toDouble().coerceAtMost(maxPos)
+            isAnimatingSeek = false
+            lastRawPositionMs = raw
+            return
+        }
+
+        val referencePos = if (isAnimatingSeek) seekTargetMs else smoothedPositionMs
+        val jumpThreshold = JUMP_THRESHOLD_MS * speed.coerceAtLeast(1.0f)
+        val isForwardJump = raw - referencePos > jumpThreshold
+        val isBackwardJump = referencePos - raw > jumpThreshold ||
+            raw < lastRawPositionMs - BACKWARD_JUMP_THRESHOLD_MS
+
+        if (isForwardJump || isBackwardJump) {
+            val expectedAfterHitch = referencePos + rawWallDeltaMs * speed
+            val matchesWallClock = rawWallDeltaMs > HITCH_CHECK_MS &&
+                raw >= lastRawPositionMs &&
+                abs(raw - expectedAfterHitch) <= jumpThreshold
+
+            if (matchesWallClock) {
+                smoothedPositionMs = raw.toDouble().coerceAtMost(maxPos)
+                isAnimatingSeek = false
+            } else {
+                val isLoopReset = fraction() > LOOP_PREV_FRACTION_THRESHOLD &&
+                    raw < LOOP_RESET_MAX_POS_MS &&
+                    durationMs > LOOP_MIN_DURATION_MS
+                if (isLoopReset) {
+                    smoothedPositionMs = raw.toDouble().coerceAtMost(maxPos)
+                    isAnimatingSeek = false
+                } else {
+                    startSeekAnimation(raw.toDouble().coerceAtMost(maxPos))
+                }
+            }
+        }
+
+        if (isAnimatingSeek) {
+            seekElapsedMs += dtMs
+            if (isPlaying && dtMs > 0.0) {
+                val predictedTarget = seekTargetMs + dtMs * speed
+                val pullAlpha = 1.0 - exp(-dtMs / PHASE_LOCK_TAU_MS)
+                val upperTargetBound = (raw + 250.0 * speed).coerceAtLeast(raw.toDouble()).coerceAtMost(maxPos)
+                seekTargetMs = (predictedTarget + (raw - predictedTarget) * pullAlpha)
+                    .coerceIn(seekTargetMs.coerceAtMost(upperTargetBound), upperTargetBound)
+            }
+            val t = (seekElapsedMs / SEEK_GLIDE_DURATION_MS).coerceIn(0.0, 1.0)
+            val eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+            smoothedPositionMs = (seekStartMs + (seekTargetMs - seekStartMs) * eased).coerceAtMost(maxPos)
+            if (t >= 1.0) {
+                isAnimatingSeek = false
+                smoothedPositionMs = seekTargetMs
+            }
+        } else if (isPlaying && dtMs > 0.0) {
+            val predicted = smoothedPositionMs + dtMs * speed
+            val pullAlpha = 1.0 - exp(-dtMs / PHASE_LOCK_TAU_MS)
+            val locked = predicted + (raw - predicted) * pullAlpha
+            val upperBound = (raw + 250.0 * speed).coerceAtLeast(raw.toDouble()).coerceAtMost(maxPos)
+            smoothedPositionMs = locked.coerceIn(smoothedPositionMs.coerceAtMost(upperBound), upperBound)
+        }
+
+        lastRawPositionMs = raw
+    }
+
+    private fun startSeekAnimation(targetMs: Double) {
+        seekStartMs = smoothedPositionMs
+        seekTargetMs = targetMs
+        seekElapsedMs = 0.0
+        isAnimatingSeek = true
+    }
+
+    private fun clampToDuration(positionMs: Double, durationMs: Long): Double {
+        return if (durationMs > 1L) positionMs.coerceIn(0.0, durationMs.toDouble()) else positionMs.coerceAtLeast(0.0)
+    }
+}
+
+private data class SmoothIdleSnapshot(
+    val isPlaying: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+    val isScrubbing: Boolean,
+    val scrubFraction: Float
+)
+
+@Composable
+internal fun rememberSmoothRecordingFraction(
+    recordingUri: Uri?,
+    currentPositionMs: Long,
+    durationMs: Long,
+    isPlaying: Boolean,
+    playbackSpeed: Float = 1.0f,
+    getCurrentPositionRealtime: (() -> Long)? = null,
+    isScrubbing: Boolean = false,
+    scrubFraction: Float = 0f
+): State<Float> {
+    val latestPositionMs by rememberUpdatedState(currentPositionMs)
+    val latestDurationMs by rememberUpdatedState(durationMs)
+    val latestIsPlaying by rememberUpdatedState(isPlaying)
+    val latestPlaybackSpeed by rememberUpdatedState(playbackSpeed)
+    val latestGetRealtime by rememberUpdatedState(getCurrentPositionRealtime)
+    val latestIsScrubbing by rememberUpdatedState(isScrubbing)
+    val latestScrubFraction by rememberUpdatedState(scrubFraction)
+
+    val tracker = remember(recordingUri) {
+        val initialPos = (getCurrentPositionRealtime?.invoke() ?: currentPositionMs).coerceAtLeast(0L)
+        SmoothRecordingProgressTracker(initialPos, durationMs)
+    }
+    val fractionState = remember(recordingUri) {
+        mutableFloatStateOf(
+            if (isScrubbing && durationMs > 1L) scrubFraction.coerceIn(0f, 1f)
+            else tracker.fraction()
+        )
+    }
+
+    LaunchedEffect(recordingUri) {
+        if (recordingUri == null) {
+            fractionState.floatValue = 0f
+            return@LaunchedEffect
+        }
+
+        val startPos = (latestGetRealtime?.invoke() ?: latestPositionMs).coerceAtLeast(0L)
+        tracker.reset(startPos, latestDurationMs)
+        fractionState.floatValue = if (latestIsScrubbing && latestDurationMs > 1L) {
+            latestScrubFraction.coerceIn(0f, 1f)
+        } else {
+            tracker.fraction()
+        }
+
+        var wasScrubbing = latestIsScrubbing
+
+        while (isActive) {
+            if (!latestIsPlaying && !tracker.needsFrameLoop) {
+                snapshotFlow {
+                    SmoothIdleSnapshot(
+                        isPlaying = latestIsPlaying,
+                        positionMs = latestPositionMs,
+                        durationMs = latestDurationMs,
+                        isScrubbing = latestIsScrubbing,
+                        scrubFraction = latestScrubFraction
+                    )
+                }.first { snap ->
+                    if (snap.isScrubbing) {
+                        tracker.onScrub(snap.scrubFraction, snap.durationMs)
+                        fractionState.floatValue = if (snap.durationMs > 1L) {
+                            snap.scrubFraction.coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        wasScrubbing = true
+                        false
+                    } else if (wasScrubbing) {
+                        tracker.onScrubEnd(snap.scrubFraction, snap.durationMs, System.nanoTime())
+                        fractionState.floatValue = tracker.fraction()
+                        wasScrubbing = false
+                        snap.isPlaying
+                    } else {
+                        val needsGlide = tracker.onIdleStateSample(
+                            rawPositionMs = snap.positionMs,
+                            durationMs = snap.durationMs,
+                            nowNanos = System.nanoTime()
+                        )
+                        fractionState.floatValue = tracker.fraction()
+                        snap.isPlaying || needsGlide
+                    }
+                }
+            }
+
+            var prevFrameNanos = 0L
+            while (isActive && (latestIsPlaying || tracker.needsFrameLoop || latestIsScrubbing || wasScrubbing)) {
+                withFrameNanos { frameNanos ->
+                    val rawWallDeltaMs = if (prevFrameNanos == 0L) {
+                        0.0
+                    } else {
+                        (frameNanos - prevFrameNanos) / 1_000_000.0
+                    }
+                    val dtMs = rawWallDeltaMs.coerceIn(0.0, 50.0)
+                    prevFrameNanos = frameNanos
+
+                    val effDur = latestDurationMs
+                    if (latestIsScrubbing) {
+                        tracker.onScrub(latestScrubFraction, effDur)
+                        wasScrubbing = true
+                        fractionState.floatValue = if (effDur > 1L) {
+                            latestScrubFraction.coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        return@withFrameNanos
+                    }
+                    if (wasScrubbing) {
+                        tracker.onScrubEnd(latestScrubFraction, effDur, System.nanoTime())
+                        wasScrubbing = false
+                        fractionState.floatValue = tracker.fraction()
+                        return@withFrameNanos
+                    }
+
+                    val rawPos = (latestGetRealtime?.invoke() ?: latestPositionMs).coerceAtLeast(0L)
+                    tracker.stepFrame(
+                        dtMs = dtMs,
+                        rawWallDeltaMs = rawWallDeltaMs,
+                        rawPositionMs = rawPos,
+                        durationMs = effDur,
+                        isPlaying = latestIsPlaying,
+                        playbackSpeed = latestPlaybackSpeed,
+                        nowNanos = System.nanoTime()
+                    )
+                    fractionState.floatValue = tracker.fraction()
+                }
+            }
+        }
+    }
+
+    return fractionState
+}
+
 @Composable
 internal fun RecordingSeekBarSection(
     recordingUri: Uri,
     currentPositionMs: Long,
     durationMs: Long,
     isPlaying: Boolean,
+    playbackSpeed: Float = 1.0f,
+    getCurrentPositionRealtime: (() -> Long)? = null,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val effectiveDuration = durationMs.coerceAtLeast(1L)
     var isScrubbing by remember(recordingUri) { mutableStateOf(false) }
     var scrubFraction by remember(recordingUri) { mutableFloatStateOf(0f) }
-    val liveFraction = (currentPositionMs.toFloat() / effectiveDuration).coerceIn(0f, 1f)
-    val displayedFraction = if (isScrubbing) scrubFraction else liveFraction
+    val smoothFractionState = rememberSmoothRecordingFraction(
+        recordingUri = recordingUri,
+        currentPositionMs = currentPositionMs,
+        durationMs = effectiveDuration,
+        isPlaying = isPlaying,
+        playbackSpeed = playbackSpeed,
+        getCurrentPositionRealtime = getCurrentPositionRealtime,
+        isScrubbing = isScrubbing,
+        scrubFraction = scrubFraction
+    )
     val displayedPositionMs = if (isScrubbing) (scrubFraction * effectiveDuration).toLong() else currentPositionMs
     val elapsedText = DateUtils.formatElapsedTime((displayedPositionMs / 1000L).coerceAtLeast(0L))
     val totalText = if (effectiveDuration > 1L) DateUtils.formatElapsedTime(effectiveDuration / 1000L) else "00:00"
@@ -282,7 +649,10 @@ internal fun RecordingSeekBarSection(
         customItem(
             buttonGroupContent = {
                 FilledTonalIconButton(
-                    onClick = { onSeek((currentPositionMs - 5_000L).coerceAtLeast(0L)) },
+                    onClick = {
+                        val basePos = getCurrentPositionRealtime?.invoke() ?: currentPositionMs
+                        onSeek((basePos - 5_000L).coerceAtLeast(0L))
+                    },
                     shapes = skipButtonShapes,
                     colors = skipButtonColors,
                     interactionSource = replayInteraction,
@@ -305,7 +675,9 @@ internal fun RecordingSeekBarSection(
             buttonGroupContent = {
                 WaterWaveProgressPill(
                     recordingUri = recordingUri,
-                    displayedFraction = displayedFraction,
+                    fractionProvider = {
+                        if (isScrubbing) scrubFraction.coerceIn(0f, 1f) else smoothFractionState.value
+                    },
                     isPlaying = isPlaying,
                     isScrubbing = isScrubbing,
                     elapsedText = elapsedText,
@@ -332,7 +704,10 @@ internal fun RecordingSeekBarSection(
         customItem(
             buttonGroupContent = {
                 FilledTonalIconButton(
-                    onClick = { onSeek((currentPositionMs + 5_000L).coerceAtMost(effectiveDuration)) },
+                    onClick = {
+                        val basePos = getCurrentPositionRealtime?.invoke() ?: currentPositionMs
+                        onSeek((basePos + 5_000L).coerceAtMost(effectiveDuration))
+                    },
                     shapes = skipButtonShapes,
                     colors = skipButtonColors,
                     interactionSource = forwardInteraction,
@@ -354,9 +729,9 @@ internal fun RecordingSeekBarSection(
 }
 
 @Composable
-private fun WaterWaveProgressPill(
+internal fun WaterWaveProgressPill(
     recordingUri: Uri,
-    displayedFraction: Float,
+    fractionProvider: () -> Float,
     isPlaying: Boolean,
     isScrubbing: Boolean,
     elapsedText: String,
@@ -368,15 +743,19 @@ private fun WaterWaveProgressPill(
     onTapSeek: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val waveAmplitudeFraction by animateFloatAsState(
+    val waveAmplitudeState = animateFloatAsState(
         targetValue = if (isPlaying || isScrubbing) 1f else 0f,
         label = "waterWaveAmplitude"
     )
-    val wavePhase: Float
-    val surgePhase: Float
-    if (isPlaying || waveAmplitudeFraction > 0.01f) {
+    val latestIsPlaying by rememberUpdatedState(isPlaying)
+    val shouldRunWave by remember {
+        derivedStateOf { latestIsPlaying || waveAmplitudeState.value > 0.01f }
+    }
+    val phaseState: State<Float>
+    val surgeState: State<Float>
+    if (shouldRunWave) {
         val transition = rememberInfiniteTransition(label = "waterWave")
-        val phase by transition.animateFloat(
+        phaseState = transition.animateFloat(
             initialValue = 0f,
             targetValue = (2f * PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -385,7 +764,7 @@ private fun WaterWaveProgressPill(
             ),
             label = "waterWavePhase"
         )
-        val surge by transition.animateFloat(
+        surgeState = transition.animateFloat(
             initialValue = 0f,
             targetValue = (2f * PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -394,36 +773,15 @@ private fun WaterWaveProgressPill(
             ),
             label = "waterWaveSurge"
         )
-        wavePhase = phase
-        surgePhase = surge
     } else {
-        wavePhase = 0f
-        surgePhase = 0f
+        phaseState = remember { mutableFloatStateOf(0f) }
+        surgeState = remember { mutableFloatStateOf(0f) }
     }
 
-    val fractionState: State<Float> = rememberUpdatedState(displayedFraction)
-    val phaseState: State<Float> = rememberUpdatedState(wavePhase)
-    val surgeState: State<Float> = rememberUpdatedState(surgePhase)
-    val amplitudeState: State<Float> = rememberUpdatedState(waveAmplitudeFraction)
-    val waveClipShape = remember {
-        object : Shape {
-            override fun createOutline(
-                size: androidx.compose.ui.geometry.Size,
-                layoutDirection: LayoutDirection,
-                density: Density
-            ): Outline {
-                val maxAmpPx = with(density) { 6.dp.toPx() } * amplitudeState.value
-                val path = buildWaterWavePath(
-                    size = size,
-                    fillFraction = fractionState.value,
-                    phase = phaseState.value,
-                    surgePhase = surgeState.value,
-                    maxAmplitudePx = maxAmpPx
-                )
-                return Outline.Generic(path)
-            }
-        }
-    }
+    val latestFractionProvider by rememberUpdatedState(fractionProvider)
+    val backWavePath = remember { Path() }
+    val frontWavePath = remember { Path() }
+    val clipWavePath = remember { Path() }
 
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
@@ -460,25 +818,28 @@ private fun WaterWaveProgressPill(
             }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val maxAmpPx = 6.dp.toPx() * amplitudeState.value
+            val fillFraction = latestFractionProvider().coerceIn(0f, 1f)
+            val maxAmpPx = 6.dp.toPx() * waveAmplitudeState.value
             if (maxAmpPx > 0.5f) {
-                val backPath = buildWaterWavePath(
+                buildWaterWavePath(
                     size = size,
-                    fillFraction = (fractionState.value + (2.5.dp.toPx() / size.width.coerceAtLeast(1f))).coerceAtMost(1f),
+                    fillFraction = (fillFraction + (2.5.dp.toPx() / size.width.coerceAtLeast(1f))).coerceAtMost(1f),
                     phase = phaseState.value + 1.8f,
                     surgePhase = surgeState.value + 2.4f,
-                    maxAmplitudePx = maxAmpPx
+                    maxAmplitudePx = maxAmpPx,
+                    path = backWavePath
                 )
-                drawPath(path = backPath, color = primaryColor.copy(alpha = 0.3f))
+                drawPath(path = backWavePath, color = primaryColor.copy(alpha = 0.3f))
             }
-            val frontPath = buildWaterWavePath(
+            buildWaterWavePath(
                 size = size,
-                fillFraction = fractionState.value,
+                fillFraction = fillFraction,
                 phase = phaseState.value,
                 surgePhase = surgeState.value,
-                maxAmplitudePx = maxAmpPx
+                maxAmplitudePx = maxAmpPx,
+                path = frontWavePath
             )
-            drawPath(path = frontPath, color = primaryColor)
+            drawPath(path = frontWavePath, color = primaryColor)
         }
 
         // Base timestamps over unfilled container
@@ -496,9 +857,20 @@ private fun WaterWaveProgressPill(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    clip = true
-                    shape = waveClipShape
+                .drawWithContent {
+                    val fillFraction = latestFractionProvider().coerceIn(0f, 1f)
+                    val maxAmpPx = 6.dp.toPx() * waveAmplitudeState.value
+                    buildWaterWavePath(
+                        size = size,
+                        fillFraction = fillFraction,
+                        phase = phaseState.value,
+                        surgePhase = surgeState.value,
+                        maxAmplitudePx = maxAmpPx,
+                        path = clipWavePath
+                    )
+                    clipPath(clipWavePath) {
+                        this@drawWithContent.drawContent()
+                    }
                 }
         ) {
             RecordingTimeStack(
@@ -550,9 +922,10 @@ private fun buildWaterWavePath(
     fillFraction: Float,
     phase: Float,
     surgePhase: Float,
-    maxAmplitudePx: Float
+    maxAmplitudePx: Float,
+    path: Path = Path()
 ): Path {
-    val path = Path()
+    path.reset()
     val width = size.width
     val height = size.height
     if (width <= 0f || height <= 0f || fillFraction <= 0f) return path
@@ -574,7 +947,7 @@ private fun buildWaterWavePath(
         ((width - fillX) / maxPeak).coerceIn(0f, 1f)
     )
     val amp = maxAmplitudePx * edgeTaper
-    val steps = 36
+    val steps = 48
     val twoPi = (2f * PI).toFloat()
     path.moveTo(0f, 0f)
     for (i in 0..steps) {

@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.crossfade
@@ -45,10 +46,18 @@ fun SharedTransitionScope.TrackPill(
     isFetchingArtwork: Boolean,
     canSearch: Boolean,
     isSearchExpanded: Boolean,
-    onOpenSearch: (String) -> Unit
+    onOpenSearch: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
+    fillHeight: Boolean = false
 ) {
     // Wrap in Box with invisible placeholder to prevent layout shift when pill hides
-    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding),
+        contentAlignment = Alignment.Center
+    ) {
         // Invisible placeholder — keeps the space reserved always
         Row(
             modifier = Modifier
@@ -63,16 +72,18 @@ fun SharedTransitionScope.TrackPill(
                 maxLines = 1,
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp)
             )
-            Spacer(modifier = Modifier.size(36.dp))
-            Spacer(modifier = Modifier.size(36.dp))
+            Spacer(modifier = Modifier.size(30.dp))
+            Spacer(modifier = Modifier.size(30.dp))
         }
 
         // PILL: visible when dialog is closed
         AnimatedVisibility(
             visible = !isSearchExpanded,
             enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(300))
+            exit = fadeOut(tween(300)),
+            modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier
         ) {
+            val pillShape = RoundedCornerShape(16.dp)
             Row(
                 modifier = Modifier
                     .sharedBounds(
@@ -81,20 +92,20 @@ fun SharedTransitionScope.TrackPill(
                         enter = fadeIn(tween(300)),
                         exit = fadeOut(tween(300)),
                         boundsTransform = { _, _ -> tween(durationMillis = 350) },
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(12.dp))
+                        clipInOverlayDuringTransition = OverlayClip(pillShape)
                     )
-                    .fillMaxWidth()
+                    .then(if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                     .background(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = pillShape
                     )
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(pillShape)
                     .clickable {
                         if (canSearch) {
                             onOpenSearch(displayTrack)
                         }
                     }
-                    .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isFetchingArtwork) {
@@ -155,7 +166,7 @@ fun SharedTransitionScope.TrackPill(
                 )
                 // Decorative icons — no click, the whole pill row handles tap
                 Box(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(30.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -167,12 +178,12 @@ fun SharedTransitionScope.TrackPill(
                                 animatedVisibilityScope = this@AnimatedVisibility,
                                 boundsTransform = { _, _ -> tween(durationMillis = 350) }
                             )
-                            .size(20.dp),
+                            .size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Box(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(30.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -184,12 +195,12 @@ fun SharedTransitionScope.TrackPill(
                                 animatedVisibilityScope = this@AnimatedVisibility,
                                 boundsTransform = { _, _ -> tween(durationMillis = 350) }
                             )
-                            .size(20.dp),
+                            .size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Box(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(30.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -201,7 +212,7 @@ fun SharedTransitionScope.TrackPill(
                                 animatedVisibilityScope = this@AnimatedVisibility,
                                 boundsTransform = { _, _ -> tween(durationMillis = 350) }
                             )
-                            .size(20.dp),
+                            .size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

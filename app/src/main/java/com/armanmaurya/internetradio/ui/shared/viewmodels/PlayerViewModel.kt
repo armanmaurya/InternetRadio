@@ -19,6 +19,10 @@ import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.controller.RecordingController
 import kotlinx.coroutines.flow.first
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.HistorySessionGrouping
 import com.armanmaurya.internetradio.domain.usecase.recording.GetActiveRecordingsUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.StartRecordingUseCase
@@ -34,8 +38,10 @@ import com.armanmaurya.internetradio.core.provider.SvgProxyProvider
 import com.armanmaurya.internetradio.service.playback.engine.RetryStateTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -46,6 +52,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -843,5 +850,16 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             trackHistoryRepository.toggleTrackStarred(stationUuid, trackTitle, isStarred)
         }
+    }
+
+    private val _customGridLayouts = MutableStateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>>(emptyMap())
+    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>> = _customGridLayouts.asStateFlow()
+
+    fun updateGridLayout(orientation: PlayerOrientation, layout: PlayerGridLayout<StationWidgetType>, authoredSpec: GridSpec) {
+        _customGridLayouts.update { current -> current + (orientation to layout.copy(authoredSpec = authoredSpec)) }
+    }
+
+    fun resetGridLayout(orientation: PlayerOrientation) {
+        _customGridLayouts.update { current -> current - orientation }
     }
 }

@@ -685,6 +685,10 @@ class PlayerControllerImpl @Inject constructor(
     override fun stop() {
         flushPendingVolumeSave()
         android.util.Log.w("BlankSheetDebug", "stop() called", Throwable())
+        activeStation = null
+        currentPlaylist = emptyList()
+        _isBuffering.value = false
+        _isError.value = false
         controller?.let { player ->
             player.stop()
             player.clearMediaItems()
@@ -702,6 +706,15 @@ class PlayerControllerImpl @Inject constructor(
         _playbackSession.update {
             it.copy(
                 isPlaying = false,
+                currentStation = null,
+                currentPlaylist = emptyList(),
+                currentPlaylistIndex = -1,
+                currentTrack = null,
+                trackStartTime = null,
+                trackCoverArtUri = null,
+                cleanTrackName = null,
+                cleanArtistName = null,
+                rawTrackName = null,
                 sessionActiveDurationMs = 0L,
                 sessionResumeTimeMs = null
             )

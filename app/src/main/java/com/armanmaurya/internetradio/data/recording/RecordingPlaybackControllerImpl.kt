@@ -107,7 +107,8 @@ class RecordingPlaybackControllerImpl @Inject constructor(
 
     override fun getCurrentPositionRealtime(): Long {
         val p = player
-        return if (p != null && _isPlaying.value) {
+        val currentUri = _currentRecording.value?.uri?.toString()
+        return if (p != null && _isPlaying.value && (currentUri == null || p.currentMediaItem?.mediaId == currentUri)) {
             p.currentPosition.coerceAtLeast(0L)
         } else {
             _currentPositionMs.value
@@ -126,7 +127,10 @@ class RecordingPlaybackControllerImpl @Inject constructor(
                 } else {
                     stopProgressTracker()
                     _amplitude.value = 0f
-                    _currentPositionMs.value = exoPlayer.currentPosition
+                    val currentUri = _currentRecording.value?.uri?.toString()
+                    if (currentUri == null || exoPlayer.currentMediaItem?.mediaId == currentUri) {
+                        _currentPositionMs.value = exoPlayer.currentPosition
+                    }
                 }
             }
 
@@ -206,7 +210,10 @@ class RecordingPlaybackControllerImpl @Inject constructor(
 
         val isSameRecording = _currentRecording.value?.uri == recording.uri
         _currentRecording.value = recording
-        if (recording.durationMs > 0L) {
+        if (!isSameRecording) {
+            _currentPositionMs.value = 0L
+            _durationMs.value = if (recording.durationMs > 0L) recording.durationMs else 0L
+        } else if (recording.durationMs > 0L) {
             _durationMs.value = recording.durationMs
         }
 
@@ -426,10 +433,13 @@ class RecordingPlaybackControllerImpl @Inject constructor(
         progressJob = scope.launch {
             while (isActive && _isPlaying.value) {
                 player?.let { p ->
-                    _currentPositionMs.value = p.currentPosition
-                    val dur = p.duration
-                    if (dur > 0 && (_durationMs.value <= 0 || _durationMs.value == 1L)) {
-                        _durationMs.value = dur
+                    val currentUri = _currentRecording.value?.uri?.toString()
+                    if (currentUri == null || p.currentMediaItem?.mediaId == currentUri) {
+                        _currentPositionMs.value = p.currentPosition
+                        val dur = p.duration
+                        if (dur > 0 && (_durationMs.value <= 0 || _durationMs.value == 1L)) {
+                            _durationMs.value = dur
+                        }
                     }
                 }
                 delay(200)

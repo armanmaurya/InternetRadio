@@ -33,7 +33,7 @@ fun ScrollingWaveform(
 
     BoxWithConstraints(
         modifier = modifier
-            .height(48.dp)
+            .defaultMinSize(minHeight = 32.dp)
             .padding(vertical = 4.dp)
             .clipToBounds(),
         contentAlignment = Alignment.CenterStart
@@ -66,7 +66,7 @@ fun ScrollingWaveform(
             val spacingPx = with(density) { spacing.toPx() }
             
             val minHeightPx = with(density) { 2.dp.toPx() }
-            val maxHeightPx = with(density) { 40.dp.toPx() }
+            val maxHeightPx = size.height.coerceAtLeast(minHeightPx)
             val cornerRadius = CornerRadius(barWidthPx / 2f)
             
             val centerY = size.height / 2f

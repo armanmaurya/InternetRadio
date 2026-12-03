@@ -1,0 +1,915 @@
+package com.armanmaurya.internetradio.ui.mobile.screens.player
+
+import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.BottomSheetScaffoldState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
+import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.model.RadioStation
+import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniModeSwitcherBar
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
+import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerUiState
+import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
+import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerUiState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h900dp")
+class PlayerLayoutSeparationTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun testStation() = RadioStation(
+        changeUuid = "c1",
+        stationUuid = "s1",
+        name = "Indie Radio",
+        url = "https://example.com/stream",
+        urlResolved = "https://example.com/stream",
+        homepage = "https://example.com",
+        favicon = "",
+        tags = listOf("indie"),
+        country = "US",
+        countryCode = "US",
+        state = "",
+        iso3166_2 = null,
+        language = "English",
+        languageCodes = listOf("eng"),
+        votes = 10,
+        lastChangeTime = "",
+        codec = "MP3",
+        bitrate = 128,
+        lastCheckOk = true,
+        lastCheckTime = "",
+        lastCheckOkTime = "",
+        lastLocalCheckTime = "",
+        clickTimestamp = "",
+        clickCount = 1,
+        clickTrend = 0,
+        sslError = false,
+        geoLat = null,
+        geoLong = null,
+        geoDistance = null,
+        hasExtendedInfo = false
+    )
+
+    private fun testRecording() = RecordingFile(
+        fileName = "midnight_mix.mp3",
+        file = File("/tmp/midnight_mix.mp3"),
+        uri = Uri.parse("content://recordings/midnight_mix.mp3"),
+        lastModified = 1_000L,
+        sizeBytes = 2048L,
+        durationMs = 60_000L,
+        stationName = "Jazz FM"
+    )
+
+    @Test
+    fun `station player renders expanded station controls independently`() {
+        val station = testStation()
+        compose.setContent {
+            MaterialTheme {
+                StationPlayerContent(
+                    isWidescreen = false,
+                    uiState = PlayerUiState(
+                        currentStation = station,
+                        currentPlaylist = listOf(station),
+                        currentPlaylistIndex = 0,
+                        currentTrack = "Artist - Song",
+                        isPlaying = true
+                    ),
+                    progress = 1f,
+                    onTogglePlayPause = {},
+                    onToggleFavorite = {},
+                    onSetSleepTimer = {},
+                    onCancelSleepTimer = {},
+                    onCollapse = {},
+                    onExpand = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onPlayIndex = {},
+                    onEditStation = {},
+                    onToggleRecording = {},
+                    onSyncOffsetChange = {},
+                    onDeleteRecording = {},
+                    getCurrentPosition = { 0L }
+                )
+            }
+        }
+
+        compose.onNodeWithText("Indie Radio").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Record").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Cast").assertIsDisplayed()
+        compose.onAllNodesWithText("01:00").assertCountEquals(0)
+    }
+
+    @Test
+    fun `recording player renders expanded recording controls independently`() {
+        val recording = testRecording()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MaterialTheme {
+                RecordingPlayerContent(
+                    isWidescreen = false,
+                    recordingUiState = RecordingPlayerUiState(
+                        currentRecording = recording,
+                        playlist = listOf(recording),
+                        currentIndex = 0,
+                        isPlaying = true,
+                        currentPositionMs = 15_000L,
+                        durationMs = 60_000L
+                    ),
+                    progress = 1f,
+                    onCollapse = {},
+                    onExpand = {}
+                )
+            }
+        }
+
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("midnight_mix.mp3").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rewind 5 seconds").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Forward 5 seconds").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Enable infinite loop").assertIsDisplayed()
+        compose.onAllNodesWithText("Indie Radio").assertCountEquals(0)
+    }
+
+    @Test
+    fun `toggling between station and recording keeps local UI state isolated`() {
+        val station = testStation()
+        val recording = testRecording()
+        var activeMode by mutableStateOf(ActivePlaybackMode.STATION)
+
+        compose.setContent {
+            MaterialTheme {
+                val stateHolder = rememberSaveableStateHolder()
+                AnimatedContent(
+                    targetState = activeMode,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    label = "testModeToggle",
+                    modifier = Modifier.fillMaxSize()
+                ) { mode ->
+                    stateHolder.SaveableStateProvider(mode) {
+                        if (mode == ActivePlaybackMode.STATION) {
+                            StationPlayerContent(
+                                isWidescreen = false,
+                                uiState = PlayerUiState(
+                                    currentStation = station,
+                                    currentPlaylist = listOf(station),
+                                    currentPlaylistIndex = 0
+                                ),
+                                progress = 1f,
+                                onTogglePlayPause = {},
+                                onToggleFavorite = {},
+                                onSetSleepTimer = {},
+                                onCancelSleepTimer = {},
+                                onCollapse = {},
+                                onExpand = {},
+                                onNext = {},
+                                onPrevious = {},
+                                onPlayIndex = {},
+                                onEditStation = {},
+                                onToggleRecording = {},
+                                onSyncOffsetChange = {},
+                                onDeleteRecording = {},
+                                getCurrentPosition = { 0L }
+                            )
+                        } else {
+                            RecordingPlayerContent(
+                                isWidescreen = false,
+                                recordingUiState = RecordingPlayerUiState(
+                                    currentRecording = recording,
+                                    playlist = listOf(recording),
+                                    currentIndex = 0,
+                                    durationMs = 60_000L
+                                ),
+                                progress = 1f,
+                                onCollapse = {},
+                                onExpand = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Open Sleep Timer dialog on Station
+        compose.onNodeWithContentDescription("Sleep Timer").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("15 min").assertIsDisplayed()
+
+        // Toggle to Recording — Station's dialog is unmounted and Recording stays independent
+        activeMode = ActivePlaybackMode.RECORDING
+        compose.waitForIdle()
+        compose.onNodeWithText("midnight_mix.mp3").assertIsDisplayed()
+        compose.onAllNodesWithText("15 min").assertCountEquals(0)
+
+        // Toggle back to Station — Station's Sleep Timer dialog state remains preserved
+        activeMode = ActivePlaybackMode.STATION
+        compose.waitForIdle()
+        compose.onNodeWithText("15 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun `bottom mode switcher bar acts as toggle between station and recording`() {
+        var activeMode by mutableStateOf(ActivePlaybackMode.STATION)
+
+        compose.setContent {
+            MaterialTheme {
+                MiniModeSwitcherBar(
+                    activeMode = activeMode,
+                    stationName = "Indie Radio",
+                    recordingName = "midnight_mix.mp3",
+                    isStationPlaying = false,
+                    isRecordingPlaying = false,
+                    enabled = true,
+                    onSelectMode = { activeMode = it }
+                )
+            }
+        }
+
+        compose.onNodeWithText("Indie Radio").assertIsDisplayed()
+        compose.onNodeWithText("Indie Radio").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.RECORDING, activeMode)
+
+        compose.onNodeWithText("midnight_mix.mp3").assertIsDisplayed()
+        compose.onNodeWithText("midnight_mix.mp3").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
+    }
+
+    @Test
+    fun `grid container enters edit mode on empty area long press and adds page`() {
+        var layout by mutableStateOf(PlayerGridDefaults.defaultStationLayout(isWidescreen = false))
+        var isEditMode by mutableStateOf(false)
+
+        compose.setContent {
+            MaterialTheme {
+                PlayerGridContainer(
+                    layout = layout,
+                    spec = PlayerGridDefaults.compactSpec(),
+                    catalog = PlayerGridDefaults.stationCatalog,
+                    isEditMode = isEditMode,
+                    onEnterEditMode = { isEditMode = true },
+                    onExitEditMode = { isEditMode = false },
+                    onLayoutChange = { layout = it },
+                    onResetLayout = { layout = PlayerGridDefaults.defaultStationLayout(isWidescreen = false) },
+                    pagerUserScrollEnabled = true,
+                    modifier = Modifier.fillMaxSize()
+                ) { widget ->
+                    androidx.compose.material3.Text(widget.type.name)
+                }
+            }
+        }
+
+        // Empty cell (col 1, row 0) is empty in defaultStationLayout (Collapse at 0,0; Timer at 2..3,0)
+        compose.onRoot().performTouchInput {
+            longClick(androidx.compose.ui.geometry.Offset(width * 0.25f, height * 0.04f))
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Customize Layout").assertIsDisplayed()
+        compose.onNodeWithText("Add Widget").assertIsDisplayed()
+        compose.onNodeWithText("Add Page").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(2, layout.pageCount)
+        // Automatically navigated to the newly added empty page (which shows Remove Page action)
+        compose.onNodeWithContentDescription("Remove Page").assertIsDisplayed()
+
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Customize Layout").assertCountEquals(0)
+    }
+
+    @Test
+    fun `holding and dragging grid widget moves it cleanly to target cell`() {
+        var layout by mutableStateOf(PlayerGridDefaults.defaultStationLayout(isWidescreen = false))
+        var isEditMode by mutableStateOf(false)
+
+        compose.setContent {
+            MaterialTheme {
+                PlayerGridContainer(
+                    layout = layout,
+                    spec = PlayerGridDefaults.compactSpec(),
+                    catalog = PlayerGridDefaults.stationCatalog,
+                    isEditMode = isEditMode,
+                    onEnterEditMode = { isEditMode = true },
+                    onExitEditMode = { isEditMode = false },
+                    onLayoutChange = { layout = it },
+                    onResetLayout = { layout = PlayerGridDefaults.defaultStationLayout(isWidescreen = false) },
+                    pagerUserScrollEnabled = true,
+                    modifier = Modifier.fillMaxSize()
+                ) { widget ->
+                    androidx.compose.material3.Text(
+                        text = widget.type.name,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+
+        // Hold COLLAPSE (col 0, row 0) past long-press timeout, then drag right into empty (col 1, row 0)
+        compose.onNodeWithText("COLLAPSE").performTouchInput {
+            down(center)
+            advanceEventTime(650L)
+            moveBy(androidx.compose.ui.geometry.Offset(width * 1.2f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+
+        org.junit.Assert.assertTrue(isEditMode)
+        val movedCollapse = layout.items.first { it.id == "st_collapse" }
+        org.junit.Assert.assertEquals(1, movedCollapse.col)
+        org.junit.Assert.assertEquals(0, movedCollapse.row)
+    }
+
+    @Test
+    fun `station lyrics, history, saved tracks, info and tall volume widgets render inside grid`() {
+        val station = testStation()
+        val saved = TrackHistoryEntity(
+            id = 1L,
+            stationUuid = station.stationUuid,
+            trackTitle = "Saved Song Title",
+            rawTrackTitle = "Saved Song Title",
+            timestamp = 1_700_000_000_000L,
+            isStarred = true
+        )
+        val history = TrackHistoryEntity(
+            id = 2L,
+            stationUuid = station.stationUuid,
+            trackTitle = "Recent Played Track",
+            rawTrackTitle = "Recent Played Track",
+            timestamp = 1_700_000_010_000L,
+            isStarred = false
+        )
+        val customLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("vol", StationWidgetType.VOLUME, page = 0, col = 0, row = 0, colSpan = 1, rowSpan = 3),
+                PlacedWidget("saved", StationWidgetType.SAVED_TRACKS, page = 0, col = 1, row = 0, colSpan = 5, rowSpan = 3),
+                PlacedWidget("lyrics", StationWidgetType.LYRICS, page = 0, col = 0, row = 3, colSpan = 6, rowSpan = 4),
+                PlacedWidget("hist", StationWidgetType.TRACK_HISTORY, page = 0, col = 0, row = 7, colSpan = 6, rowSpan = 3),
+                PlacedWidget("info", StationWidgetType.INFO, page = 0, col = 0, row = 10, colSpan = 6, rowSpan = 4)
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                StationPlayerContent(
+                    isWidescreen = false,
+                    uiState = PlayerUiState(
+                        currentStation = station.copy(tags = listOf("indie", "rock")),
+                        currentPlaylist = listOf(station),
+                        currentPlaylistIndex = 0,
+                        volume = 0.65f,
+                        savedTracks = listOf(saved),
+                        trackHistory = listOf(history),
+                        lyricsUiState = PlayerViewModel.LyricsUiState.Success(
+                            lyrics = Lyrics(
+                                plainLyrics = "Line one lyric",
+                                syncedLyrics = null,
+                                trackTitle = "Track",
+                                artistName = "Artist"
+                            )
+                        )
+                    ),
+                    progress = 1f,
+                    onTogglePlayPause = {},
+                    onToggleFavorite = {},
+                    onSetSleepTimer = {},
+                    onCancelSleepTimer = {},
+                    onCollapse = {},
+                    onExpand = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onPlayIndex = {},
+                    onEditStation = {},
+                    onToggleRecording = {},
+                    onSyncOffsetChange = {},
+                    onDeleteRecording = {},
+                    getCurrentPosition = { 0L },
+                    gridLayout = customLayout
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithText("65%").assertIsDisplayed()
+        compose.onNodeWithText("Saved Song Title").assertIsDisplayed()
+        compose.onNodeWithText("Line one lyric").assertIsDisplayed()
+        compose.onNodeWithText("Recent Played Track").assertIsDisplayed()
+    }
+
+    @Test
+    fun `recording adaptive note widget morphs from icon to inline pill and card`() {
+        val recording = testRecording().copy(note = "Custom recording memo")
+        var noteLayout by mutableStateOf(
+            PlayerGridLayout(
+                pageCount = 1,
+                items = listOf(
+                    PlacedWidget("note", RecordingWidgetType.NOTE, page = 0, col = 0, row = 0, colSpan = 4, rowSpan = 1)
+                )
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                RecordingPlayerContent(
+                    isWidescreen = false,
+                    recordingUiState = RecordingPlayerUiState(
+                        currentRecording = recording,
+                        playlist = listOf(recording),
+                        currentIndex = 0,
+                        durationMs = 60_000L,
+                        isPlaying = false
+                    ),
+                    progress = 1f,
+                    onCollapse = {},
+                    onExpand = {},
+                    gridLayout = noteLayout
+                )
+            }
+        }
+
+        // 4x1 wide single-row displays note preview inline
+        compose.waitForIdle()
+        compose.onNodeWithText("Custom recording memo").assertIsDisplayed()
+
+        // Resized to 4x3 card displays both "Note" header and note text
+        noteLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("note", RecordingWidgetType.NOTE, page = 0, col = 0, row = 0, colSpan = 4, rowSpan = 3)
+            )
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("Note").assertIsDisplayed()
+        compose.onNodeWithText("Custom recording memo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `all five separate visualizer widgets render inside grid layout`() {
+        val station = testStation()
+        val vizLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("vu", StationWidgetType.VU_METER, page = 0, col = 0, row = 0, colSpan = 4, rowSpan = 1),
+                PlacedWidget("rib", StationWidgetType.WAVE_RIBBON, page = 0, col = 0, row = 1, colSpan = 6, rowSpan = 2),
+                PlacedWidget("scope", StationWidgetType.OSCILLOSCOPE, page = 0, col = 0, row = 3, colSpan = 6, rowSpan = 2),
+                PlacedWidget("dots", StationWidgetType.DOT_MATRIX, page = 0, col = 0, row = 5, colSpan = 6, rowSpan = 2),
+                PlacedWidget("rad", StationWidgetType.RADIAL_PULSE, page = 0, col = 0, row = 7, colSpan = 3, rowSpan = 3)
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                StationPlayerContent(
+                    isWidescreen = false,
+                    uiState = PlayerUiState(
+                        currentStation = station,
+                        currentPlaylist = listOf(station),
+                        currentPlaylistIndex = 0,
+                        isPlaying = false,
+                        amplitude = 0.35f
+                    ),
+                    progress = 1f,
+                    onTogglePlayPause = {},
+                    onToggleFavorite = {},
+                    onSetSleepTimer = {},
+                    onCancelSleepTimer = {},
+                    onCollapse = {},
+                    onExpand = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onPlayIndex = {},
+                    onEditStation = {},
+                    onToggleRecording = {},
+                    onSyncOffsetChange = {},
+                    onDeleteRecording = {},
+                    getCurrentPosition = { 0L },
+                    gridLayout = vizLayout
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.VU_METER))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.WAVE_RIBBON))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.OSCILLOSCOPE))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.DOT_MATRIX))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.RADIAL_PULSE))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.VU_METER))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.RADIAL_PULSE))
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun `swiping away dual mode mini player closes sheet stops both and reappears on replay`() {
+        var hasStation by mutableStateOf(false)
+        var hasRecording by mutableStateOf(false)
+        var stationStops = 0
+        var recordingStops = 0
+        lateinit var scaffoldState: BottomSheetScaffoldState
+
+        compose.setContent {
+            MaterialTheme {
+                scaffoldState = rememberBottomSheetScaffoldState(
+                    bottomSheetState = rememberStandardBottomSheetState(
+                        initialValue = SheetValue.Hidden,
+                        skipHiddenState = false
+                    )
+                )
+                val peekHeight = if (hasStation || hasRecording) 72.dp else 0.dp
+                val progress by rememberPlayerSheetProgress(scaffoldState, 0.dp)
+
+                BottomSheetScaffold(
+                    scaffoldState = scaffoldState,
+                    sheetPeekHeight = peekHeight,
+                    sheetDragHandle = null,
+                    sheetContent = {
+                        PlayerSheetDismissContainer(
+                            scaffoldState = scaffoldState,
+                            progress = progress,
+                            hasStation = hasStation,
+                            hasRecording = hasRecording,
+                            effectiveMode = ActivePlaybackMode.RECORDING,
+                            bottomInset = 0.dp,
+                            extraMiniHeight = 0.dp,
+                            onStopStation = {
+                                stationStops++
+                                hasStation = false
+                            },
+                            onStopRecording = {
+                                recordingStops++
+                                hasRecording = false
+                            }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(300.dp)
+                                    .testTag("mini_player_body")
+                            ) {
+                                Text("Active Player Content")
+                            }
+                        }
+                    }
+                ) {
+                    Text("Home Content")
+                }
+            }
+        }
+
+        // Play both station and recording -> sheet opens
+        hasStation = true
+        hasRecording = true
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.PartiallyExpanded, scaffoldState.bottomSheetState.currentValue)
+        compose.onNodeWithText("Active Player Content").assertIsDisplayed()
+
+        // Swipe horizontally to dismiss -> sheet closes and BOTH stop
+        compose.onNodeWithTag("mini_player_body").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.Hidden, scaffoldState.bottomSheetState.currentValue)
+        org.junit.Assert.assertFalse(hasStation)
+        org.junit.Assert.assertFalse(hasRecording)
+        org.junit.Assert.assertEquals(1, stationStops)
+        org.junit.Assert.assertEquals(1, recordingStops)
+
+        // Play station again -> sheet reappears cleanly
+        hasStation = true
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.PartiallyExpanded, scaffoldState.bottomSheetState.currentValue)
+        compose.onNodeWithText("Active Player Content").assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun `hiding dual mode sheet stops both sources so replaying reopens sheet`() {
+        var hasStation by mutableStateOf(true)
+        var hasRecording by mutableStateOf(true)
+        var stationStops = 0
+        var recordingStops = 0
+        lateinit var scaffoldState: BottomSheetScaffoldState
+        lateinit var scope: CoroutineScope
+
+        compose.setContent {
+            MaterialTheme {
+                scope = rememberCoroutineScope()
+                scaffoldState = rememberBottomSheetScaffoldState(
+                    bottomSheetState = rememberStandardBottomSheetState(
+                        initialValue = SheetValue.PartiallyExpanded,
+                        skipHiddenState = false
+                    )
+                )
+                val peekHeight = if (hasStation || hasRecording) 72.dp else 0.dp
+                val progress by rememberPlayerSheetProgress(scaffoldState, 0.dp)
+
+                BottomSheetScaffold(
+                    scaffoldState = scaffoldState,
+                    sheetPeekHeight = peekHeight,
+                    sheetDragHandle = null,
+                    sheetContent = {
+                        PlayerSheetDismissContainer(
+                            scaffoldState = scaffoldState,
+                            progress = progress,
+                            hasStation = hasStation,
+                            hasRecording = hasRecording,
+                            effectiveMode = ActivePlaybackMode.STATION,
+                            bottomInset = 0.dp,
+                            extraMiniHeight = 0.dp,
+                            onStopStation = {
+                                stationStops++
+                                hasStation = false
+                            },
+                            onStopRecording = {
+                                recordingStops++
+                                hasRecording = false
+                            }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(300.dp)
+                            ) {
+                                Text("Active Player Content")
+                            }
+                        }
+                    }
+                ) {
+                    Text("Home Content")
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.PartiallyExpanded, scaffoldState.bottomSheetState.currentValue)
+
+        // Simulate vertical drag-to-hide when both sources are active
+        scope.launch { scaffoldState.bottomSheetState.hide() }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.Hidden, scaffoldState.bottomSheetState.currentValue)
+        org.junit.Assert.assertFalse(hasStation)
+        org.junit.Assert.assertFalse(hasRecording)
+        org.junit.Assert.assertEquals(1, stationStops)
+        org.junit.Assert.assertEquals(1, recordingStops)
+
+        // Replay recording -> sheet reappears
+        hasRecording = true
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(SheetValue.PartiallyExpanded, scaffoldState.bottomSheetState.currentValue)
+        compose.onNodeWithText("Active Player Content").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pager indicator is always shown even on single page and has reserved space below grid`() {
+        val spec = PlayerGridDefaults.compactSpec()
+        var layout by mutableStateOf(
+            PlayerGridLayout(
+                pageCount = 1,
+                items = listOf(
+                    PlacedWidget(
+                        id = "bottom_widget",
+                        type = StationWidgetType.PLAY_PAUSE,
+                        page = 0,
+                        col = 0,
+                        row = spec.rows - 1,
+                        colSpan = 2,
+                        rowSpan = 1
+                    )
+                )
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                PlayerGridContainer(
+                    layout = layout,
+                    spec = spec,
+                    catalog = PlayerGridDefaults.stationCatalog,
+                    isEditMode = false,
+                    onEnterEditMode = {},
+                    onExitEditMode = {},
+                    onLayoutChange = { layout = it },
+                    onResetLayout = {},
+                    pagerUserScrollEnabled = true,
+                    modifier = Modifier.fillMaxSize()
+                ) { widget ->
+                    Text(
+                        text = widget.id,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithTag("player_grid_page_indicator").assertIsDisplayed()
+        val indicatorBoundsSingle = compose.onNodeWithTag("player_grid_page_indicator").getUnclippedBoundsInRoot()
+        val widgetBoundsSingle = compose.onNodeWithText("bottom_widget").getUnclippedBoundsInRoot()
+        org.junit.Assert.assertTrue(
+            "Bottom widget (${widgetBoundsSingle.bottom}) should sit above indicator (${indicatorBoundsSingle.top})",
+            widgetBoundsSingle.bottom <= indicatorBoundsSingle.top
+        )
+
+        // Adding a second page keeps the bottom widget's height and position stable
+        layout = layout.copy(pageCount = 2)
+        compose.waitForIdle()
+        val indicatorBoundsMulti = compose.onNodeWithTag("player_grid_page_indicator").getUnclippedBoundsInRoot()
+        val widgetBoundsMulti = compose.onNodeWithText("bottom_widget").getUnclippedBoundsInRoot()
+        org.junit.Assert.assertEquals(widgetBoundsSingle.top, widgetBoundsMulti.top)
+        org.junit.Assert.assertEquals(widgetBoundsSingle.bottom, widgetBoundsMulti.bottom)
+        org.junit.Assert.assertTrue(widgetBoundsMulti.bottom <= indicatorBoundsMulti.top)
+    }
+
+    @Test
+    fun `fluid grid adapts cell count so widgets never squash on short screens or over-stretch on large tablets`() {
+        val singleCellLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("short_cell", StationWidgetType.COLLAPSE, page = 0, col = 0, row = 0, colSpan = 1, rowSpan = 1)
+            )
+        )
+        var containerHeightDp by mutableStateOf(300.dp)
+        var containerWidthDp by mutableStateOf(360.dp)
+
+        compose.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.requiredSize(width = containerWidthDp, height = containerHeightDp)) {
+                    val fluidSpec = PlayerGridDefaults.gridSpecFor(containerWidthDp, containerHeightDp)
+                    PlayerGridContainer(
+                        layout = singleCellLayout,
+                        spec = fluidSpec,
+                        catalog = PlayerGridDefaults.stationCatalog,
+                        isEditMode = false,
+                        onEnterEditMode = {},
+                        onExitEditMode = {},
+                        onLayoutChange = {},
+                        onResetLayout = {},
+                        pagerUserScrollEnabled = true,
+                        modifier = Modifier.fillMaxSize()
+                    ) { widget ->
+                        Text(widget.id, modifier = Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        val shortBounds = compose.onNodeWithText("short_cell").getUnclippedBoundsInRoot()
+        val shortCellH = shortBounds.bottom - shortBounds.top
+        org.junit.Assert.assertTrue(
+            "Expected un-squashed widget height >= 48dp on 300dp short screen, got $shortCellH",
+            shortCellH >= 48.dp
+        )
+
+        // Switch to tablet landscape bounds: fluid columns/rows keep 1x1 cell near ~55-64dp instead of ballooning
+        containerWidthDp = 1280.dp
+        containerHeightDp = 800.dp
+        compose.waitForIdle()
+        val tabletBounds = compose.onNodeWithText("short_cell").getUnclippedBoundsInRoot()
+        val tabletCellW = tabletBounds.right - tabletBounds.left
+        val tabletCellH = tabletBounds.bottom - tabletBounds.top
+        org.junit.Assert.assertTrue("Expected tablet 1x1 width <= 64dp, got $tabletCellW", tabletCellW <= 64.dp)
+        org.junit.Assert.assertTrue("Expected tablet 1x1 height <= 64dp, got $tabletCellH", tabletCellH <= 64.dp)
+    }
+
+    @Test
+    fun `optional mode switcher grid widget toggles between station and recording when both exist`() {
+        val station = testStation()
+        val recording = testRecording()
+        var activeMode by mutableStateOf(ActivePlaybackMode.STATION)
+        var otherRecordingName by mutableStateOf<String?>(null)
+
+        val stationModeLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("mode", StationWidgetType.MODE_SWITCHER, page = 0, col = 0, row = 0, colSpan = 2, rowSpan = 1)
+            )
+        )
+        val recordingModeLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("mode", RecordingWidgetType.MODE_SWITCHER, page = 0, col = 0, row = 0, colSpan = 2, rowSpan = 1)
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                if (activeMode == ActivePlaybackMode.STATION) {
+                    StationPlayerContent(
+                        isWidescreen = false,
+                        uiState = PlayerUiState(
+                            currentStation = station,
+                            currentPlaylist = listOf(station),
+                            currentPlaylistIndex = 0
+                        ),
+                        progress = 1f,
+                        onTogglePlayPause = {},
+                        onToggleFavorite = {},
+                        onSetSleepTimer = {},
+                        onCancelSleepTimer = {},
+                        onCollapse = {},
+                        onExpand = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onPlayIndex = {},
+                        onEditStation = {},
+                        onToggleRecording = {},
+                        onSyncOffsetChange = {},
+                        onDeleteRecording = {},
+                        getCurrentPosition = { 0L },
+                        gridLayout = stationModeLayout,
+                        otherRecordingName = otherRecordingName,
+                        onSwitchToRecording = { activeMode = ActivePlaybackMode.RECORDING }
+                    )
+                } else {
+                    RecordingPlayerContent(
+                        isWidescreen = false,
+                        recordingUiState = RecordingPlayerUiState(
+                            currentRecording = recording,
+                            playlist = listOf(recording),
+                            currentIndex = 0,
+                            durationMs = 60_000L
+                        ),
+                        progress = 1f,
+                        onCollapse = {},
+                        onExpand = {},
+                        gridLayout = recordingModeLayout,
+                        otherStationName = station.name,
+                        onSwitchToStation = { activeMode = ActivePlaybackMode.STATION }
+                    )
+                }
+            }
+        }
+
+        // Disabled when only station is active -> clicking Recording does not switch
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Recording").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
+
+        // When recording becomes active, clicking Recording switches mode and Recording's widget switches back
+        otherRecordingName = recording.fileName
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Recording").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.RECORDING, activeMode)
+
+        compose.onNodeWithContentDescription("Radio").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
+    }
+}

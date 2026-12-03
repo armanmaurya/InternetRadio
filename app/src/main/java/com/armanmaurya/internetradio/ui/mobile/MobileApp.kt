@@ -2,7 +2,6 @@ package com.armanmaurya.internetradio.ui.mobile
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +39,6 @@ import com.armanmaurya.internetradio.ui.mobile.navigation.AppIntentHandler
 import com.armanmaurya.internetradio.ui.mobile.navigation.AppNavHost
 import com.armanmaurya.internetradio.ui.mobile.screens.home.HomeViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.player.PlayerBottomSheet
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.rememberPlayerSheetProgress
 import com.armanmaurya.internetradio.ui.shared.theme.InternetRadioTheme
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -113,17 +111,13 @@ fun MobileApp(
 
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val hasActiveMedia = uiState.currentStation != null || recordingUiState.currentRecording != null
-        val hasBothModes = uiState.currentStation != null && recordingUiState.currentRecording != null
-        val extraMiniHeight by animateDpAsState(
-            targetValue = if (hasBothModes) MINI_MODE_BAR_HEIGHT else 0.dp,
-            label = "miniModeBarPeekHeight"
-        )
-        val sheetPeekHeight = if (hasActiveMedia) 72.dp + extraMiniHeight + bottomInset else 0.dp
+        val sheetPeekHeight = if (hasActiveMedia) 72.dp + bottomInset else 0.dp
         val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
 
-        val progress by rememberPlayerSheetProgress(scaffoldState, bottomInset, extraMiniHeight)
-        // While a player dialog (cast, volume, sleep timer, track) is open, the sheet can't be dragged.
+        val progress by rememberPlayerSheetProgress(scaffoldState, bottomInset)
+        // While a player dialog or grid edit mode is active, the sheet can't be dragged.
         var isPlayerDialogOpen by remember { mutableStateOf(false) }
+        var isPlayerEditMode by remember { mutableStateOf(false) }
         val cornerRadius = lerp(28.dp, 0.dp, progress)
 
         BottomSheetScaffold(
@@ -132,7 +126,7 @@ fun MobileApp(
             sheetPeekHeight = sheetPeekHeight,
             sheetMaxWidth = Dp.Unspecified,
             sheetDragHandle = null,
-            sheetSwipeEnabled = !isPlayerDialogOpen,
+            sheetSwipeEnabled = !isPlayerDialogOpen && !isPlayerEditMode,
             sheetShape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
             sheetContent = {
                 PlayerBottomSheet(
@@ -142,6 +136,7 @@ fun MobileApp(
                     bottomInset = bottomInset,
                     keepScreenOn = appPreferences.keepScreenOn,
                     onDialogOpenChange = { isPlayerDialogOpen = it },
+                    onEditModeChange = { isPlayerEditMode = it },
                     onEditStation = { station ->
                         navController.navigate(AppDestination.EditStation.createRoute(station.stationUuid))
                     },

@@ -21,15 +21,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +47,16 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +89,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -129,7 +145,7 @@ internal fun HeaderPairButton(
 }
 
 @Composable
-private fun AnimatedModeIcon(
+internal fun AnimatedModeIcon(
     mode: ActivePlaybackMode,
     isPlaying: Boolean,
     tint: Color,
@@ -439,7 +455,7 @@ internal fun AnimatedMiniModeSwitcherBar(
     }
 }
 
-/** Full-width 2-source switcher bar shown below the 72.dp mini-player when both station and recording exist. */
+/** Full-width toggle bar shown at the bottom of the player sheet when both station and recording exist. */
 @Composable
 internal fun MiniModeSwitcherBar(
     activeMode: ActivePlaybackMode,
@@ -451,42 +467,72 @@ internal fun MiniModeSwitcherBar(
     onSelectMode: (ActivePlaybackMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val trackPadding = 3.dp
-        val thumbWidth = ((maxWidth - trackPadding * 2) / 2f).coerceAtLeast(1.dp)
-        val thumbHeight = 32.dp
-        SlidingModeTrack(
-            activeMode = activeMode,
-            isStationPlaying = isStationPlaying,
-            isRecordingPlaying = isRecordingPlaying,
-            thumbWidth = thumbWidth,
-            thumbHeight = thumbHeight,
-            trackPadding = trackPadding,
-            enabled = enabled,
-            onSelectMode = onSelectMode
-        ) { mode, isTabPlaying, tint, labelRes ->
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                AnimatedModeIcon(
-                    mode = mode,
-                    isPlaying = isTabPlaying,
-                    tint = tint,
-                    contentDescription = stringResource(labelRes),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = if (mode == ActivePlaybackMode.STATION) stationName else recordingName,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+    val isRecordingMode = activeMode == ActivePlaybackMode.RECORDING
+    val activeIsPlaying = if (isRecordingMode) isRecordingPlaying else isStationPlaying
+    val activeName = if (isRecordingMode) recordingName else stationName
+    val otherName = if (isRecordingMode) stationName else recordingName
+    val activeLabelRes = if (isRecordingMode) R.string.player_mode_recording else R.string.player_mode_radio
+    val switchCdRes = if (isRecordingMode) R.string.player_cd_switch_to_radio else R.string.player_cd_switch_to_recording
+    val toggleTarget = { checked: Boolean ->
+        onSelectMode(if (checked) ActivePlaybackMode.RECORDING else ActivePlaybackMode.STATION)
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .toggleable(
+                value = isRecordingMode,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = toggleTarget
+            )
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AnimatedModeIcon(
+            mode = activeMode,
+            isPlaying = activeIsPlaying,
+            tint = MaterialTheme.colorScheme.primary,
+            contentDescription = stringResource(activeLabelRes),
+            modifier = Modifier.size(18.dp)
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = activeName,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Text(
+                text = "• $otherName",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Icon(
+            imageVector = Icons.Default.SwapHoriz,
+            contentDescription = stringResource(switchCdRes),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -498,14 +544,16 @@ internal fun PlayerModeSegmentedPill(
     isRecordingPlaying: Boolean,
     enabled: Boolean,
     onSelectMode: (ActivePlaybackMode) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    thumbWidth: Dp = 46.dp,
+    thumbHeight: Dp = 34.dp
 ) {
     SlidingModeTrack(
         activeMode = activeMode,
         isStationPlaying = isStationPlaying,
         isRecordingPlaying = isRecordingPlaying,
-        thumbWidth = 46.dp,
-        thumbHeight = 34.dp,
+        thumbWidth = thumbWidth,
+        thumbHeight = thumbHeight,
         trackPadding = 3.dp,
         enabled = enabled,
         onSelectMode = onSelectMode,
@@ -624,7 +672,7 @@ private fun SlidingModeTrack(
                     modifier = Modifier
                         .size(width = thumbWidth, height = thumbHeight)
                         .semantics {
-                            role = Role.Tab
+                            role = Role.RadioButton
                             selected = activeMode == mode
                         }
                         .clickable(
@@ -823,5 +871,166 @@ internal fun PlayerBottomTabsBar(
                 }
             }
         }
+    }
+}
+
+/**
+ * Reusable mini-player row used for both collapsed sheet headers and nested drawer headers,
+ * rendering its own static 48.dp thumbnail slot without shared/moving thumbnail animations.
+ */
+@Composable
+internal fun MiniPlayerContent(
+    title: String,
+    subtitle: String,
+    copyableTrack: String?,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    thumbnail: (@Composable () -> Unit)?,
+    progressProvider: (() -> Float)?,
+    cutoutLeftPadding: Dp,
+    cutoutRightPadding: Dp,
+    interactionEnabled: Boolean,
+    onTitleClick: () -> Unit,
+    onCopyTrack: (String) -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    modeSwitcherContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .padding(
+                        start = 16.dp + cutoutLeftPadding,
+                        end = 16.dp + cutoutRightPadding
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (thumbnail != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    ) {
+                        thumbnail()
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = interactionEnabled,
+                            onClick = onTitleClick
+                        ),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .basicMarquee(iterations = Int.MAX_VALUE)
+                            .pointerInput(copyableTrack) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (interactionEnabled) onTitleClick()
+                                    },
+                                    onLongPress = {
+                                        if (!copyableTrack.isNullOrBlank()) {
+                                            onCopyTrack(copyableTrack)
+                                        }
+                                    }
+                                )
+                            }
+                    )
+                }
+
+                if (hasPrevious) {
+                    IconButton(onClick = onPrevious) {
+                        Icon(
+                            imageVector = Icons.Default.SkipPrevious,
+                            contentDescription = stringResource(R.string.player_cd_previous)
+                        )
+                    }
+                }
+
+                IconButton(onClick = onTogglePlayPause) {
+                    if (isLoading) {
+                        LoadingIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = null
+                        )
+                    }
+                }
+
+                if (hasNext) {
+                    IconButton(onClick = onNext) {
+                        Icon(
+                            imageVector = Icons.Default.SkipNext,
+                            contentDescription = stringResource(R.string.player_cd_next)
+                        )
+                    }
+                }
+            }
+
+            var lastProgress by remember { mutableFloatStateOf(0f) }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = progressProvider != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp + cutoutLeftPadding,
+                        end = 16.dp + cutoutRightPadding
+                    )
+            ) {
+                LinearProgressIndicator(
+                    progress = {
+                        val current = progressProvider?.invoke()
+                        if (current != null) {
+                            lastProgress = current
+                            current
+                        } else {
+                            lastProgress
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .clip(RoundedCornerShape(1.25.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    drawStopIndicator = {}
+                )
+            }
+        }
+
+        modeSwitcherContent?.invoke()
     }
 }

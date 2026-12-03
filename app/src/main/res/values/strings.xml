@@ -664,4 +664,47 @@
     <string name="equalizer_preset_classical">Classical</string>
     <string name="equalizer_preset_custom">Custom</string>
     <string name="equalizer_cd_band_slider">%1$s Hz band gain</string>
+
+    <!-- Player Grid Layout & Edit Mode -->
+    <string name="player_grid_customize">Customize Layout</string>
+    <string name="player_grid_done">Done</string>
+    <string name="player_grid_reset">Reset</string>
+    <string name="player_grid_add_widget">Add Widget</string>
+    <string name="player_grid_add_page">Add Page</string>
+    <string name="player_grid_remove_page">Remove Page</string>
+    <string name="player_grid_widget_added">Added</string>
+    <string name="player_grid_cd_remove_widget">Remove widget</string>
+    <string name="player_widget_collapse">Collapse</string>
+    <string name="player_widget_timer_info">Timer / Stream Info</string>
+    <string name="player_widget_cast">Cast</string>
+    <string name="player_widget_favorite">Favorite</string>
+    <string name="player_widget_artwork">Artwork</string>
+    <string name="player_widget_title">Title</string>
+    <string name="player_widget_edit_station">Edit Station</string>
+    <string name="player_widget_track">Track Info</string>
+    <string name="player_widget_waveform">Waveform</string>
+    <string name="player_widget_volume">Volume</string>
+    <string name="player_widget_sleep_timer">Sleep Timer</string>
+    <string name="player_widget_previous">Previous</string>
+    <string name="player_widget_play_pause">Play / Pause</string>
+    <string name="player_widget_next">Next</string>
+    <string name="player_widget_record">Record</string>
+    <string name="player_widget_speed">Playback Speed</string>
+    <string name="player_widget_go_to_recording">Go to Recording</string>
+    <string name="player_widget_note">Note</string>
+    <string name="player_widget_rewind_5s">Rewind 5s</string>
+    <string name="player_widget_seek_bar">Seek Bar</string>
+    <string name="player_widget_forward_5s">Forward 5s</string>
+    <string name="player_widget_loop">Loop</string>
+    <string name="player_widget_lyrics">Lyrics</string>
+    <string name="player_widget_track_history">Track History</string>
+    <string name="player_widget_saved_tracks">Saved Tracks</string>
+    <string name="player_widget_info">Info</string>
+    <string name="player_widget_vu_meter">VU Meter</string>
+    <string name="player_widget_wave_ribbon">Wave Ribbon</string>
+    <string name="player_widget_oscilloscope">Oscilloscope</string>
+    <string name="player_widget_dot_matrix">Dot Matrix</string>
+    <string name="player_widget_radial_pulse">Radial Pulse</string>
+    <string name="player_widget_mode_switcher">Mode Switcher</string>
+    <string name="player_grid_no_saved_tracks">No saved tracks yet</string>
 </resources>
