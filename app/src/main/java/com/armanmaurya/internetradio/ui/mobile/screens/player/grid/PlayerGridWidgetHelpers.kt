@@ -548,11 +548,6 @@ internal fun AdaptiveModeSwitcherWidget(
                     )
                 }
             } else {
-                val activeName = if (activeMode == ActivePlaybackMode.RECORDING) {
-                    recordingName ?: stationName.orEmpty()
-                } else {
-                    stationName ?: recordingName.orEmpty()
-                }
                 val activeLabelRes = if (activeMode == ActivePlaybackMode.RECORDING) {
                     R.string.player_mode_recording
                 } else {
@@ -583,7 +578,7 @@ internal fun AdaptiveModeSwitcherWidget(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = activeName.ifBlank { stringResource(activeLabelRes) },
+                        text = stringResource(activeLabelRes),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),

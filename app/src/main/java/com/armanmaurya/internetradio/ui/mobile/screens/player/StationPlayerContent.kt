@@ -78,9 +78,11 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLay
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationGridWidgetContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerLayoutUiController
 import com.armanmaurya.internetradio.ui.shared.components.CastDeviceDialog
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
+import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerLayoutManager
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerUiState
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -124,6 +126,7 @@ fun StationPlayerContent(
     customGridLayouts: Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>? = null,
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<StationWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
+    layoutManager: PlayerLayoutManager<StationWidgetType>? = null,
     otherRecordingName: String? = null,
     isOtherRecordingPlaying: Boolean = false,
     onSwitchToRecording: (() -> Unit)? = null,
@@ -385,6 +388,13 @@ fun StationPlayerContent(
                         }
                     }
 
+                    val layoutController = rememberPlayerLayoutUiController(
+                        layoutManager = layoutManager,
+                        orientation = orientation,
+                        gridSpec = gridSpec,
+                        activeLayout = activeLayout
+                    )
+
                     PlayerGridContainer(
                         layout = activeLayout,
                         spec = gridSpec,
@@ -395,6 +405,7 @@ fun StationPlayerContent(
                         onLayoutChange = handleLayoutChange,
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
+                        layoutController = layoutController,
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
                         StationGridWidgetContent(

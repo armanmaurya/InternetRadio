@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,17 +41,25 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.ImportExport
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,6 +98,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -115,7 +125,7 @@ private enum class ResizeEdge(
 }
 
 @Composable
-fun <T> PlayerGridContainer(
+fun <T : Enum<T>> PlayerGridContainer(
     layout: PlayerGridLayout<T>,
     spec: GridSpec,
     catalog: Map<T, WidgetMeta<T>>,
@@ -126,6 +136,7 @@ fun <T> PlayerGridContainer(
     onResetLayout: () -> Unit,
     pagerUserScrollEnabled: Boolean,
     modifier: Modifier = Modifier,
+    layoutController: PlayerLayoutUiController<T>? = null,
     widgetContent: @Composable (widget: PlacedWidget<T>) -> Unit
 ) {
     BackHandler(enabled = isEditMode) {
@@ -166,6 +177,8 @@ fun <T> PlayerGridContainer(
     var activeResizeEdge by remember { mutableStateOf<ResizeEdge?>(null) }
     var resizeDelta by remember { mutableStateOf(Offset.Zero) }
     var showWidgetPicker by remember { mutableStateOf(false) }
+    var showLayoutsSheet by remember { mutableStateOf(false) }
+    var showBackupMenu by remember { mutableStateOf(false) }
 
     val pendingDropOffsets = remember { mutableStateMapOf<String, Offset>() }
     var pendingCommittedLayout by remember { mutableStateOf<PlayerGridLayout<T>?>(null) }
@@ -189,6 +202,8 @@ fun <T> PlayerGridContainer(
             activeResizeEdge = null
             resizeDelta = Offset.Zero
             showWidgetPicker = false
+            showLayoutsSheet = false
+            showBackupMenu = false
             pendingCommittedLayout = null
             pendingDropOffsets.clear()
             stabilizedDragResult = null
@@ -432,7 +447,7 @@ fun <T> PlayerGridContainer(
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = (layout.pageCount - 1).coerceAtLeast(1),
+                beyondViewportPageCount = if (isEditMode) (layout.pageCount - 1).coerceAtLeast(1) else 1,
                 userScrollEnabled = pagerUserScrollEnabled && draggingWidgetId == null && resizingWidgetId == null,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -1013,23 +1028,83 @@ fun <T> PlayerGridContainer(
                     text = stringResource(R.string.player_grid_customize),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 4.dp)
                 )
-                TextButton(
-                    onClick = {
-                        selectedWidgetId = null
-                        onResetLayout()
+                if (layoutController != null) {
+                    Box {
+                        IconButton(
+                            onClick = { showBackupMenu = true },
+                            modifier = Modifier.testTag("player_grid_backup_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ImportExport,
+                                contentDescription = stringResource(R.string.player_grid_backup),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showBackupMenu,
+                            onDismissRequest = { showBackupMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_grid_export_current)) },
+                                leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
+                                onClick = {
+                                    showBackupMenu = false
+                                    layoutController.onExportCurrentLayout()
+                                }
+                            )
+                            if (layoutController.savedLayouts.isNotEmpty()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.player_grid_export_all)) },
+                                    leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
+                                    onClick = {
+                                        showBackupMenu = false
+                                        layoutController.onExportAllLayouts()
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_grid_import_layouts)) },
+                                leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
+                                onClick = {
+                                    showBackupMenu = false
+                                    layoutController.onImportLayouts()
+                                }
+                            )
+                        }
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.RestartAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.player_grid_reset))
+                    IconButton(
+                        onClick = {
+                            selectedWidgetId = null
+                            onResetLayout()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = stringResource(R.string.player_grid_reset),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                } else {
+                    TextButton(
+                        onClick = {
+                            selectedWidgetId = null
+                            onResetLayout()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.player_grid_reset))
+                    }
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 FilledTonalButton(
@@ -1089,10 +1164,38 @@ fun <T> PlayerGridContainer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (layoutController != null) {
+                        val activeName = layoutController.savedLayouts
+                            .firstOrNull { it.id == layoutController.activeLayoutId }
+                            ?.name
+                            ?: stringResource(R.string.player_grid_layouts)
+                        FilledTonalButton(
+                            onClick = { showLayoutsSheet = true },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .height(38.dp)
+                                .testTag("player_grid_layouts_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Layers,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = activeName,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 104.dp)
+                            )
+                        }
+                    }
+
                     FilledTonalButton(
                         onClick = { showWidgetPicker = true },
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -1141,6 +1244,27 @@ fun <T> PlayerGridContainer(
                 }
             }
         }
+    }
+
+    if (showLayoutsSheet && layoutController != null) {
+        SavedLayoutsBottomSheet(
+            savedLayouts = layoutController.savedLayouts,
+            activeLayoutId = layoutController.activeLayoutId,
+            onDismiss = { showLayoutsSheet = false },
+            onSelectLayout = { id ->
+                selectedWidgetId = null
+                layoutController.onSelectLayout(id)
+            },
+            onSaveCurrentAs = { name ->
+                layoutController.onSaveLayoutAs(name)
+            },
+            onRenameLayout = layoutController.onRenameLayout,
+            onDuplicateLayout = layoutController.onDuplicateLayout,
+            onDeleteLayout = layoutController.onDeleteLayout,
+            onExportSavedLayout = layoutController.onExportSavedLayout,
+            onExportAllLayouts = layoutController.onExportAllLayouts,
+            onImportLayouts = layoutController.onImportLayouts
+        )
     }
 
     if (showWidgetPicker) {

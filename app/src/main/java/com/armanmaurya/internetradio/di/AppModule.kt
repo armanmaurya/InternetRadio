@@ -167,4 +167,9 @@ object AppModule {
     @Singleton
     fun provideScheduleDao(database: RadioDatabase): com.armanmaurya.internetradio.data.local.dao.ScheduleDao =
         database.scheduleDao
+
+    @Provides
+    @Singleton
+    fun providePlayerLayoutDao(database: RadioDatabase): com.armanmaurya.internetradio.data.local.dao.PlayerLayoutDao =
+        database.playerLayoutDao
 }

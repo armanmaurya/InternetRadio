@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "629d7b70eeb302ce2296ab98fd59b047",
+    "identityHash": "49c2f60f147e799a4a980f3738e35eb0",
     "entities": [
       {
         "tableName": "stations",
@@ -524,11 +524,84 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_starred_tracks_stationUuid_starredAt` ON `${TABLE_NAME}` (`stationUuid`, `starredAt`)"
           }
         ]
+      },
+      {
+        "tableName": "player_grid_layouts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `mode` TEXT NOT NULL, `orientation` TEXT NOT NULL, `isActive` INTEGER NOT NULL, `schemaVersion` INTEGER NOT NULL, `layoutJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orientation",
+            "columnName": "orientation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "isActive",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "schemaVersion",
+            "columnName": "schemaVersion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "layoutJson",
+            "columnName": "layoutJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_player_grid_layouts_mode_orientation_isActive",
+            "unique": false,
+            "columnNames": [
+              "mode",
+              "orientation",
+              "isActive"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_player_grid_layouts_mode_orientation_isActive` ON `${TABLE_NAME}` (`mode`, `orientation`, `isActive`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '629d7b70eeb302ce2296ab98fd59b047')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '49c2f60f147e799a4a980f3738e35eb0')"
     ]
   }
 }

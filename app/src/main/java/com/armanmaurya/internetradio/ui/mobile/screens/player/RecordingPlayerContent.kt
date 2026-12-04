@@ -58,7 +58,9 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLay
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingGridWidgetContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerLayoutUiController
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
+import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerLayoutManager
 import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerUiState
 import kotlinx.coroutines.delay
 
@@ -96,6 +98,7 @@ fun RecordingPlayerContent(
     customGridLayouts: Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>? = null,
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<RecordingWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
+    layoutManager: PlayerLayoutManager<RecordingWidgetType>? = null,
     otherStationName: String? = null,
     isOtherStationPlaying: Boolean = false,
     onSwitchToStation: (() -> Unit)? = null,
@@ -295,6 +298,13 @@ fun RecordingPlayerContent(
                         }
                     }
 
+                    val layoutController = rememberPlayerLayoutUiController(
+                        layoutManager = layoutManager,
+                        orientation = orientation,
+                        gridSpec = gridSpec,
+                        activeLayout = activeLayout
+                    )
+
                     PlayerGridContainer(
                         layout = activeLayout,
                         spec = gridSpec,
@@ -305,6 +315,7 @@ fun RecordingPlayerContent(
                         onLayoutChange = handleLayoutChange,
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
+                        layoutController = layoutController,
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
                         RecordingGridWidgetContent(

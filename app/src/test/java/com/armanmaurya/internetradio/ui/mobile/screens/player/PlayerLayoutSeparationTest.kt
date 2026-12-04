@@ -293,6 +293,7 @@ class PlayerLayoutSeparationTest {
     @Test
     fun `grid container enters edit mode on empty area long press and adds page`() {
         var layout by mutableStateOf(PlayerGridDefaults.defaultStationLayout(isWidescreen = false))
+        val initialPages = layout.pageCount
         var isEditMode by mutableStateOf(false)
 
         compose.setContent {
@@ -324,7 +325,7 @@ class PlayerLayoutSeparationTest {
         compose.onNodeWithText("Add Widget").assertIsDisplayed()
         compose.onNodeWithText("Add Page").performClick()
         compose.waitForIdle()
-        org.junit.Assert.assertEquals(2, layout.pageCount)
+        org.junit.Assert.assertEquals(initialPages + 1, layout.pageCount)
         // Automatically navigated to the newly added empty page (which shows Remove Page action)
         compose.onNodeWithContentDescription("Remove Page").assertIsDisplayed()
 
@@ -911,5 +912,81 @@ class PlayerLayoutSeparationTest {
         compose.onNodeWithContentDescription("Radio").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
+    }
+
+    @Test
+    fun `edit mode shows layout selector and backup menu inside player sheet`() {
+        val spec = PlayerGridDefaults.compactSpec()
+        val defaultLayout = PlayerGridDefaults.defaultStationLayout(spec)
+        val savedList = listOf(
+            com.armanmaurya.internetradio.domain.model.SavedPlayerLayout(
+                id = "preset-a",
+                name = "Studio",
+                mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.STATION,
+                orientation = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation.PORTRAIT,
+                isActive = true,
+                layout = defaultLayout,
+                updatedAt = 100L
+            )
+        )
+        var selectedId by mutableStateOf<String?>("preset-a")
+        var importedCalled = false
+        var exportAllCalled = false
+
+        val controller = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerLayoutUiController(
+            savedLayouts = savedList,
+            activeLayoutId = selectedId,
+            onSelectLayout = { selectedId = it },
+            onSaveLayoutAs = {},
+            onRenameLayout = { _, _ -> },
+            onDuplicateLayout = { _, _ -> },
+            onDeleteLayout = {},
+            onExportCurrentLayout = {},
+            onExportAllLayouts = { exportAllCalled = true },
+            onExportSavedLayout = {},
+            onImportLayouts = { importedCalled = true }
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                PlayerGridContainer(
+                    layout = defaultLayout,
+                    spec = spec,
+                    catalog = PlayerGridDefaults.stationCatalog,
+                    isEditMode = true,
+                    onEnterEditMode = {},
+                    onExitEditMode = {},
+                    onLayoutChange = {},
+                    onResetLayout = {},
+                    pagerUserScrollEnabled = true,
+                    layoutController = controller,
+                    modifier = Modifier.fillMaxSize()
+                ) { widget ->
+                    androidx.compose.material3.Text(widget.type.name)
+                }
+            }
+        }
+
+        // Backup menu inside Edit Mode exposes Export & Import directly
+        compose.onNodeWithTag("player_grid_backup_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Export Current Layout").assertIsDisplayed()
+        compose.onNodeWithText("Export All Layouts").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(exportAllCalled)
+
+        compose.onNodeWithTag("player_grid_backup_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Import Layout Backup").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(importedCalled)
+
+        // Multiple layout selection button opens Saved Layouts sheet and switches back to Default
+        compose.onNodeWithTag("player_grid_layouts_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Saved Layouts").assertIsDisplayed()
+        compose.onNodeWithText("Default").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertNull(selectedId)
     }
 }

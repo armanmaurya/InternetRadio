@@ -152,23 +152,26 @@ class PlayerGridEngineTest {
         layout = PlayerGridEngine.removeWidget(layout, "st_cast")
         assertFalse(layout.items.any { it.type == StationWidgetType.CAST })
 
+        val initialPages = layout.pageCount
+
         // Add empty page and remove it when empty
         layout = PlayerGridEngine.addPage(layout)
-        assertEquals(2, layout.pageCount)
+        val addedPageIndex = layout.pageCount - 1
+        assertEquals(initialPages + 1, layout.pageCount)
 
-        // Re-add Cast onto page 1
+        // Re-add Cast onto newly added page
         val meta = PlayerGridDefaults.stationCatalog.getValue(StationWidgetType.CAST)
-        val withCast = PlayerGridEngine.addWidget(layout, spec, StationWidgetType.CAST, meta, preferredPage = 1)
+        val withCast = PlayerGridEngine.addWidget(layout, spec, StationWidgetType.CAST, meta, preferredPage = addedPageIndex)
         assertNotNull(withCast)
         val addedCast = withCast!!.items.first { it.type == StationWidgetType.CAST }
-        assertEquals(1, addedCast.page)
+        assertEquals(addedPageIndex, addedCast.page)
         assertValidNonOverlapping(withCast, spec)
 
         // Removing non-empty page is a no-op; removing after deleting widget shrinks pageCount
-        assertEquals(2, PlayerGridEngine.removePageIfEmpty(withCast, 1).pageCount)
+        assertEquals(initialPages + 1, PlayerGridEngine.removePageIfEmpty(withCast, addedPageIndex).pageCount)
         val emptied = PlayerGridEngine.removeWidget(withCast, addedCast.id)
-        val shrunk = PlayerGridEngine.removePageIfEmpty(emptied, 1)
-        assertEquals(1, shrunk.pageCount)
+        val shrunk = PlayerGridEngine.removePageIfEmpty(emptied, addedPageIndex)
+        assertEquals(initialPages, shrunk.pageCount)
     }
 
     @Test
@@ -231,6 +234,53 @@ class PlayerGridEngineTest {
             )
             assertTrue(
                 PlayerGridDefaults.defaultRecordingLayout(spec).items.any { it.type == RecordingWidgetType.MODE_SWITCHER }
+            )
+        }
+    }
+
+    @Test
+    fun `default station and recording layouts are multi-page and include core content widgets`() {
+        val essentialStation = setOf(
+            StationWidgetType.COLLAPSE,
+            StationWidgetType.ARTWORK,
+            StationWidgetType.TITLE,
+            StationWidgetType.TRACK_PILL,
+            StationWidgetType.WAVEFORM,
+            StationWidgetType.VOLUME,
+            StationWidgetType.PLAY_PAUSE,
+            StationWidgetType.LYRICS,
+            StationWidgetType.TRACK_HISTORY,
+            StationWidgetType.SAVED_TRACKS,
+            StationWidgetType.INFO,
+            StationWidgetType.MODE_SWITCHER
+        )
+        val essentialRecording = setOf(
+            RecordingWidgetType.COLLAPSE,
+            RecordingWidgetType.ARTWORK,
+            RecordingWidgetType.TITLE,
+            RecordingWidgetType.TRACK_PILL,
+            RecordingWidgetType.SEEK_BAR,
+            RecordingWidgetType.WAVEFORM,
+            RecordingWidgetType.VOLUME,
+            RecordingWidgetType.PLAY_PAUSE,
+            RecordingWidgetType.LYRICS,
+            RecordingWidgetType.TRACK_HISTORY,
+            RecordingWidgetType.INFO,
+            RecordingWidgetType.MODE_SWITCHER
+        )
+        for (spec in sampleSpecs) {
+            val stLayout = PlayerGridDefaults.defaultStationLayout(spec)
+            assertTrue("Expected multi-page station layout on $spec", stLayout.pageCount >= 2)
+            assertTrue(
+                "Missing essential station widgets on $spec: ${essentialStation - stLayout.items.map { it.type }.toSet()}",
+                stLayout.items.map { it.type }.toSet().containsAll(essentialStation)
+            )
+
+            val recLayout = PlayerGridDefaults.defaultRecordingLayout(spec)
+            assertTrue("Expected multi-page recording layout on $spec", recLayout.pageCount >= 2)
+            assertTrue(
+                "Missing essential recording widgets on $spec: ${essentialRecording - recLayout.items.map { it.type }.toSet()}",
+                recLayout.items.map { it.type }.toSet().containsAll(essentialRecording)
             )
         }
     }

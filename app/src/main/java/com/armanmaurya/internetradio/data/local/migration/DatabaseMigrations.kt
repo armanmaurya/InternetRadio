@@ -229,6 +229,22 @@ object DatabaseMigrations {
             database.execSQL(
                 "ALTER TABLE `recent_stations` ADD COLUMN `volumeLevel` REAL DEFAULT NULL"
             )
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `player_grid_layouts` (
+                    `id` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `mode` TEXT NOT NULL,
+                    `orientation` TEXT NOT NULL,
+                    `isActive` INTEGER NOT NULL,
+                    `schemaVersion` INTEGER NOT NULL,
+                    `layoutJson` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+            """.trimIndent())
+            database.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_player_grid_layouts_mode_orientation_isActive` ON `player_grid_layouts` (`mode`, `orientation`, `isActive`)"
+            )
         }
     }
 

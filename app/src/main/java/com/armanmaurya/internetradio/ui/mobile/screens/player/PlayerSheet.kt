@@ -280,6 +280,7 @@ fun PlayerBottomSheet(
                                 customGridLayouts = stationCustomGridLayouts,
                                 onOrientationGridLayoutChange = playerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = playerViewModel::resetGridLayout,
+                                layoutManager = playerViewModel.gridLayoutManager,
                                 otherRecordingName = recordingUiState.currentRecording?.fileName,
                                 isOtherRecordingPlaying = recordingUiState.isPlaying,
                                 onSwitchToRecording = {
@@ -325,6 +326,7 @@ fun PlayerBottomSheet(
                                 customGridLayouts = recordingCustomGridLayouts,
                                 onOrientationGridLayoutChange = recordingPlayerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = recordingPlayerViewModel::resetGridLayout,
+                                layoutManager = recordingPlayerViewModel.gridLayoutManager,
                                 otherStationName = uiState.currentStation?.name,
                                 isOtherStationPlaying = uiState.isPlaying,
                                 onSwitchToStation = {

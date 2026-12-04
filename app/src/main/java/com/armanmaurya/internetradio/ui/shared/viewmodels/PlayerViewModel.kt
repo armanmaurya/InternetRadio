@@ -89,6 +89,7 @@ class PlayerViewModel @Inject constructor(
     private val stopRecordingUseCase: StopRecordingUseCase,
     private val recordingRepository: com.armanmaurya.internetradio.domain.repository.RecordingRepository,
     private val lyricsRepository: com.armanmaurya.internetradio.domain.repository.LyricsRepository,
+    private val playerLayoutRepository: com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository,
     retryStateTracker: RetryStateTracker
 ) : ViewModel() {
 
@@ -852,14 +853,25 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private val _customGridLayouts = MutableStateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>>(emptyMap())
-    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>> = _customGridLayouts.asStateFlow()
+    val gridLayoutManager: PlayerLayoutManager<StationWidgetType> = PlayerLayoutManager(
+        mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.STATION,
+        scope = viewModelScope,
+        repository = playerLayoutRepository,
+        layoutsFlow = playerLayoutRepository.observeStationLayouts(),
+        saveActive = playerLayoutRepository::saveStationLayout,
+        createNew = { orientation, name, layout, authoredSpec ->
+            playerLayoutRepository.createStationLayout(orientation, name, layout, authoredSpec, activate = true)
+        }
+    )
+
+    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>> =
+        gridLayoutManager.customGridLayouts
 
     fun updateGridLayout(orientation: PlayerOrientation, layout: PlayerGridLayout<StationWidgetType>, authoredSpec: GridSpec) {
-        _customGridLayouts.update { current -> current + (orientation to layout.copy(authoredSpec = authoredSpec)) }
+        gridLayoutManager.updateGridLayout(orientation, layout, authoredSpec)
     }
 
     fun resetGridLayout(orientation: PlayerOrientation) {
-        _customGridLayouts.update { current -> current - orientation }
+        gridLayoutManager.resetGridLayout(orientation)
     }
 }

@@ -9,11 +9,13 @@ import androidx.room.TypeConverters
 import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.armanmaurya.internetradio.data.local.converter.Converters
+import com.armanmaurya.internetradio.data.local.dao.PlayerLayoutDao
 import com.armanmaurya.internetradio.data.local.dao.RecentStationDao
 import com.armanmaurya.internetradio.data.local.dao.ScheduleDao
 import com.armanmaurya.internetradio.data.local.dao.StationDao
 import com.armanmaurya.internetradio.data.local.dao.TrackHistoryDao
 import com.armanmaurya.internetradio.data.local.dao.StarredTrackDao
+import com.armanmaurya.internetradio.data.local.entity.PlayerLayoutEntity
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.ScheduleEntity
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
@@ -27,7 +29,8 @@ import com.armanmaurya.internetradio.data.local.migration.DatabaseMigrations
         RecentStationEntity::class,
         TrackHistoryEntity::class,
         ScheduleEntity::class,
-        StarredTrackEntity::class
+        StarredTrackEntity::class,
+        PlayerLayoutEntity::class
     ],
     version = 13,
     exportSchema = true,
@@ -74,6 +77,7 @@ abstract class RadioDatabase : RoomDatabase() {
     abstract val trackHistoryDao: TrackHistoryDao
     abstract val starredTrackDao: StarredTrackDao
     abstract val scheduleDao: ScheduleDao
+    abstract val playerLayoutDao: PlayerLayoutDao
 
     companion object {
         val MIGRATION_3_4 = DatabaseMigrations.MIGRATION_3_4

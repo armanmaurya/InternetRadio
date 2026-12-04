@@ -71,7 +71,8 @@ class RecordingPlayerViewModel @Inject constructor(
     private val getRecordingFoldersUseCase: GetRecordingFoldersUseCase,
     private val deleteRecordingUseCase: DeleteRecordingUseCase,
     private val recordingRepository: RecordingRepository,
-    private val lyricsRepository: LyricsRepository
+    private val lyricsRepository: LyricsRepository,
+    private val playerLayoutRepository: com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository
 ) : ViewModel() {
 
     val activeMode: StateFlow<ActivePlaybackMode> = activePlaybackCoordinator.activeMode
@@ -377,15 +378,26 @@ class RecordingPlayerViewModel @Inject constructor(
         recordingPlaybackController.routeToRecording(recording.stationName, recording.uri.toString())
     }
 
-    private val _customGridLayouts = MutableStateFlow<Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>>(emptyMap())
-    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>> = _customGridLayouts.asStateFlow()
+    val gridLayoutManager: PlayerLayoutManager<RecordingWidgetType> = PlayerLayoutManager(
+        mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.RECORDING,
+        scope = viewModelScope,
+        repository = playerLayoutRepository,
+        layoutsFlow = playerLayoutRepository.observeRecordingLayouts(),
+        saveActive = playerLayoutRepository::saveRecordingLayout,
+        createNew = { orientation, name, layout, authoredSpec ->
+            playerLayoutRepository.createRecordingLayout(orientation, name, layout, authoredSpec, activate = true)
+        }
+    )
+
+    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>> =
+        gridLayoutManager.customGridLayouts
 
     fun updateGridLayout(orientation: PlayerOrientation, layout: PlayerGridLayout<RecordingWidgetType>, authoredSpec: GridSpec) {
-        _customGridLayouts.update { current -> current + (orientation to layout.copy(authoredSpec = authoredSpec)) }
+        gridLayoutManager.updateGridLayout(orientation, layout, authoredSpec)
     }
 
     fun resetGridLayout(orientation: PlayerOrientation) {
-        _customGridLayouts.update { current -> current - orientation }
+        gridLayoutManager.resetGridLayout(orientation)
     }
 
     private fun resolveActiveTrack(recording: RecordingFile?, positionMs: Long): RecordingTrack? {
