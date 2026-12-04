@@ -11,6 +11,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -109,18 +112,55 @@ class WidgetUpdater @Inject constructor(
         val hasNext = p.hasNextMediaItem()
         val hasPrev = p.hasPreviousMediaItem()
 
+        pendingUpdate.value = PlaybackUpdate(
+            title = title,
+            artist = artist,
+            artworkUrl = artworkUrl,
+            isPlaying = isPlaying,
+            hasNext = hasNext,
+            hasPrev = hasPrev,
+            stationName = stationName,
+            stationThumbnailUrl = stationThumbnailUrl,
+            isCoverArtFetched = isCoverArtFetched,
+        )
+    }
+
+    private data class PlaybackUpdate(
+        val title: String,
+        val artist: String,
+        val artworkUrl: String?,
+        val isPlaying: Boolean,
+        val hasNext: Boolean,
+        val hasPrev: Boolean,
+        val stationName: String?,
+        val stationThumbnailUrl: String?,
+        val isCoverArtFetched: Boolean,
+    )
+
+    // A station change fires half a dozen player events at once. Each widget update decodes
+    // artwork and extracts its colours, so running them side by side can exhaust the heap and
+    // kill the process (and playback with it). Updates run one at a time, skipping straight to
+    // the latest, and identical updates are dropped.
+    private val pendingUpdate = MutableStateFlow<PlaybackUpdate?>(null)
+
+    init {
         scope.launch(Dispatchers.IO) {
-            widgetController.updatePlayback(
-                title = title,
-                artist = artist,
-                artworkUrl = artworkUrl,
-                isPlaying = isPlaying,
-                hasNext = hasNext,
-                hasPrev = hasPrev,
-                stationName = stationName,
-                stationThumbnailUrl = stationThumbnailUrl,
-                isCoverArtFetched = isCoverArtFetched,
-            )
+            pendingUpdate
+                .filterNotNull()
+                .conflate()
+                .collect { update ->
+                    widgetController.updatePlayback(
+                        title = update.title,
+                        artist = update.artist,
+                        artworkUrl = update.artworkUrl,
+                        isPlaying = update.isPlaying,
+                        hasNext = update.hasNext,
+                        hasPrev = update.hasPrev,
+                        stationName = update.stationName,
+                        stationThumbnailUrl = update.stationThumbnailUrl,
+                        isCoverArtFetched = update.isCoverArtFetched,
+                    )
+                }
         }
     }
 

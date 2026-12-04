@@ -6,6 +6,7 @@ import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.core.utils.ExtractedPaletteColors
 import com.armanmaurya.internetradio.core.utils.extractPaletteFromBitmap
 import com.armanmaurya.internetradio.core.utils.resolveArtwork
 import com.armanmaurya.internetradio.domain.controller.WidgetController
@@ -24,6 +25,9 @@ class WidgetControllerImpl @Inject constructor(
     override var latestPayload: WidgetPlaybackPayload? = null
         private set
 
+    @Volatile
+    private var cachedPalette: Pair<Pair<String?, String?>, ExtractedPaletteColors?>? = null
+
     override fun clearLatestPayload() {
         latestPayload = null
     }
@@ -39,11 +43,19 @@ class WidgetControllerImpl @Inject constructor(
         stationThumbnailUrl: String?,
         isCoverArtFetched: Boolean
     ) {
-        val resolvedBmp = resolveArtwork(context, artworkUrl)
-        val paletteColors = extractPaletteFromBitmap(resolvedBmp)
-            ?: if (!artworkUrl.isNullOrBlank() && artworkUrl != stationThumbnailUrl) {
-                extractPaletteFromBitmap(resolveArtwork(context, stationThumbnailUrl, maxDimension = 96))
-            } else null
+        // Play/pause and metadata updates keep the same artwork: reuse its colours.
+        val paletteKey = artworkUrl to stationThumbnailUrl
+        val cached = cachedPalette
+        val paletteColors = if (cached != null && cached.first == paletteKey) {
+            cached.second
+        } else {
+            val resolvedBmp = resolveArtwork(context, artworkUrl)
+            (extractPaletteFromBitmap(resolvedBmp)
+                ?: if (!artworkUrl.isNullOrBlank() && artworkUrl != stationThumbnailUrl) {
+                    extractPaletteFromBitmap(resolveArtwork(context, stationThumbnailUrl, maxDimension = 96))
+                } else null)
+                .also { cachedPalette = paletteKey to it }
+        }
 
         latestPayload = WidgetPlaybackPayload(
             title = title,
