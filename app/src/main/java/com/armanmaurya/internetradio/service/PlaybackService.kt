@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.service.playback.toRadioStation
 import com.armanmaurya.internetradio.ui.widget.WidgetUpdater
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
@@ -93,6 +94,9 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject
     lateinit var okHttpClient: okhttp3.OkHttpClient
+
+    @Inject
+    lateinit var stationBannerOverlay: com.armanmaurya.internetradio.service.overlay.StationBannerOverlay
 
     private var player: Player? = null
     private var mediaLibrarySession: MediaLibrarySession? = null
@@ -275,6 +279,7 @@ class PlaybackService : MediaLibraryService() {
                     return
                 }
                 currentMediaIndex = exoPlayer.currentMediaItemIndex
+                stationBannerOverlay.onStationChanged(mediaItem?.toRadioStation())
                 if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     consecutiveEofRetryCount = 0
                     eofRetryJob?.cancel()
@@ -336,6 +341,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         android.util.Log.w("BlankSheetDebug", "service DESTROYED")
         isRunning = false
+        stationBannerOverlay.reset()
         trackObserver.detachPlayer()
         widgetUpdater.detachPlayer()
         widgetUpdater.pushStoppedWidgetUpdate()

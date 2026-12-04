@@ -43,6 +43,11 @@ import androidx.compose.material.icons.filled.ContentCopy
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -252,6 +257,12 @@ fun SettingsScreen(
                 topShape = topShape,
                 middleShape = middleShape,
                 bottomShape = bottomShape
+            )
+            CarModeSection(
+                topShape = topShape,
+                middleShape = middleShape,
+                bottomShape = bottomShape,
+                singleShape = singleShape
             )
             PlayerSection(
                 uiState = uiState,
@@ -1594,3 +1605,179 @@ internal fun EqualizerSettingsItem(
     )
 }
 
+@Composable
+private fun CarModeSection(
+    topShape: RoundedCornerShape,
+    middleShape: RoundedCornerShape,
+    bottomShape: RoundedCornerShape,
+    singleShape: RoundedCornerShape,
+    viewModel: com.armanmaurya.internetradio.ui.car.CarModeViewModel = hiltViewModel()
+) {
+    val settings by viewModel.settings.collectAsState()
+    val context = LocalContext.current
+    // Re-read on return from the system screen where the permission is granted.
+    var canDrawOverlays by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        canDrawOverlays = android.provider.Settings.canDrawOverlays(context)
+    }
+    val isEnabled = settings?.enabled == true
+    val rows = settings?.gridRows ?: com.armanmaurya.internetradio.domain.model.CarModeSettings.DEFAULT_GRID_ROWS
+    val bannerEnabled = settings?.stationBannerEnabled == true
+    val needsPermission = bannerEnabled && !canDrawOverlays
+    val background = settings?.background ?: com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.APP
+    val pictureLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) viewModel.setBackgroundImage(uri) }
+    val pictureFailedMessage = stringResource(R.string.car_settings_background_failed)
+    LaunchedEffect(viewModel) {
+        viewModel.backgroundImageFailed.collect {
+            android.widget.Toast.makeText(context, pictureFailedMessage, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Section(title = stringResource(R.string.settings_car_section)) {
+        ToggleItem(
+            title = stringResource(R.string.settings_car_mode_title),
+            subtitle = stringResource(R.string.settings_car_mode_subtitle),
+            isEnabled = isEnabled,
+            onToggle = viewModel::setEnabled,
+            icon = androidx.compose.material.icons.Icons.Default.DirectionsCar,
+            shape = if (isEnabled) topShape else singleShape
+        )
+        if (!isEnabled) return@Section
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        Item(
+            title = stringResource(R.string.car_settings_grid_title),
+            subtitle = stringResource(R.string.car_settings_grid_subtitle),
+            onClick = {
+                val max = com.armanmaurya.internetradio.domain.model.CarModeSettings.MAX_GRID_ROWS
+                viewModel.setGridRows(if (rows >= max) 1 else rows + 1)
+            },
+            icon = androidx.compose.material.icons.Icons.Default.GridView,
+            shape = middleShape,
+            trailingContent = {
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    val columns = com.armanmaurya.internetradio.domain.model.CarModeSettings.GRID_COLUMNS
+                    for (option in com.armanmaurya.internetradio.domain.model.CarModeSettings.MIN_GRID_ROWS..
+                        com.armanmaurya.internetradio.domain.model.CarModeSettings.MAX_GRID_ROWS) {
+                        androidx.compose.material3.FilterChip(
+                            selected = rows == option,
+                            onClick = { viewModel.setGridRows(option) },
+                            label = { Text("$option × $columns") }
+                        )
+                    }
+                }
+            }
+        )
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        CarBackgroundItem(
+            selected = background,
+            hasPicture = settings?.backgroundImage != null,
+            onSelect = { style ->
+                if (style == com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.PICTURE &&
+                    settings?.backgroundImage == null
+                ) {
+                    pictureLauncher.launch("image/*")
+                } else {
+                    viewModel.setBackground(style)
+                }
+            },
+            onChangePicture = { pictureLauncher.launch("image/*") },
+            shape = middleShape
+        )
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        ToggleItem(
+            title = stringResource(R.string.car_settings_banner_title),
+            subtitle = stringResource(R.string.car_settings_banner_subtitle),
+            isEnabled = bannerEnabled,
+            onToggle = viewModel::setStationBannerEnabled,
+            icon = androidx.compose.material.icons.Icons.Default.Notifications,
+            shape = if (needsPermission) middleShape else bottomShape
+        )
+
+        if (needsPermission) {
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+            Item(
+                title = stringResource(R.string.car_settings_banner_grant),
+                subtitle = stringResource(R.string.car_settings_banner_needs_permission),
+                onClick = { com.armanmaurya.internetradio.ui.car.openOverlayPermissionSettings(context) },
+                icon = androidx.compose.material.icons.Icons.Default.Warning,
+                shape = bottomShape,
+                trailingContent = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null
+                    )
+                }
+            )
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CarBackgroundItem(
+    selected: com.armanmaurya.internetradio.domain.model.CarBackgroundStyle,
+    hasPicture: Boolean,
+    onSelect: (com.armanmaurya.internetradio.domain.model.CarBackgroundStyle) -> Unit,
+    onChangePicture: () -> Unit,
+    shape: RoundedCornerShape
+) {
+    val options = listOf(
+        com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.APP to R.string.car_background_app,
+        com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.WAVES to R.string.car_background_waves,
+        com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.BLACK to R.string.car_background_black,
+        com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.PICTURE to R.string.car_background_picture
+    )
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = shape
+    ) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = androidx.compose.material.icons.Icons.Default.Wallpaper,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 16.dp, top = 2.dp)
+            )
+            androidx.compose.foundation.layout.Column {
+                Text(
+                    text = stringResource(R.string.car_settings_background_title),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.car_settings_background_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    options.forEach { (style, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = selected == style,
+                            onClick = { onSelect(style) },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                    if (selected == com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.PICTURE && hasPicture) {
+                        androidx.compose.material3.AssistChip(
+                            onClick = onChangePicture,
+                            label = { Text(stringResource(R.string.car_background_change_picture)) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

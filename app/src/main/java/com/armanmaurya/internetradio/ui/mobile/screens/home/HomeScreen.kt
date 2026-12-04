@@ -87,6 +87,11 @@ fun HomeScreen(
     onEditStation: (String?) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    /**
+     * False when something else switches the tabs (the car layout's bottom bar): hides the tab
+     * row and stops swiping between tabs.
+     */
+    showTabRow: Boolean = true,
     viewModel: HomeViewModel = hiltViewModel(),
     browseViewModel: BrowseViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = hiltViewModel(),
@@ -175,13 +180,19 @@ fun HomeScreen(
     // Keep pager in sync with tab state from HomeViewModel (tab click)
     LaunchedEffect(uiState.selectedTab) {
         if (pagerState.currentPage != uiState.selectedTab) {
-            pagerState.animateScrollToPage(uiState.selectedTab)
+            // Without a tab row there's no swipe to follow: jump straight to the tab.
+            if (showTabRow) pagerState.animateScrollToPage(uiState.selectedTab)
+            else pagerState.scrollToPage(uiState.selectedTab)
         }
     }
 
-    // Keep HomeViewModel's selectedTab in sync when user swipes pager
-    LaunchedEffect(pagerState.settledPage) {
-        viewModel.onTabSelected(pagerState.settledPage)
+    // Keep HomeViewModel's selectedTab in sync when user swipes pager. Without a tab row the pager
+    // can't be swiped and only follows selectedTab, and syncing back would undo a tab chosen
+    // elsewhere before the pager settles (the car layout opening on Library).
+    if (showTabRow) {
+        LaunchedEffect(pagerState.settledPage) {
+            viewModel.onTabSelected(pagerState.settledPage)
+        }
     }
 
     Scaffold(
@@ -377,7 +388,7 @@ fun HomeScreen(
                 ) {
                     HorizontalPager(
                         state = pagerState,
-                        userScrollEnabled = !currentIsLibraryDragging,
+                        userScrollEnabled = showTabRow && !currentIsLibraryDragging,
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
                         when (page) {
@@ -512,6 +523,7 @@ fun HomeScreen(
                 coroutineScope = coroutineScope,
                 isPlayingRecording = isPlayingRecording,
                 tabRowModifier = tabRowDragModifier,
+                showTabRow = showTabRow,
                 pagerContent = pagerContent
             )
         }

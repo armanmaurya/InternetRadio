@@ -27,6 +27,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -275,8 +276,19 @@ fun StationPlayerContent(
         }
     }
 
+    // Only a swipe by the user picks a station from the artwork pager. Without this, the pager
+    // settling on its own (restored after a rotation, or while it lags behind a station picked
+    // elsewhere) would play whichever station it happened to land on.
+    val isArtworkDragged by artworkPagerState.interactionSource.collectIsDraggedAsState()
+    var artworkSwipedByUser by remember { mutableStateOf(false) }
+    LaunchedEffect(isArtworkDragged) {
+        if (isArtworkDragged) artworkSwipedByUser = true
+    }
+
     LaunchedEffect(artworkPagerState.currentPage, artworkPagerState.isScrollInProgress) {
-        if (!artworkPagerState.isScrollInProgress && playlistSize > 1) {
+        if (!artworkPagerState.isScrollInProgress && artworkSwipedByUser) {
+            artworkSwipedByUser = false
+            if (playlistSize <= 1) return@LaunchedEffect
             val currentIndex = if (isInfinite) {
                 ((artworkPagerState.currentPage % playlistSize) + playlistSize) % playlistSize
             } else {

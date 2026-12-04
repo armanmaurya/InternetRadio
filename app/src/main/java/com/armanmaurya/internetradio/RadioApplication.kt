@@ -27,6 +27,7 @@ class RadioApplication : Application(), SingletonImageLoader.Factory {
             GlobalExceptionHandler(this, defaultHandler)
         )
         shortcutController.initialize()
+        registerActivityLifecycleCallbacks(com.armanmaurya.internetradio.core.system.AppForegroundTracker)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
