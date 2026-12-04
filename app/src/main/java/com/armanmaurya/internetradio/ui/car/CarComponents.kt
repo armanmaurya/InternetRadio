@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +133,80 @@ internal fun CarNowPlayingBar(
                 onClick = onTogglePlayPause,
                 modifier = Modifier.fillMaxHeight().aspectRatio(1f)
             )
+
+            Spacer(Modifier.width(12.dp))
+
+            PageArrow(isNext = true, enabled = canPage, onClick = onNextPage, modifier = Modifier.fillMaxHeight())
+        }
+    }
+}
+
+/**
+ * Stands in for the now playing bar while the presets are being arranged: what to do next, a
+ * Done button, and the page arrows to carry a preset to another page.
+ */
+@Composable
+internal fun CarArrangeBar(
+    pickedStationName: String?,
+    canPage: Boolean,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(modifier = modifier) {
+        val density = LocalDensity.current
+        val titleSize = with(density) { (maxHeight * 0.22f).toSp() }.value.coerceIn(22f, 44f).sp
+        val hintSize = (titleSize.value * 0.5f).coerceIn(15f, 22f).sp
+
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PageArrow(isNext = false, enabled = canPage, onClick = onPreviousPage, modifier = Modifier.fillMaxHeight())
+
+            Column(
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.car_arrange_title),
+                    color = colors.onSurface,
+                    fontSize = titleSize,
+                    fontWeight = FontWeight.Light,
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (pickedStationName != null) {
+                        stringResource(R.string.car_arrange_moving, pickedStationName)
+                    } else {
+                        stringResource(R.string.car_arrange_hint)
+                    },
+                    color = if (pickedStationName != null) colors.primary else colors.onSurfaceVariant,
+                    fontSize = hintSize,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .height(72.dp)
+                    .clip(RoundedCornerShape(36.dp))
+                    .background(colors.primary)
+                    .clickable(onClick = onDone)
+                    .padding(horizontal = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.car_arrange_done),
+                    color = colors.onPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
 
             Spacer(Modifier.width(12.dp))
 
@@ -263,7 +340,10 @@ internal fun CarStationGrid(
     currentStationUuid: String?,
     isPlaybackActive: Boolean,
     onStationClick: (RadioStation) -> Unit,
-    modifier: Modifier = Modifier
+    onStationLongClick: (RadioStation) -> Unit,
+    modifier: Modifier = Modifier,
+    isArranging: Boolean = false,
+    pickedStationUuid: String? = null
 ) {
     val columns = CarModeSettings.GRID_COLUMNS
     val pageSize = rows * columns
@@ -294,7 +374,10 @@ internal fun CarStationGrid(
                                         station = station,
                                         isCurrent = station.stationUuid == currentStationUuid,
                                         isPlaybackActive = isPlaybackActive,
-                                        onClick = { onStationClick(station) }
+                                        isArranging = isArranging,
+                                        isPicked = station.stationUuid == pickedStationUuid,
+                                        onClick = { onStationClick(station) },
+                                        onLongClick = { onStationLongClick(station) }
                                     )
                                 }
                             }
@@ -318,27 +401,49 @@ private fun CarStationTile(
     station: RadioStation,
     isCurrent: Boolean,
     isPlaybackActive: Boolean,
-    onClick: () -> Unit
+    isArranging: Boolean,
+    isPicked: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "tile_scale")
+    val haptics = LocalHapticFeedback.current
+    // While arranging the presets settle back and the picked-up one stays full size, so it stands
+    // out without spilling past the edge of the screen.
+    val scale by animateFloatAsState(
+        when {
+            isPicked -> 1f
+            pressed -> if (isArranging) 0.92f else 0.96f
+            isArranging -> 0.94f
+            else -> 1f
+        },
+        label = "tile_scale"
+    )
+    val highlight = isCurrent && !isArranging || isPicked
 
     // Soft glass: a gentle top-to-bottom fill and an edge that fades out towards the bottom.
     val fillTop by animateColorAsState(
-        if (isCurrent) colors.primary.copy(alpha = 0.30f) else colors.onSurface.copy(alpha = 0.09f),
+        if (highlight) colors.primary.copy(alpha = 0.30f) else colors.onSurface.copy(alpha = 0.09f),
         label = "tile_fill_top"
     )
     val fillBottom by animateColorAsState(
-        if (isCurrent) colors.primary.copy(alpha = 0.12f) else colors.onSurface.copy(alpha = 0.03f),
+        if (highlight) colors.primary.copy(alpha = 0.12f) else colors.onSurface.copy(alpha = 0.03f),
         label = "tile_fill_bottom"
     )
     val edge by animateColorAsState(
-        if (isCurrent) colors.primary.copy(alpha = 0.85f) else colors.onSurface.copy(alpha = 0.14f),
+        when {
+            highlight -> colors.primary.copy(alpha = 0.85f)
+            isArranging -> colors.onSurface.copy(alpha = 0.35f)
+            else -> colors.onSurface.copy(alpha = 0.14f)
+        },
         label = "tile_edge"
     )
+    // While arranging every tile gets a full outline, so it reads as a place to drop onto.
+    val edgeBrush = if (isPicked || isArranging) Brush.verticalGradient(listOf(edge, edge))
+    else Brush.verticalGradient(listOf(edge, edge.copy(alpha = 0f)))
 
     BoxWithConstraints(
         modifier = Modifier
@@ -349,8 +454,17 @@ private fun CarStationTile(
             }
             .clip(shape)
             .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
-            .border(BorderStroke(1.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = 0f)))), shape)
-            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+            .border(BorderStroke(if (isPicked) 2.dp else 1.dp, edgeBrush), shape)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                onLongClickLabel = stringResource(R.string.car_cd_arrange),
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+                onClick = onClick
+            )
     ) {
         // Tall tiles (one or two rows) have room for the name under the logo.
         val showName = maxHeight >= 100.dp

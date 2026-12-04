@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.ui.car
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,15 +98,51 @@ private fun CarLibraryPage(
     val settings = carModeViewModel.settings.collectAsStateWithLifecycle().value ?: return
     val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val stations by carModeViewModel.presets.collectAsStateWithLifecycle()
-    val library = stations.orEmpty()
+
+    // Arranging: a long press picks a preset up, a tap on another preset puts it down there.
+    var isArranging by rememberSaveable { mutableStateOf(false) }
+    var pickedUuid by rememberSaveable { mutableStateOf<String?>(null) }
+    // The new order, shown straight away and kept until the library has caught up with it.
+    var arranged by remember { mutableStateOf<List<RadioStation>?>(null) }
+    LaunchedEffect(stations) {
+        val pending = arranged ?: return@LaunchedEffect
+        val saved = stations ?: return@LaunchedEffect
+        val sameOrder = pending.map { it.stationUuid } == saved.map { it.stationUuid }
+        val sameStations = pending.map { it.stationUuid }.toSet() == saved.map { it.stationUuid }.toSet()
+        // Caught up, or the library changed underneath (a station added or removed): show it.
+        if (sameOrder || !sameStations) arranged = null
+    }
+    val library = arranged ?: stations.orEmpty()
+    fun stopArranging() {
+        isArranging = false
+        pickedUuid = null
+    }
+    BackHandler(enabled = isArranging) { stopArranging() }
+
     val pageSize = settings.pageSize
     val pagerState = rememberPagerState { pageCount(library.size, pageSize) }
     val scope = rememberCoroutineScope()
     val pages = pagerState.pageCount
 
     // Follow the station when it changes (a tap, the steering wheel, the next/previous buttons),
-    // so the playing preset is always on screen.
-    FollowCurrentStation(pagerState, library, uiState.currentStation?.stationUuid, pageSize)
+    // so the playing preset is always on screen. Not while arranging: that would yank the page.
+    if (!isArranging) {
+        FollowCurrentStation(pagerState, library, uiState.currentStation?.stationUuid, pageSize)
+    }
+    val previousPage = {
+        scope.launch {
+            val target = if (pagerState.currentPage == 0) pages - 1 else pagerState.currentPage - 1
+            pagerState.animateScrollToPage(target)
+        }
+        Unit
+    }
+    val nextPage = {
+        scope.launch {
+            val target = if (pagerState.currentPage >= pages - 1) 0 else pagerState.currentPage + 1
+            pagerState.animateScrollToPage(target)
+        }
+        Unit
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         CarLibraryBackground(
@@ -112,25 +153,26 @@ private fun CarLibraryPage(
 
         // The backdrop runs edge to edge; the controls keep clear of status and side bars.
         Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-            CarNowPlayingBar(
-                uiState = uiState,
-                canPage = pages > 1,
-                onPreviousPage = {
-                    scope.launch {
-                        val target = if (pagerState.currentPage == 0) pages - 1 else pagerState.currentPage - 1
-                        pagerState.animateScrollToPage(target)
-                    }
-                },
-                onNextPage = {
-                    scope.launch {
-                        val target = if (pagerState.currentPage >= pages - 1) 0 else pagerState.currentPage + 1
-                        pagerState.animateScrollToPage(target)
-                    }
-                },
-                onTogglePlayPause = playerViewModel::togglePlayPause,
-                onOpenPlayer = onOpenPlayer,
-                modifier = Modifier.weight(0.38f).fillMaxWidth()
-            )
+            if (isArranging) {
+                CarArrangeBar(
+                    pickedStationName = library.firstOrNull { it.stationUuid == pickedUuid }?.name,
+                    canPage = pages > 1,
+                    onPreviousPage = previousPage,
+                    onNextPage = nextPage,
+                    onDone = { stopArranging() },
+                    modifier = Modifier.weight(0.38f).fillMaxWidth()
+                )
+            } else {
+                CarNowPlayingBar(
+                    uiState = uiState,
+                    canPage = pages > 1,
+                    onPreviousPage = previousPage,
+                    onNextPage = nextPage,
+                    onTogglePlayPause = playerViewModel::togglePlayPause,
+                    onOpenPlayer = onOpenPlayer,
+                    modifier = Modifier.weight(0.38f).fillMaxWidth()
+                )
+            }
 
             FadedDivider(modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth())
 
@@ -155,10 +197,29 @@ private fun CarLibraryPage(
                         rows = settings.gridRows,
                         currentStationUuid = uiState.currentStation?.stationUuid,
                         isPlaybackActive = uiState.isPlaying,
+                        isArranging = isArranging,
+                        pickedStationUuid = pickedUuid,
                         onStationClick = { station ->
                             // Look the station up rather than trusting a position on screen.
                             val index = library.indexOfFirst { it.stationUuid == station.stationUuid }
-                            if (index >= 0) playerViewModel.play(library, index, PlaybackSource.Library)
+                            val picked = pickedUuid
+                            when {
+                                !isArranging -> {
+                                    if (index >= 0) playerViewModel.play(library, index, PlaybackSource.Library)
+                                }
+                                picked == null -> pickedUuid = station.stationUuid
+                                picked == station.stationUuid -> pickedUuid = null
+                                index >= 0 -> {
+                                    val moved = CarModeViewModel.movePreset(library, picked, index)
+                                    arranged = moved
+                                    carModeViewModel.savePresetOrder(moved)
+                                    pickedUuid = null
+                                }
+                            }
+                        },
+                        onStationLongClick = { station ->
+                            isArranging = true
+                            pickedUuid = station.stationUuid
                         },
                         modifier = Modifier.fillMaxSize()
                     )

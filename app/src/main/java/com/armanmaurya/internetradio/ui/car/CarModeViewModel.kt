@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,8 +35,8 @@ import javax.inject.Inject
 class CarModeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val carModeRepository: CarModeRepository,
-    libraryRepository: LibraryRepository,
-    settingsRepository: SettingsRepository
+    private val libraryRepository: LibraryRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     /** Null until the stored settings have loaded. */
@@ -111,8 +112,39 @@ class CarModeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Stores [ordered] (the whole library, in its new preset order) as the library's custom order.
+     * Presets sorted by name or date can't be moved, so the library switches to the custom order,
+     * which starts out as the order on screen.
+     */
+    fun savePresetOrder(ordered: List<RadioStation>) {
+        viewModelScope.launch {
+            val positions = ordered.withIndex().associate { (index, station) -> station.stationUuid to index }
+            val updated = libraryRepository.getAllStationEntities().mapNotNull { entity ->
+                positions[entity.stationUuid]?.let { entity.copy(orderIndex = it) }
+            }
+            libraryRepository.updateStations(updated)
+            val sort = settingsRepository.appPreferencesFlow.first().librarySortOption
+            if (presetOrder(sort) != LibrarySortOption.CUSTOM) {
+                settingsRepository.setLibrarySortOption(LibrarySortOption.CUSTOM)
+            }
+        }
+    }
+
     companion object {
         private const val BACKGROUND_DIR = "car_background"
+
+        /**
+         * [stations] with the station [uuid] taken out and put in at [toIndex], the others
+         * shifting along to make room. Unchanged if [uuid] isn't there.
+         */
+        fun movePreset(stations: List<RadioStation>, uuid: String, toIndex: Int): List<RadioStation> {
+            val from = stations.indexOfFirst { it.stationUuid == uuid }
+            if (from < 0) return stations
+            return stations.toMutableList().apply {
+                add(toIndex.coerceIn(0, lastIndex), removeAt(from))
+            }
+        }
 
         /** The order presets follow for the library's [sort]. */
         fun presetOrder(sort: LibrarySortOption): LibrarySortOption = when (sort) {
