@@ -795,7 +795,11 @@ class PlayerControllerImpl @Inject constructor(
             sourceList = recentStations
             playbackSource = PlaybackSource.Recent
         }
-        
+
+        // The lookups above take a moment; if another station was picked meanwhile, keep that one.
+        val playingId = player.currentMediaItem?.mediaId?.substringAfter("|")
+        if (playingId != station.stationUuid || activeStation?.stationUuid != station.stationUuid) return
+
         if (index != -1) {
             currentPlaylist = sourceList
             currentPlaybackSource = playbackSource
