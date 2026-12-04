@@ -74,6 +74,10 @@ class CarModeViewModel @Inject constructor(
         viewModelScope.launch { carModeRepository.setGridRows(rows) }
     }
 
+    fun setStationBannerEnabled(enabled: Boolean) {
+        viewModelScope.launch { carModeRepository.setStationBannerEnabled(enabled) }
+    }
+
     fun setBackground(style: CarBackgroundStyle) {
         viewModelScope.launch { carModeRepository.setBackground(style) }
     }

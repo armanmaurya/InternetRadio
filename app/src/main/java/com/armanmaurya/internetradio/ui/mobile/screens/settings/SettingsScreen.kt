@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -1613,8 +1615,15 @@ private fun CarModeSection(
 ) {
     val settings by viewModel.settings.collectAsState()
     val context = LocalContext.current
+    // Re-read on return from the system screen where the permission is granted.
+    var canDrawOverlays by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        canDrawOverlays = android.provider.Settings.canDrawOverlays(context)
+    }
     val isEnabled = settings?.enabled == true
     val rows = settings?.gridRows ?: com.armanmaurya.internetradio.domain.model.CarModeSettings.DEFAULT_GRID_ROWS
+    val bannerEnabled = settings?.stationBannerEnabled == true
+    val needsPermission = bannerEnabled && !canDrawOverlays
     val background = settings?.background ?: com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.APP
     val pictureLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -1678,8 +1687,35 @@ private fun CarModeSection(
                 }
             },
             onChangePicture = { pictureLauncher.launch("image/*") },
-            shape = bottomShape
+            shape = middleShape
         )
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        ToggleItem(
+            title = stringResource(R.string.car_settings_banner_title),
+            subtitle = stringResource(R.string.car_settings_banner_subtitle),
+            isEnabled = bannerEnabled,
+            onToggle = viewModel::setStationBannerEnabled,
+            icon = androidx.compose.material.icons.Icons.Default.Notifications,
+            shape = if (needsPermission) middleShape else bottomShape
+        )
+
+        if (needsPermission) {
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+            Item(
+                title = stringResource(R.string.car_settings_banner_grant),
+                subtitle = stringResource(R.string.car_settings_banner_needs_permission),
+                onClick = { com.armanmaurya.internetradio.ui.car.openOverlayPermissionSettings(context) },
+                icon = androidx.compose.material.icons.Icons.Default.Warning,
+                shape = bottomShape,
+                trailingContent = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null
+                    )
+                }
+            )
+        }
     }
 }
 

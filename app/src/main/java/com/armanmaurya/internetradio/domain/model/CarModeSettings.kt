@@ -6,6 +6,8 @@ package com.armanmaurya.internetradio.domain.model
  * @property enabled When on, the app opens in the car layout until it is turned off again.
  * @property gridRows Rows of station presets on one page, [MIN_GRID_ROWS]..[MAX_GRID_ROWS].
  *   Every row has [GRID_COLUMNS] presets.
+ * @property stationBannerEnabled Show a banner with the station's logo and name over other apps
+ *   (Waze, maps) when the station changes. Needs the "display over other apps" permission.
  * @property background What's behind the Library presets.
  * @property backgroundImage The picture for [CarBackgroundStyle.PICTURE]: a copy in the app's own
  *   storage, so it survives the original being moved or deleted.
@@ -13,6 +15,7 @@ package com.armanmaurya.internetradio.domain.model
 data class CarModeSettings(
     val enabled: Boolean = false,
     val gridRows: Int = DEFAULT_GRID_ROWS,
+    val stationBannerEnabled: Boolean = true,
     val background: CarBackgroundStyle = CarBackgroundStyle.APP,
     val backgroundImage: String? = null
 ) {

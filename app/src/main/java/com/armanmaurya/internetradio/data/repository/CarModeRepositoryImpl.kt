@@ -38,6 +38,7 @@ class CarModeRepositoryImpl @Inject constructor(
     private object Keys {
         val ENABLED = booleanPreferencesKey("car_mode_enabled")
         val GRID_ROWS = intPreferencesKey("car_mode_grid_rows")
+        val STATION_BANNER = booleanPreferencesKey("car_mode_station_banner")
         val BACKGROUND = stringPreferencesKey("car_mode_background")
         val BACKGROUND_IMAGE = stringPreferencesKey("car_mode_background_image")
     }
@@ -50,6 +51,7 @@ class CarModeRepositoryImpl @Inject constructor(
                 gridRows = CarModeSettings.clampRows(
                     prefs[Keys.GRID_ROWS] ?: CarModeSettings.DEFAULT_GRID_ROWS
                 ),
+                stationBannerEnabled = prefs[Keys.STATION_BANNER] ?: true,
                 background = CarBackgroundStyle.entries.find { it.name == prefs[Keys.BACKGROUND] }
                     ?: CarBackgroundStyle.APP,
                 backgroundImage = prefs[Keys.BACKGROUND_IMAGE]
@@ -63,6 +65,10 @@ class CarModeRepositoryImpl @Inject constructor(
 
     override suspend fun setGridRows(rows: Int) {
         context.carModeDataStore.edit { it[Keys.GRID_ROWS] = CarModeSettings.clampRows(rows) }
+    }
+
+    override suspend fun setStationBannerEnabled(enabled: Boolean) {
+        context.carModeDataStore.edit { it[Keys.STATION_BANNER] = enabled }
     }
 
     override suspend fun setBackground(style: CarBackgroundStyle) {

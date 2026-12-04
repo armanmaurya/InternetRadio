@@ -748,6 +748,11 @@
     <string name="car_cd_settings">Settings</string>
     <string name="car_settings_grid_title">Presets per page</string>
     <string name="car_settings_grid_subtitle">Rows of six stations on each page</string>
+    <string name="car_settings_banner_title">Station banner over other apps</string>
+    <string name="car_settings_banner_subtitle">When the station changes while you’re in another app, like Waze, show its logo and name for a few seconds</string>
+    <string name="car_settings_banner_needs_permission">Needs permission to display over other apps</string>
+    <string name="car_settings_banner_grant">Allow display over other apps</string>
+    <string name="car_banner_now_playing">NOW PLAYING</string>
     <string name="car_settings_background_title">Library background</string>
     <string name="car_settings_background_subtitle">What’s behind the station presets</string>
     <string name="car_background_app">App theme</string>
