@@ -58,8 +58,11 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerOverlayHost
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 fun Modifier.collapseHeight(progress: Float) = this
@@ -143,15 +146,49 @@ fun PlayerBottomSheet(
     recordingPlayerViewModel: RecordingPlayerViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
-    val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
-    val recordingUiState by recordingPlayerViewModel.uiState.collectAsStateWithLifecycle()
+    val hasStation by playerViewModel.hasActiveStation.collectAsStateWithLifecycle()
+    val hasRecording by recordingPlayerViewModel.hasActiveRecording.collectAsStateWithLifecycle()
     val activeMode by recordingPlayerViewModel.activeMode.collectAsStateWithLifecycle()
-    val discoveredCastDevices by playerViewModel.discoveredCastDevices.collectAsStateWithLifecycle()
     val stationCustomGridLayouts by playerViewModel.customGridLayouts.collectAsStateWithLifecycle()
     val recordingCustomGridLayouts by recordingPlayerViewModel.customGridLayouts.collectAsStateWithLifecycle()
 
-    val hasStation = uiState.currentStation != null
-    val hasRecording = recordingUiState.currentRecording != null
+    val currentOnEditStation by rememberUpdatedState(onEditStation)
+    val currentOnNavigateToRecording by rememberUpdatedState(onNavigateToRecording)
+    val stationOverlayHost = rememberPlayerOverlayHost()
+    val recordingOverlayHost = rememberPlayerOverlayHost()
+    val isStationEditModeFlow = remember { MutableStateFlow(false) }
+
+    val onCollapse: () -> Unit = remember(scope, scaffoldState) {
+        { scope.launch { scaffoldState.bottomSheetState.partialExpand() } }
+    }
+    val onExpand: () -> Unit = remember(scope, scaffoldState) {
+        { scope.launch { scaffoldState.bottomSheetState.expand() } }
+    }
+
+    val stationData = remember(playerViewModel, recordingPlayerViewModel, stationOverlayHost) {
+        playerViewModel.createStationData(
+            overlayHost = stationOverlayHost,
+            isEditMode = isStationEditModeFlow,
+            otherRecording = recordingPlayerViewModel.otherRecordingStatus,
+            onCollapse = onCollapse,
+            onEditStation = { station -> currentOnEditStation(station) },
+            onSwitchToRecording = {
+                recordingPlayerViewModel.setActiveMode(ActivePlaybackMode.RECORDING)
+            }
+        )
+    }
+    val recordingData = remember(playerViewModel, recordingPlayerViewModel, recordingOverlayHost) {
+        recordingPlayerViewModel.createRecordingData(
+            overlayHost = recordingOverlayHost,
+            otherStation = playerViewModel.otherStationStatus,
+            onCollapse = onCollapse,
+            onNavigateToRecording = { rec -> currentOnNavigateToRecording(rec) },
+            onSwitchToStation = {
+                recordingPlayerViewModel.setActiveMode(ActivePlaybackMode.STATION)
+            }
+        )
+    }
+
     val effectiveMode = when {
         activeMode == ActivePlaybackMode.RECORDING && hasRecording -> ActivePlaybackMode.RECORDING
         hasStation -> ActivePlaybackMode.STATION
@@ -210,6 +247,8 @@ fun PlayerBottomSheet(
 
     val modeStateHolder = rememberSaveableStateHolder()
 
+    val extraMiniHeight = if (hasStation && hasRecording) MINI_MODE_BAR_HEIGHT else 0.dp
+
     PlayerSheetDismissContainer(
         scaffoldState = scaffoldState,
         progress = progress,
@@ -217,7 +256,7 @@ fun PlayerBottomSheet(
         hasRecording = hasRecording,
         effectiveMode = effectiveMode,
         bottomInset = bottomInset,
-        extraMiniHeight = 0.dp,
+        extraMiniHeight = extraMiniHeight,
         onStopStation = playerViewModel::stop,
         onStopRecording = recordingPlayerViewModel::stop,
         modifier = modifier
@@ -236,56 +275,18 @@ fun PlayerBottomSheet(
                         if (hasStation) {
                             StationPlayerContent(
                                 isWidescreen = isWidescreen,
-                                uiState = uiState,
+                                data = stationData,
                                 progress = progress,
-                                onTogglePlayPause = playerViewModel::togglePlayPause,
-                                onToggleFavorite = playerViewModel::toggleFavorite,
-                                onSetSleepTimer = playerViewModel::setSleepTimer,
-                                onCancelSleepTimer = playerViewModel::cancelSleepTimer,
-                                onCollapse = {
-                                    scope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                                },
-                                onExpand = {
-                                    scope.launch { scaffoldState.bottomSheetState.expand() }
-                                },
-                                onNext = playerViewModel::next,
-                                onPrevious = playerViewModel::previous,
-                                onPlayIndex = playerViewModel::playIndex,
-                                onEditStation = { station ->
-                                    scope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                                    onEditStation(station)
-                                },
-                                onToggleRecording = playerViewModel::toggleRecording,
-                                onSyncOffsetChange = playerViewModel::setLyricsSyncOffset,
-                                onSearchLyrics = playerViewModel::searchLyrics,
-                                onSelectLyricsProvider = playerViewModel::selectLyricsProvider,
-                                onResetLyricsQuery = playerViewModel::resetLyricsQuery,
-                                discoveredCastDevices = discoveredCastDevices,
-                                onVolumeChange = playerViewModel::setVolume,
-                                onConnectCastDevice = playerViewModel::connectToCastDevice,
-                                onDisconnectCastDevice = playerViewModel::disconnectCastDevice,
-                                onDeleteRecording = playerViewModel::deleteRecording,
-                                getCurrentPosition = { playerViewModel.currentPosition },
-                                onToggleTrackStarred = playerViewModel::toggleTrackStarred,
-                                onLoadMoreHistory = playerViewModel::loadMoreHistory,
-                                onToggleCurrentTrackStarred = {
-                                    val trackTitle = uiState.cleanTrackName ?: uiState.currentTrack
-                                    if (!trackTitle.isNullOrBlank()) {
-                                        playerViewModel.toggleTrackStarred(trackTitle, !uiState.isCurrentTrackStarred)
-                                    }
-                                },
-                                onGetLyricsForHistoryTrack = playerViewModel::getLyricsForHistoryTrack,
+                                onExpand = onExpand,
                                 onDialogOpenChange = { isStationDialogOpen = it },
-                                onEditModeChange = { isStationEditMode = it },
+                                onEditModeChange = {
+                                    isStationEditModeFlow.value = it
+                                    isStationEditMode = it
+                                },
                                 customGridLayouts = stationCustomGridLayouts,
                                 onOrientationGridLayoutChange = playerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = playerViewModel::resetGridLayout,
-                                layoutManager = playerViewModel.gridLayoutManager,
-                                otherRecordingName = recordingUiState.currentRecording?.fileName,
-                                isOtherRecordingPlaying = recordingUiState.isPlaying,
-                                onSwitchToRecording = {
-                                    recordingPlayerViewModel.setActiveMode(ActivePlaybackMode.RECORDING)
-                                }
+                                layoutManager = playerViewModel.gridLayoutManager
                             )
                         } else {
                             Box(modifier = Modifier.fillMaxSize())
@@ -295,43 +296,15 @@ fun PlayerBottomSheet(
                         if (hasRecording) {
                             RecordingPlayerContent(
                                 isWidescreen = isWidescreen,
-                                recordingUiState = recordingUiState,
+                                data = recordingData,
                                 progress = progress,
-                                onCollapse = {
-                                    scope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                                },
-                                onExpand = {
-                                    scope.launch { scaffoldState.bottomSheetState.expand() }
-                                },
-                                onTogglePlayPause = recordingPlayerViewModel::togglePlayPause,
-                                onSeek = recordingPlayerViewModel::seekTo,
-                                onPrevious = recordingPlayerViewModel::previous,
-                                onNext = recordingPlayerViewModel::next,
-                                onPlayRecordingItem = recordingPlayerViewModel::playRecording,
-                                onSpeedChange = recordingPlayerViewModel::setPlaybackSpeed,
-                                onToggleLoop = recordingPlayerViewModel::toggleLoop,
-                                onSetSleepTimer = recordingPlayerViewModel::setSleepTimer,
-                                onCancelSleepTimer = recordingPlayerViewModel::cancelSleepTimer,
-                                onVolumeChange = recordingPlayerViewModel::setVolume,
-                                onSyncOffsetChange = recordingPlayerViewModel::setLyricsSyncOffset,
-                                onSearchLyrics = recordingPlayerViewModel::searchLyrics,
-                                onSelectLyricsProvider = recordingPlayerViewModel::selectLyricsProvider,
-                                onResetLyricsQuery = recordingPlayerViewModel::resetLyricsQuery,
-                                getPositionRealtime = recordingPlayerViewModel::getCurrentPositionRealtime,
-                                onSaveNote = recordingPlayerViewModel::updateNote,
-                                onDeleteRecordingItem = recordingPlayerViewModel::deleteRecording,
-                                onNavigateToRecording = onNavigateToRecording,
+                                onExpand = onExpand,
                                 onDialogOpenChange = { isRecordingDialogOpen = it },
                                 onEditModeChange = { isRecordingEditMode = it },
                                 customGridLayouts = recordingCustomGridLayouts,
                                 onOrientationGridLayoutChange = recordingPlayerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = recordingPlayerViewModel::resetGridLayout,
-                                layoutManager = recordingPlayerViewModel.gridLayoutManager,
-                                otherStationName = uiState.currentStation?.name,
-                                isOtherStationPlaying = uiState.isPlaying,
-                                onSwitchToStation = {
-                                    recordingPlayerViewModel.setActiveMode(ActivePlaybackMode.STATION)
-                                }
+                                layoutManager = recordingPlayerViewModel.gridLayoutManager
                             )
                         } else {
                             Box(modifier = Modifier.fillMaxSize())

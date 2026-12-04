@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -65,6 +66,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class BuiltinPresetUiItem(
+    val entityId: String,
+    val presetId: String,
+    val title: String,
+    val description: String,
+    val isPersisted: Boolean
+)
+
 class PlayerLayoutUiController<T : Enum<T>>(
     val savedLayouts: List<SavedPlayerLayout<T>>,
     val activeLayoutId: String?,
@@ -76,7 +85,9 @@ class PlayerLayoutUiController<T : Enum<T>>(
     val onExportCurrentLayout: () -> Unit,
     val onExportAllLayouts: () -> Unit,
     val onExportSavedLayout: (String) -> Unit,
-    val onImportLayouts: () -> Unit
+    val onImportLayouts: () -> Unit,
+    val builtinPresets: List<BuiltinPresetUiItem> = emptyList(),
+    val onSelectPreset: ((presetId: String, title: String, restoreOriginal: Boolean) -> Unit)? = null
 )
 
 private enum class PendingExportMode {
@@ -174,13 +185,25 @@ fun <T : Enum<T>> rememberPlayerLayoutUiController(
         }
     }
 
+    val builtinPresetItems = layoutManager.builtinPresets.map { preset ->
+        val entityId = layoutManager.presetEntityId(orientation, preset.id)
+        BuiltinPresetUiItem(
+            entityId = entityId,
+            presetId = preset.id,
+            title = stringResource(preset.titleRes),
+            description = stringResource(preset.descriptionRes),
+            isPersisted = savedLayouts.any { it.id == entityId }
+        )
+    }
+
     return remember(
         layoutManager,
         orientation,
         gridSpec,
         activeLayout,
         savedLayouts,
-        activeLayoutId
+        activeLayoutId,
+        builtinPresetItems
     ) {
         PlayerLayoutUiController(
             savedLayouts = savedLayouts,
@@ -211,6 +234,19 @@ fun <T : Enum<T>> rememberPlayerLayoutUiController(
             },
             onImportLayouts = {
                 importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            builtinPresets = builtinPresetItems,
+            onSelectPreset = { presetId, title, restoreOriginal ->
+                val targetPreset = layoutManager.builtinPresets.firstOrNull { it.id == presetId }
+                if (targetPreset != null) {
+                    layoutManager.applyPreset(
+                        orientation = orientation,
+                        preset = targetPreset,
+                        name = title,
+                        spec = gridSpec,
+                        restoreOriginal = restoreOriginal
+                    )
+                }
             }
         )
     }
@@ -228,7 +264,9 @@ internal fun <T> SavedLayoutsBottomSheet(
     onDeleteLayout: (String) -> Unit,
     onExportSavedLayout: ((String) -> Unit)?,
     onExportAllLayouts: (() -> Unit)?,
-    onImportLayouts: (() -> Unit)?
+    onImportLayouts: (() -> Unit)?,
+    builtinPresets: List<BuiltinPresetUiItem> = emptyList(),
+    onSelectPreset: ((presetId: String, title: String, restoreOriginal: Boolean) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showSaveAsDialog by remember { mutableStateOf(false) }
@@ -287,62 +325,70 @@ internal fun <T> SavedLayoutsBottomSheet(
                 }
             }
 
+            val customSavedLayouts = remember(savedLayouts) {
+                savedLayouts.filterNot { PlayerGridPresets.isPresetId(it.id) }
+            }
+
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                item(key = "builtin_default") {
-                    val isSelected = activeLayoutId == null
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                onSelectLayout(null)
-                                onDismiss()
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.player_grid_layout_default),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    }
-                                )
-                                Text(
-                                    text = stringResource(R.string.player_grid_layout_default_desc),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+                if (builtinPresets.isNotEmpty()) {
+                    item(key = "header_builtin") {
+                        Text(
+                            text = stringResource(R.string.player_grid_builtin_layouts),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                        )
                     }
                 }
 
-                items(savedLayouts, key = { it.id }) { item ->
+                item(key = "builtin_default") {
+                    BuiltinLayoutOptionCard(
+                        title = stringResource(R.string.player_grid_layout_default),
+                        description = stringResource(R.string.player_grid_layout_default_desc),
+                        isSelected = activeLayoutId == null,
+                        showRestore = false,
+                        onSelect = {
+                            onSelectLayout(null)
+                            onDismiss()
+                        },
+                        onRestore = {}
+                    )
+                }
+
+                items(builtinPresets, key = { "preset_${it.presetId}" }) { preset ->
+                    BuiltinLayoutOptionCard(
+                        title = preset.title,
+                        description = preset.description,
+                        isSelected = activeLayoutId == preset.entityId,
+                        showRestore = preset.isPersisted,
+                        onSelect = {
+                            onSelectPreset?.invoke(preset.presetId, preset.title, false)
+                            onDismiss()
+                        },
+                        onRestore = {
+                            onSelectPreset?.invoke(preset.presetId, preset.title, true)
+                            onDismiss()
+                        }
+                    )
+                }
+
+                if (customSavedLayouts.isNotEmpty()) {
+                    item(key = "header_custom") {
+                        Text(
+                            text = stringResource(R.string.player_grid_saved_custom_layouts),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                        )
+                    }
+                }
+
+                items(customSavedLayouts, key = { it.id }) { item ->
                     val isSelected = item.id == activeLayoutId
                     var menuExpanded by remember(item.id) { mutableStateOf(false) }
                     val copyLabel = stringResource(R.string.player_grid_copy_suffix, item.name)
@@ -508,6 +554,71 @@ internal fun <T> SavedLayoutsBottomSheet(
                 onRenameLayout(renameItem.id, newName)
             }
         )
+    }
+}
+
+@Composable
+private fun BuiltinLayoutOptionCard(
+    title: String,
+    description: String,
+    isSelected: Boolean,
+    showRestore: Boolean,
+    onSelect: () -> Unit,
+    onRestore: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onSelect)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = if (showRestore) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (showRestore) {
+                IconButton(onClick = onRestore) {
+                    Icon(
+                        imageVector = Icons.Default.RestartAlt,
+                        contentDescription = stringResource(R.string.player_grid_restore_preset),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = if (showRestore) 6.dp else 0.dp)
+                )
+            }
+        }
     }
 }
 

@@ -51,12 +51,16 @@ class LyricsRepositoryImpl @Inject constructor(
         val cleanedArtist = artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
         val key = "${cleanedTrack.lowercase()}|${cleanedArtist?.lowercase().orEmpty()}"
 
-        cachedLookup(key)?.let { entry ->
-            val cached = (entry as? CacheEntry.Found)
-            if (cached != null) {
-                Log.d(TAG, "Cache HIT for '$key' -> [${cached.lyrics.providerInfo.displayName}] (${cached.allCandidates.size} candidates)")
-                return LyricsSearchResult(cached.lyrics, cached.allCandidates)
+        when (val entry = cachedLookup(key)) {
+            is CacheEntry.Found -> {
+                Log.d(TAG, "Cache HIT for '$key' -> [${entry.lyrics.providerInfo.displayName}] (${entry.allCandidates.size} candidates)")
+                return LyricsSearchResult(entry.lyrics, entry.allCandidates)
             }
+            is CacheEntry.NotFound -> {
+                Log.d(TAG, "Cache HIT (not found) for '$key'")
+                return LyricsSearchResult(null, emptyList())
+            }
+            null -> Unit
         }
 
         Log.d(TAG, "Searching lyrics for '$cleanedTrack' (artist='${cleanedArtist.orEmpty()}')")

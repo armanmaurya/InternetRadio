@@ -1,7 +1,12 @@
 package com.armanmaurya.internetradio.domain.controller
 
+import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+private val DefaultRecordingAudioFrameFlow: StateFlow<AudioSampleFrame> =
+    MutableStateFlow(AudioSampleFrame.EMPTY)
 
 data class RecordingRouteTarget(
     val stationName: String,
@@ -19,6 +24,8 @@ interface RecordingPlaybackController {
     val playbackSpeed: StateFlow<Float>
     val isLooping: StateFlow<Boolean>
     val amplitude: StateFlow<Float>
+    val audioFrame: StateFlow<AudioSampleFrame>
+        get() = DefaultRecordingAudioFrameFlow
     val sleepTimerEndTimeMs: StateFlow<Long?>
     val sleepTimerTotalDurationMs: StateFlow<Long>
     val volume: StateFlow<Float>

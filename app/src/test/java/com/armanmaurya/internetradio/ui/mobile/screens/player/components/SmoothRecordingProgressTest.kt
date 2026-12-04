@@ -17,7 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.ui.mobile.screens.player.RecordingPlayerContent
-import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerUiState
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOverlayHost
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -274,13 +276,13 @@ class SmoothRecordingProgressTest {
             stationName = "Jazz FM"
         )
         var realtimePos = 1_000L
-        var recordingState by mutableStateOf(
-            RecordingPlayerUiState(
-                currentRecording = recording,
-                isPlaying = true,
-                currentPositionMs = 1_000L,
-                durationMs = 10_000L
-            )
+        val recordingData = RecordingPlayerData(
+            currentRecording = MutableStateFlow(recording),
+            isPlaying = MutableStateFlow(true),
+            currentPositionMs = MutableStateFlow(1_000L),
+            durationMs = MutableStateFlow(10_000L),
+            getPositionRealtime = { realtimePos },
+            overlayHost = PlayerOverlayHost()
         )
 
         compose.mainClock.autoAdvance = false
@@ -288,11 +290,9 @@ class SmoothRecordingProgressTest {
             MaterialTheme {
                 RecordingPlayerContent(
                     isWidescreen = false,
-                    recordingUiState = recordingState,
+                    data = recordingData,
                     progress = 0f,
-                    onCollapse = {},
-                    onExpand = {},
-                    getPositionRealtime = { realtimePos }
+                    onExpand = {}
                 )
             }
         }

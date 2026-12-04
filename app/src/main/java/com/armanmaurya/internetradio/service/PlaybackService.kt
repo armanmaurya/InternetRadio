@@ -26,8 +26,8 @@ import com.armanmaurya.internetradio.service.playback.PlaybackSessionCallback
 import com.armanmaurya.internetradio.service.playback.TrackObserver
 import com.armanmaurya.internetradio.service.playback.VolumeFadeController
 import com.armanmaurya.internetradio.service.playback.createStationMediaItem
-import com.armanmaurya.internetradio.service.playback.engine.AmplitudeAudioProcessor
 import com.armanmaurya.internetradio.service.playback.engine.AudioAmplitudeManager
+import com.armanmaurya.internetradio.service.playback.engine.AudioSampleProcessor
 import com.armanmaurya.internetradio.service.playback.engine.CoilBitmapLoader
 import com.armanmaurya.internetradio.service.playback.engine.EqualizerAudioProcessor
 import com.armanmaurya.internetradio.service.playback.engine.ExponentialBackoffLoadErrorHandlingPolicy
@@ -215,6 +215,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val renderersFactory = object : DefaultRenderersFactory(this) {
+            @OptIn(UnstableApi::class)
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
@@ -224,7 +225,10 @@ class PlaybackService : MediaLibraryService() {
                     .setAudioProcessors(
                         arrayOf(
                             equalizerProcessor,
-                            AmplitudeAudioProcessor(audioAmplitudeManager::updateAmplitude)
+                            AudioSampleProcessor(
+                                isSampleCaptureActive = audioAmplitudeManager::hasFrameSubscribers,
+                                onFrameCaptured = audioAmplitudeManager::updateAudioFrame
+                            )
                         )
                     )
                     .build()

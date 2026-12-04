@@ -284,4 +284,38 @@ class PlayerGridEngineTest {
             )
         }
     }
+
+    @Test
+    fun `minimal station and recording presets fit non-overlapping essential widgets across all specs`() {
+        val essentialStation = setOf(
+            StationWidgetType.COLLAPSE,
+            StationWidgetType.ARTWORK,
+            StationWidgetType.TITLE,
+            StationWidgetType.TRACK_PILL,
+            StationWidgetType.PLAY_PAUSE,
+            StationWidgetType.VOLUME
+        )
+        val essentialRecording = setOf(
+            RecordingWidgetType.COLLAPSE,
+            RecordingWidgetType.ARTWORK,
+            RecordingWidgetType.TITLE,
+            RecordingWidgetType.TRACK_PILL,
+            RecordingWidgetType.SEEK_BAR,
+            RecordingWidgetType.PLAY_PAUSE,
+            RecordingWidgetType.VOLUME
+        )
+        for (spec in sampleSpecs) {
+            val stMinimal = PlayerGridPresets.minimalStationLayout(spec)
+            assertValidNonOverlapping(stMinimal, spec)
+            val stTypes = stMinimal.items.map { it.type }.toSet()
+            assertTrue("Missing minimal station widgets on $spec", stTypes.containsAll(essentialStation))
+            assertTrue("Minimal station should exclude lyrics/waveform on $spec", StationWidgetType.LYRICS !in stTypes && StationWidgetType.WAVEFORM !in stTypes)
+
+            val recMinimal = PlayerGridPresets.minimalRecordingLayout(spec)
+            assertValidNonOverlapping(recMinimal, spec)
+            val recTypes = recMinimal.items.map { it.type }.toSet()
+            assertTrue("Missing minimal recording widgets on $spec", recTypes.containsAll(essentialRecording))
+            assertTrue("Minimal recording should exclude lyrics/waveform on $spec", RecordingWidgetType.LYRICS !in recTypes && RecordingWidgetType.WAVEFORM !in recTypes)
+        }
+    }
 }

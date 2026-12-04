@@ -3,7 +3,6 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player
 
 import android.text.format.DateUtils
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,12 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -40,15 +39,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.AnimatedMiniModeSwitcherBar
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniPlayerContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingArtworkContent
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingNoteEditDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingSpeedDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.SleepTimerDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.TrackDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.VolumeDialog
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.rememberSmoothRecordingFraction
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
@@ -56,40 +52,23 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDef
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridEngine
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingGridWidgetContent
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetRegistry
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerLayoutUiController
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.effectiveRecordingDuration
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerLayoutManager
-import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerUiState
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun RecordingPlayerContent(
     isWidescreen: Boolean,
-    recordingUiState: RecordingPlayerUiState,
+    data: RecordingPlayerData,
     progress: Float,
-    onCollapse: () -> Unit,
     onExpand: () -> Unit,
-    onTogglePlayPause: () -> Unit = {},
-    onSeek: (Long) -> Unit = {},
-    onPrevious: () -> Unit = {},
-    onNext: () -> Unit = {},
-    onPlayRecordingItem: (RecordingFile, List<RecordingFile>) -> Unit = { _, _ -> },
-    onSpeedChange: (Float) -> Unit = {},
-    onToggleLoop: () -> Unit = {},
-    onSetSleepTimer: (Long) -> Unit = {},
-    onCancelSleepTimer: () -> Unit = {},
-    onVolumeChange: (Float) -> Unit = {},
-    onSyncOffsetChange: (Long) -> Unit = {},
-    onSearchLyrics: (String, String?) -> Unit = { _, _ -> },
-    onSelectLyricsProvider: (String?) -> Unit = {},
-    onResetLyricsQuery: () -> Unit = {},
-    getPositionRealtime: (() -> Long)? = null,
-    onSaveNote: (RecordingFile, String?) -> Unit = { _, _ -> },
-    onDeleteRecordingItem: (RecordingFile) -> Unit = {},
-    onNavigateToRecording: (RecordingFile) -> Unit = {},
     onDialogOpenChange: (Boolean) -> Unit = {},
     onEditModeChange: (Boolean) -> Unit = {},
     gridLayout: PlayerGridLayout<RecordingWidgetType>? = null,
@@ -99,35 +78,19 @@ fun RecordingPlayerContent(
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<RecordingWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
     layoutManager: PlayerLayoutManager<RecordingWidgetType>? = null,
-    otherStationName: String? = null,
-    isOtherStationPlaying: Boolean = false,
-    onSwitchToStation: (() -> Unit)? = null,
     bottomOverlayPadding: Dp = 0.dp,
-    miniModeSwitcherSlot: (@Composable (cutoutLeftPadding: Dp, cutoutRightPadding: Dp, interactionEnabled: Boolean) -> Unit)? = null,
-    expandedModeSwitcherSlot: (@Composable (enabled: Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val recording = recordingUiState.currentRecording ?: return
+    val hasRecording by remember(data) {
+        data.currentRecording.map { it != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = data.currentRecording.value != null)
+    if (!hasRecording) return
 
-    val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
     val layoutDirection = LocalLayoutDirection.current
-    val appPreferences = LocalAppPreferences.current
-
     val cutoutLeftPadding = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(layoutDirection)
     val cutoutRightPadding = WindowInsets.displayCutout.asPaddingValues().calculateRightPadding(layoutDirection)
 
-    val trackCopiedMessage = stringResource(R.string.player_copied_track_to_clipboard)
-
-    // Recording-only local UI state (completely independent from station player)
-    var showSleepTimerDialog by rememberSaveable { mutableStateOf(false) }
-    var searchDialogTrack by rememberSaveable { mutableStateOf<String?>(null) }
-    var showVolumeDialog by rememberSaveable { mutableStateOf(false) }
-    var showSpeedDialog by rememberSaveable { mutableStateOf(false) }
-    var showNoteDialog by rememberSaveable { mutableStateOf(false) }
-    var showCoverArt by rememberSaveable { mutableStateOf(false) }
     var isEditMode by rememberSaveable { mutableStateOf(false) }
-
     val fallbackLayouts = remember {
         mutableStateMapOf<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>()
     }
@@ -141,73 +104,12 @@ fun RecordingPlayerContent(
     LaunchedEffect(isEditMode) { currentOnEditModeChange(isEditMode) }
     DisposableEffect(Unit) { onDispose { currentOnEditModeChange(false) } }
 
-    BackHandler(enabled = showSpeedDialog) { showSpeedDialog = false }
-
-    val isAnyDialogOpen = showVolumeDialog || showSleepTimerDialog || searchDialogTrack != null || showSpeedDialog || showNoteDialog
+    val isAnyDialogOpen = data.overlayHost.isAnyOpen
     val currentOnDialogOpenChange by rememberUpdatedState(onDialogOpenChange)
     LaunchedEffect(isAnyDialogOpen) { currentOnDialogOpenChange(isAnyDialogOpen) }
     DisposableEffect(Unit) { onDispose { currentOnDialogOpenChange(false) } }
 
-    val sleepTimerEndTime = recordingUiState.sleepTimerEndTimeMs
-    val sleepTimerTotalDuration = recordingUiState.sleepTimerTotalDurationMs
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(sleepTimerEndTime) {
-        if (sleepTimerEndTime != null) {
-            while (true) {
-                currentTime = System.currentTimeMillis()
-                if (currentTime >= sleepTimerEndTime) {
-                    onCancelSleepTimer()
-                    break
-                }
-                delay(1000)
-            }
-        }
-    }
-    val remainingTime = sleepTimerEndTime?.let { (it - currentTime).coerceAtLeast(0L) } ?: 0L
-    val sleepTimerProgress = if (sleepTimerTotalDuration > 0) {
-        (remainingTime.toFloat() / sleepTimerTotalDuration).coerceIn(0f, 1f)
-    } else 0f
-
-    val effectiveDuration = when {
-        recordingUiState.durationMs > 0L -> recordingUiState.durationMs
-        recording.durationMs > 0L -> recording.durationMs
-        else -> 1L
-    }
-    val activeTrack = recordingUiState.activeTrack
-    val activeTrackText = activeTrack?.let {
-        if (!it.artist.isNullOrBlank()) "${it.title} - ${it.artist}" else it.title
-    }
-    val elapsedText = DateUtils.formatElapsedTime((recordingUiState.currentPositionMs / 1000L).coerceAtLeast(0L))
-    val totalText = if (effectiveDuration > 1L) DateUtils.formatElapsedTime(effectiveDuration / 1000L) else "00:00"
-
-    val isMiniProgressVisible = progress < 0.9f
-    val smoothMiniProgressState = rememberSmoothRecordingFraction(
-        recordingUri = if (isMiniProgressVisible) recording.uri else null,
-        currentPositionMs = recordingUiState.currentPositionMs,
-        durationMs = effectiveDuration,
-        isPlaying = recordingUiState.isPlaying,
-        playbackSpeed = recordingUiState.playbackSpeed,
-        getCurrentPositionRealtime = getPositionRealtime
-    )
-    val miniProgressProvider: () -> Float = remember(smoothMiniProgressState) {
-        { smoothMiniProgressState.value }
-    }
-
-    val miniSubtitle = buildString {
-        val label = activeTrackText ?: recording.stationName
-        if (label.isNotBlank()) {
-            append(label)
-            append(" • ")
-        }
-        append(elapsedText)
-        if (effectiveDuration > 1L) {
-            append(" / ")
-            append(totalText)
-        }
-    }
-
-    val hasPrevious = recordingUiState.hasPrevious && recordingUiState.playlist.size > 1
-    val hasNext = recordingUiState.hasNext && recordingUiState.playlist.size > 1
+    val expandedStateHolder = rememberSaveableStateHolder()
 
     SharedTransitionLayout {
         Box(
@@ -218,48 +120,18 @@ fun RecordingPlayerContent(
         ) {
             // Collapsed Mini-Player (static 48.dp thumbnail, fades out on expand)
             if (progress < 0.9f) {
-                MiniPlayerContent(
-                    title = recording.fileName,
-                    subtitle = miniSubtitle,
-                    copyableTrack = activeTrackText,
-                    hasPrevious = hasPrevious,
-                    hasNext = hasNext,
-                    isPlaying = recordingUiState.isPlaying,
-                    isLoading = false,
-                    thumbnail = {
-                        RecordingArtworkContent(
-                            folderArtworkUri = recordingUiState.folderArtworkUri,
-                            trackCoverArtUrl = activeTrack?.coverArtUrl,
-                            showStationThumbnails = appPreferences.showStationThumbnails,
-                            showCoverArt = showCoverArt,
-                            onToggleCoverArt = {},
-                            overlaySize = 16.dp,
-                            overlayPadding = 2.dp,
-                            overlayCornerRadius = 6.dp,
-                            clickable = false
-                        )
-                    },
-                    progressProvider = miniProgressProvider,
+                RecordingMiniPlayer(
+                    data = data,
+                    progress = progress,
                     cutoutLeftPadding = cutoutLeftPadding,
                     cutoutRightPadding = cutoutRightPadding,
-                    interactionEnabled = progress < 0.1f,
-                    onTitleClick = onExpand,
-                    onCopyTrack = { track ->
-                        clipboardManager.setText(AnnotatedString(track))
-                        Toast.makeText(context, trackCopiedMessage, Toast.LENGTH_SHORT).show()
-                    },
-                    onPrevious = onPrevious,
-                    onTogglePlayPause = onTogglePlayPause,
-                    onNext = onNext,
-                    modeSwitcherContent = miniModeSwitcherSlot?.let { slot ->
-                        { slot(cutoutLeftPadding, cutoutRightPadding, progress < 0.1f) }
-                    },
-                    modifier = Modifier.alpha(1f - (progress * 5f).coerceIn(0f, 1f))
+                    onExpand = onExpand
                 )
             }
 
-            // Expanded Customizable Grid Player (full area, no fixed header, every component ungrouped)
+            // Expanded Customizable Grid Player (full area, each widget owns its own local state)
             if (progress > 0.1f) {
+                expandedStateHolder.SaveableStateProvider("expanded_grid") {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
@@ -309,6 +181,7 @@ fun RecordingPlayerContent(
                         layout = activeLayout,
                         spec = gridSpec,
                         catalog = PlayerGridDefaults.recordingCatalog,
+                        categories = RecordingWidgetRegistry.categories,
                         isEditMode = isEditMode,
                         onEnterEditMode = { isEditMode = true },
                         onExitEditMode = { isEditMode = false },
@@ -318,45 +191,11 @@ fun RecordingPlayerContent(
                         layoutController = layoutController,
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
-                        RecordingGridWidgetContent(
-                            widget = widget,
-                            recording = recording,
-                            recordingUiState = recordingUiState,
-                            effectiveDuration = effectiveDuration,
-                            showStationThumbnails = appPreferences.showStationThumbnails,
-                            showCoverArt = showCoverArt,
-                            sleepTimerEndTime = sleepTimerEndTime,
-                            remainingTime = remainingTime,
-                            sleepTimerProgress = sleepTimerProgress,
-                            showSpeedDialog = showSpeedDialog,
-                            showVolumeDialog = showVolumeDialog,
-                            showSleepTimerDialog = showSleepTimerDialog,
-                            searchDialogTrack = searchDialogTrack,
-                            getPositionRealtime = getPositionRealtime,
-                            onCollapse = onCollapse,
-                            onOpenSpeedDialog = { showSpeedDialog = true },
-                            onNavigateToRecording = onNavigateToRecording,
-                            onToggleCoverArt = { showCoverArt = !showCoverArt },
-                            onOpenNoteDialog = { showNoteDialog = true },
-                            onSaveNote = onSaveNote,
-                            onOpenSearch = { track -> searchDialogTrack = track },
-                            onSeek = onSeek,
-                            onOpenVolumeDialog = { showVolumeDialog = true },
-                            onVolumeChange = onVolumeChange,
-                            onOpenSleepTimer = { showSleepTimerDialog = true },
-                            onPrevious = onPrevious,
-                            onTogglePlayPause = onTogglePlayPause,
-                            onNext = onNext,
-                            onToggleLoop = onToggleLoop,
-                            onSyncOffsetChange = onSyncOffsetChange,
-                            onSearchLyrics = onSearchLyrics,
-                            onSelectLyricsProvider = onSelectLyricsProvider,
-                            onResetLyricsQuery = onResetLyricsQuery,
-                            otherStationName = otherStationName,
-                            isOtherStationPlaying = isOtherStationPlaying,
-                            onSwitchToStation = onSwitchToStation
-                        )
+                        with(RecordingWidgetRegistry) {
+                            Render(widget = widget, data = data)
+                        }
                     }
+                }
                 }
             }
 
@@ -365,49 +204,124 @@ fun RecordingPlayerContent(
              * PlayerBottomTabsBar(...) + HorizontalPager (RecordingTracksTabPage, RecordingFolderTabPage, LyricsTab, RecordingAboutTab)
              */
 
-            // Recording Dialogs (inside Recording's own SharedTransitionLayout)
-            TrackDialog(
-                searchDialogTrack = searchDialogTrack,
-                rawTrackName = activeTrack?.rawTitle,
-                trackCoverArtUri = activeTrack?.coverArtUrl,
-                isFetchingArtwork = false,
-                isStarred = false,
-                onToggleStar = null,
-                onDismissRequest = { searchDialogTrack = null }
-            )
-
-            VolumeDialog(
-                showDialog = showVolumeDialog,
-                onDismissRequest = { showVolumeDialog = false },
-                volume = recordingUiState.volume,
-                onVolumeChange = onVolumeChange,
-                isCastActive = false,
-                isVolumeBoostEnabled = false
-            )
-
-            SleepTimerDialog(
-                showDialog = showSleepTimerDialog,
-                activeTimerEndTime = sleepTimerEndTime,
-                timerProgress = sleepTimerProgress,
-                onDismissRequest = { showSleepTimerDialog = false },
-                onSetTimer = onSetSleepTimer,
-                onCancelTimer = onCancelSleepTimer
-            )
-
-            RecordingSpeedDialog(
-                showDialog = showSpeedDialog,
-                currentSpeed = recordingUiState.playbackSpeed,
-                onDismissRequest = { showSpeedDialog = false },
-                onSelectSpeed = onSpeedChange
-            )
-
-            if (showNoteDialog) {
-                RecordingNoteEditDialog(
-                    recording = recording,
-                    onDismiss = { showNoteDialog = false },
-                    onSave = { newNote -> onSaveNote(recording, newNote) }
-                )
+            // Widget-hosted shared-element fullscreen dialogs
+            with(data.overlayHost) {
+                RenderOverlays()
             }
         }
     }
+}
+
+@Composable
+private fun RecordingMiniPlayer(
+    data: RecordingPlayerData,
+    progress: Float,
+    cutoutLeftPadding: Dp,
+    cutoutRightPadding: Dp,
+    onExpand: () -> Unit
+) {
+    val recording = data.currentRecording.collectAsStateWithLifecycle().value ?: return
+    val folderArtworkUri by data.folderArtworkUri.collectAsStateWithLifecycle()
+    val activeTrack by data.activeTrack.collectAsStateWithLifecycle()
+    val playlist by data.playlist.collectAsStateWithLifecycle()
+    val currentIndex by data.currentIndex.collectAsStateWithLifecycle()
+    val isPlaying by data.isPlaying.collectAsStateWithLifecycle()
+    val currentPositionMs by data.currentPositionMs.collectAsStateWithLifecycle()
+    val durationMs by data.durationMs.collectAsStateWithLifecycle()
+    val playbackSpeed by data.playbackSpeed.collectAsStateWithLifecycle()
+    val otherStation by data.otherStation.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val appPreferences = LocalAppPreferences.current
+    val trackCopiedMessage = stringResource(R.string.player_copied_track_to_clipboard)
+
+    val effectiveDuration = effectiveRecordingDuration(recording, durationMs)
+    val activeTrackText = activeTrack?.let {
+        if (!it.artist.isNullOrBlank()) "${it.title} - ${it.artist}" else it.title
+    }
+    val elapsedText = DateUtils.formatElapsedTime((currentPositionMs / 1000L).coerceAtLeast(0L))
+    val totalText = if (effectiveDuration > 1L) DateUtils.formatElapsedTime(effectiveDuration / 1000L) else "00:00"
+
+    val smoothMiniProgressState = rememberSmoothRecordingFraction(
+        recordingUri = recording.uri,
+        currentPositionMs = currentPositionMs,
+        durationMs = effectiveDuration,
+        isPlaying = isPlaying,
+        playbackSpeed = playbackSpeed,
+        getCurrentPositionRealtime = data.getPositionRealtime
+    )
+    val miniProgressProvider: () -> Float = remember(smoothMiniProgressState) {
+        { smoothMiniProgressState.value }
+    }
+
+    val miniSubtitle = buildString {
+        val label = activeTrackText ?: recording.stationName
+        if (label.isNotBlank()) {
+            append(label)
+            append(" • ")
+        }
+        append(elapsedText)
+        if (effectiveDuration > 1L) {
+            append(" / ")
+            append(totalText)
+        }
+    }
+
+    val hasPrevious = currentIndex > 0 && playlist.size > 1
+    val hasNext = currentIndex in 0 until playlist.lastIndex && playlist.size > 1
+
+    MiniPlayerContent(
+        title = recording.fileName,
+        subtitle = miniSubtitle,
+        copyableTrack = activeTrackText,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
+        isPlaying = isPlaying,
+        isLoading = false,
+        thumbnail = {
+            RecordingArtworkContent(
+                folderArtworkUri = folderArtworkUri,
+                trackCoverArtUrl = activeTrack?.coverArtUrl,
+                showStationThumbnails = appPreferences.showStationThumbnails,
+                showCoverArt = false,
+                onToggleCoverArt = {},
+                overlaySize = 16.dp,
+                overlayPadding = 2.dp,
+                overlayCornerRadius = 6.dp,
+                clickable = false
+            )
+        },
+        progressProvider = miniProgressProvider,
+        cutoutLeftPadding = cutoutLeftPadding,
+        cutoutRightPadding = cutoutRightPadding,
+        interactionEnabled = progress < 0.1f,
+        onTitleClick = onExpand,
+        onCopyTrack = { track ->
+            clipboardManager.setText(AnnotatedString(track))
+            Toast.makeText(context, trackCopiedMessage, Toast.LENGTH_SHORT).show()
+        },
+        onPrevious = data.onPrevious,
+        onTogglePlayPause = data.onTogglePlayPause,
+        onNext = data.onNext,
+        modeSwitcherContent = {
+            AnimatedMiniModeSwitcherBar(
+                visible = progress < 0.9f && data.onSwitchToStation != null,
+                activeMode = ActivePlaybackMode.RECORDING,
+                stationName = otherStation?.name,
+                recordingName = recording.fileName,
+                isStationPlaying = otherStation?.isPlaying == true,
+                isRecordingPlaying = isPlaying,
+                enabled = progress < 0.1f,
+                cutoutLeftPadding = cutoutLeftPadding,
+                cutoutRightPadding = cutoutRightPadding,
+                onSelectMode = { mode ->
+                    if (mode == ActivePlaybackMode.STATION) {
+                        data.onSwitchToStation?.invoke()
+                    }
+                }
+            )
+        },
+        modifier = Modifier.alpha(1f - (progress * 5f).coerceIn(0f, 1f))
+    )
 }

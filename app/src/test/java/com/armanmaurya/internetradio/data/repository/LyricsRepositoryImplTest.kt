@@ -314,4 +314,22 @@ class LyricsRepositoryImplTest {
         assertEquals(0, p1.searchCalls)
         assertEquals(1, p2.searchCalls)
     }
+
+    @Test
+    fun `getLyricsSearchResult returns cached miss early without re-querying providers`() = runBlocking {
+        val p1 = FakeProvider(
+            info = LyricsProviderInfo("p1", "Provider 1"),
+            priority = 100,
+            supportsSyncedLyrics = true,
+            searchResult = { null }
+        )
+
+        val repository = LyricsRepositoryImpl(setOf(p1))
+        val first = repository.getLyricsSearchResult("Missing Song", "Unknown Artist")
+        val second = repository.getLyricsSearchResult("Missing Song", "Unknown Artist")
+
+        assertNull(first.selectedLyrics)
+        assertNull(second.selectedLyrics)
+        assertEquals(1, p1.searchCalls)
+    }
 }

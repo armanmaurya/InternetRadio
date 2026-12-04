@@ -22,6 +22,7 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,24 +41,37 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
 import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.model.PlaybackSession
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.domain.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniModeSwitcherBar
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOverlayHost
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetRegistry
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationPlayerData
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetRegistry
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
-import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerUiState
-import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
-import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerUiState
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.WidgetCategory
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerOverlayHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,30 +134,26 @@ class PlayerLayoutSeparationTest {
         val station = testStation()
         compose.setContent {
             MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                currentTrack = "Artist - Song",
+                                isPlaying = true
+                            )
+                        ),
+                        overlayHost = overlayHost
+                    )
+                }
                 StationPlayerContent(
                     isWidescreen = false,
-                    uiState = PlayerUiState(
-                        currentStation = station,
-                        currentPlaylist = listOf(station),
-                        currentPlaylistIndex = 0,
-                        currentTrack = "Artist - Song",
-                        isPlaying = true
-                    ),
+                    data = data,
                     progress = 1f,
-                    onTogglePlayPause = {},
-                    onToggleFavorite = {},
-                    onSetSleepTimer = {},
-                    onCancelSleepTimer = {},
-                    onCollapse = {},
-                    onExpand = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onPlayIndex = {},
-                    onEditStation = {},
-                    onToggleRecording = {},
-                    onSyncOffsetChange = {},
-                    onDeleteRecording = {},
-                    getCurrentPosition = { 0L }
+                    onExpand = {}
                 )
             }
         }
@@ -160,18 +170,22 @@ class PlayerLayoutSeparationTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(recording, overlayHost) {
+                    RecordingPlayerData(
+                        currentRecording = MutableStateFlow(recording),
+                        playlist = MutableStateFlow(listOf(recording)),
+                        currentIndex = MutableStateFlow(0),
+                        isPlaying = MutableStateFlow(true),
+                        currentPositionMs = MutableStateFlow(15_000L),
+                        durationMs = MutableStateFlow(60_000L),
+                        overlayHost = overlayHost
+                    )
+                }
                 RecordingPlayerContent(
                     isWidescreen = false,
-                    recordingUiState = RecordingPlayerUiState(
-                        currentRecording = recording,
-                        playlist = listOf(recording),
-                        currentIndex = 0,
-                        isPlaying = true,
-                        currentPositionMs = 15_000L,
-                        durationMs = 60_000L
-                    ),
+                    data = data,
                     progress = 1f,
-                    onCollapse = {},
                     onExpand = {}
                 )
             }
@@ -202,40 +216,40 @@ class PlayerLayoutSeparationTest {
                 ) { mode ->
                     stateHolder.SaveableStateProvider(mode) {
                         if (mode == ActivePlaybackMode.STATION) {
+                            val overlayHost = rememberPlayerOverlayHost()
+                            val data = remember(station, overlayHost) {
+                                StationPlayerData(
+                                    session = MutableStateFlow(
+                                        PlaybackSession(
+                                            currentStation = station,
+                                            currentPlaylist = listOf(station),
+                                            currentPlaylistIndex = 0
+                                        )
+                                    ),
+                                    overlayHost = overlayHost
+                                )
+                            }
                             StationPlayerContent(
                                 isWidescreen = false,
-                                uiState = PlayerUiState(
-                                    currentStation = station,
-                                    currentPlaylist = listOf(station),
-                                    currentPlaylistIndex = 0
-                                ),
+                                data = data,
                                 progress = 1f,
-                                onTogglePlayPause = {},
-                                onToggleFavorite = {},
-                                onSetSleepTimer = {},
-                                onCancelSleepTimer = {},
-                                onCollapse = {},
-                                onExpand = {},
-                                onNext = {},
-                                onPrevious = {},
-                                onPlayIndex = {},
-                                onEditStation = {},
-                                onToggleRecording = {},
-                                onSyncOffsetChange = {},
-                                onDeleteRecording = {},
-                                getCurrentPosition = { 0L }
+                                onExpand = {}
                             )
                         } else {
+                            val overlayHost = rememberPlayerOverlayHost()
+                            val data = remember(recording, overlayHost) {
+                                RecordingPlayerData(
+                                    currentRecording = MutableStateFlow(recording),
+                                    playlist = MutableStateFlow(listOf(recording)),
+                                    currentIndex = MutableStateFlow(0),
+                                    durationMs = MutableStateFlow(60_000L),
+                                    overlayHost = overlayHost
+                                )
+                            }
                             RecordingPlayerContent(
                                 isWidescreen = false,
-                                recordingUiState = RecordingPlayerUiState(
-                                    currentRecording = recording,
-                                    playlist = listOf(recording),
-                                    currentIndex = 0,
-                                    durationMs = 60_000L
-                                ),
+                                data = data,
                                 progress = 1f,
-                                onCollapse = {},
                                 onExpand = {}
                             )
                         }
@@ -406,41 +420,64 @@ class PlayerLayoutSeparationTest {
             )
         )
 
+        val fakeLyricsRepo = object : LyricsRepository {
+            override suspend fun getLyricsForTrack(trackName: String, artistName: String?): Lyrics =
+                Lyrics(
+                    plainLyrics = "Line one lyric",
+                    syncedLyrics = null,
+                    trackTitle = "Track",
+                    artistName = "Artist"
+                )
+
+            override suspend fun getLyricsByLocator(locator: String): Lyrics? = null
+        }
+        val fakeHistoryRepo = object : TrackHistoryRepository {
+            override suspend fun logTrack(stationUuid: String, trackTitle: String, rawTrackTitle: String): Long? = null
+            override suspend fun updateTrackMetadata(id: Long, newTrackTitle: String, coverArtUrl: String?) = Unit
+            override suspend fun updateLyricsLocator(id: Long, lyricsLocator: String?) = Unit
+            override suspend fun updateLyricsLocatorByTitle(stationUuid: String, trackTitle: String, lyricsLocator: String?) = Unit
+            override fun getTrackHistory(stationUuid: String, limit: Int): Flow<List<TrackHistoryEntity>> = flowOf(listOf(history))
+            override suspend fun updateCoverArt(stationUuid: String, trackTitle: String, coverArtUrl: String) = Unit
+            override fun getStarredTracks(stationUuid: String): Flow<List<TrackHistoryEntity>> = flowOf(listOf(saved))
+            override suspend fun toggleTrackStarred(stationUuid: String, trackTitle: String, isStarred: Boolean) = Unit
+            override suspend fun setTrackStarredById(id: Long, isStarred: Boolean) = Unit
+            override suspend fun isTrackStarred(stationUuid: String, trackTitle: String): Boolean = false
+            override suspend fun recordTrackListeningProgress(id: Long, endTimestamp: Long, addedDurationMs: Long) = Unit
+            override suspend fun getAllTracksForStation(stationUuid: String): List<TrackHistoryEntity> = listOf(history)
+            override suspend fun getAllStarredTracksForStation(stationUuid: String): List<StarredTrackEntity> = emptyList()
+            override suspend fun importTracks(stationUuid: String, tracks: List<TrackHistoryEntity>) = Unit
+            override suspend fun importStarredTracks(stationUuid: String, tracks: List<StarredTrackEntity>) = Unit
+            override suspend fun getTrackTimestamps(stationUuid: String): List<Long> = emptyList()
+            override suspend fun countTracksPerStation(): Map<String, Int> = emptyMap()
+            override suspend fun countStarredTracksPerStation(): Map<String, Int> = emptyMap()
+        }
+
         compose.setContent {
             MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station.copy(tags = listOf("indie", "rock")),
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                currentTrack = "Artist - Track",
+                                cleanTrackName = "Track",
+                                cleanArtistName = "Artist",
+                                volume = 0.65f
+                            )
+                        ),
+                        lyricsRepository = fakeLyricsRepo,
+                        trackHistoryRepository = fakeHistoryRepo,
+                        overlayHost = overlayHost
+                    )
+                }
                 StationPlayerContent(
                     isWidescreen = false,
-                    uiState = PlayerUiState(
-                        currentStation = station.copy(tags = listOf("indie", "rock")),
-                        currentPlaylist = listOf(station),
-                        currentPlaylistIndex = 0,
-                        volume = 0.65f,
-                        savedTracks = listOf(saved),
-                        trackHistory = listOf(history),
-                        lyricsUiState = PlayerViewModel.LyricsUiState.Success(
-                            lyrics = Lyrics(
-                                plainLyrics = "Line one lyric",
-                                syncedLyrics = null,
-                                trackTitle = "Track",
-                                artistName = "Artist"
-                            )
-                        )
-                    ),
+                    data = data,
                     progress = 1f,
-                    onTogglePlayPause = {},
-                    onToggleFavorite = {},
-                    onSetSleepTimer = {},
-                    onCancelSleepTimer = {},
-                    onCollapse = {},
                     onExpand = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onPlayIndex = {},
-                    onEditStation = {},
-                    onToggleRecording = {},
-                    onSyncOffsetChange = {},
-                    onDeleteRecording = {},
-                    getCurrentPosition = { 0L },
                     gridLayout = customLayout
                 )
             }
@@ -467,17 +504,21 @@ class PlayerLayoutSeparationTest {
 
         compose.setContent {
             MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(recording, overlayHost) {
+                    RecordingPlayerData(
+                        currentRecording = MutableStateFlow(recording),
+                        playlist = MutableStateFlow(listOf(recording)),
+                        currentIndex = MutableStateFlow(0),
+                        durationMs = MutableStateFlow(60_000L),
+                        isPlaying = MutableStateFlow(false),
+                        overlayHost = overlayHost
+                    )
+                }
                 RecordingPlayerContent(
                     isWidescreen = false,
-                    recordingUiState = RecordingPlayerUiState(
-                        currentRecording = recording,
-                        playlist = listOf(recording),
-                        currentIndex = 0,
-                        durationMs = 60_000L,
-                        isPlaying = false
-                    ),
+                    data = data,
                     progress = 1f,
-                    onCollapse = {},
                     onExpand = {},
                     gridLayout = noteLayout
                 )
@@ -501,58 +542,105 @@ class PlayerLayoutSeparationTest {
     }
 
     @Test
-    fun `all five separate visualizer widgets render inside grid layout`() {
+    fun `waveform widget renders inside grid layout`() {
         val station = testStation()
-        val vizLayout = PlayerGridLayout(
+        val waveLayout = PlayerGridLayout(
             pageCount = 1,
             items = listOf(
-                PlacedWidget("vu", StationWidgetType.VU_METER, page = 0, col = 0, row = 0, colSpan = 4, rowSpan = 1),
-                PlacedWidget("rib", StationWidgetType.WAVE_RIBBON, page = 0, col = 0, row = 1, colSpan = 6, rowSpan = 2),
-                PlacedWidget("scope", StationWidgetType.OSCILLOSCOPE, page = 0, col = 0, row = 3, colSpan = 6, rowSpan = 2),
-                PlacedWidget("dots", StationWidgetType.DOT_MATRIX, page = 0, col = 0, row = 5, colSpan = 6, rowSpan = 2),
-                PlacedWidget("rad", StationWidgetType.RADIAL_PULSE, page = 0, col = 0, row = 7, colSpan = 3, rowSpan = 3)
+                PlacedWidget("wave", StationWidgetType.WAVEFORM, page = 0, col = 0, row = 0, colSpan = 6, rowSpan = 2)
             )
         )
 
         compose.setContent {
             MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                isPlaying = false
+                            )
+                        ),
+                        audioFrame = MutableStateFlow(
+                            AudioSampleFrame(
+                                samples = floatArrayOf(0.35f, -0.35f),
+                                sampleRate = 44_100,
+                                channelCount = 2,
+                                sequence = 1L
+                            )
+                        ),
+                        overlayHost = overlayHost
+                    )
+                }
                 StationPlayerContent(
                     isWidescreen = false,
-                    uiState = PlayerUiState(
-                        currentStation = station,
-                        currentPlaylist = listOf(station),
-                        currentPlaylistIndex = 0,
-                        isPlaying = false,
-                        amplitude = 0.35f
-                    ),
+                    data = data,
                     progress = 1f,
-                    onTogglePlayPause = {},
-                    onToggleFavorite = {},
-                    onSetSleepTimer = {},
-                    onCancelSleepTimer = {},
-                    onCollapse = {},
                     onExpand = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onPlayIndex = {},
-                    onEditStation = {},
-                    onToggleRecording = {},
-                    onSyncOffsetChange = {},
-                    onDeleteRecording = {},
-                    getCurrentPosition = { 0L },
-                    gridLayout = vizLayout
+                    gridLayout = waveLayout
                 )
             }
         }
 
         compose.waitForIdle()
-        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.VU_METER))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.WAVE_RIBBON))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.OSCILLOSCOPE))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.DOT_MATRIX))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.RADIAL_PULSE))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.VU_METER))
-        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.RADIAL_PULSE))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.WAVEFORM))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.WAVEFORM))
+    }
+
+    @Test
+    fun `bar visualizer widget renders inside grid layout`() {
+        val station = testStation()
+        val barLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("bar", StationWidgetType.BAR_VISUALIZER, page = 0, col = 0, row = 0, colSpan = 6, rowSpan = 2)
+            )
+        )
+        val samples = FloatArray(1024) { i ->
+            kotlin.math.sin(2.0 * kotlin.math.PI * 440.0 * i / 44_100.0).toFloat() * 0.6f
+        }
+
+        compose.setContent {
+            MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                isPlaying = true
+                            )
+                        ),
+                        audioFrame = MutableStateFlow(
+                            AudioSampleFrame(
+                                samples = samples,
+                                sampleRate = 44_100,
+                                channelCount = 2,
+                                sequence = 1L
+                            )
+                        ),
+                        overlayHost = overlayHost
+                    )
+                }
+                StationPlayerContent(
+                    isWidescreen = false,
+                    data = data,
+                    progress = 1f,
+                    onExpand = {},
+                    gridLayout = barLayout
+                )
+            }
+        }
+
+        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(PlayerGridDefaults.stationCatalog.containsKey(StationWidgetType.BAR_VISUALIZER))
+        org.junit.Assert.assertTrue(PlayerGridDefaults.recordingCatalog.containsKey(RecordingWidgetType.BAR_VISUALIZER))
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -832,7 +920,7 @@ class PlayerLayoutSeparationTest {
         val station = testStation()
         val recording = testRecording()
         var activeMode by mutableStateOf(ActivePlaybackMode.STATION)
-        var otherRecordingName by mutableStateOf<String?>(null)
+        val otherRecordingFlow = MutableStateFlow<OtherSourceStatus?>(null)
 
         val stationModeLayout = PlayerGridLayout(
             pageCount = 1,
@@ -850,47 +938,47 @@ class PlayerLayoutSeparationTest {
         compose.setContent {
             MaterialTheme {
                 if (activeMode == ActivePlaybackMode.STATION) {
+                    val overlayHost = rememberPlayerOverlayHost()
+                    val data = remember(station, overlayHost) {
+                        StationPlayerData(
+                            session = MutableStateFlow(
+                                PlaybackSession(
+                                    currentStation = station,
+                                    currentPlaylist = listOf(station),
+                                    currentPlaylistIndex = 0
+                                )
+                            ),
+                            otherRecording = otherRecordingFlow,
+                            overlayHost = overlayHost,
+                            onSwitchToRecording = { activeMode = ActivePlaybackMode.RECORDING }
+                        )
+                    }
                     StationPlayerContent(
                         isWidescreen = false,
-                        uiState = PlayerUiState(
-                            currentStation = station,
-                            currentPlaylist = listOf(station),
-                            currentPlaylistIndex = 0
-                        ),
+                        data = data,
                         progress = 1f,
-                        onTogglePlayPause = {},
-                        onToggleFavorite = {},
-                        onSetSleepTimer = {},
-                        onCancelSleepTimer = {},
-                        onCollapse = {},
                         onExpand = {},
-                        onNext = {},
-                        onPrevious = {},
-                        onPlayIndex = {},
-                        onEditStation = {},
-                        onToggleRecording = {},
-                        onSyncOffsetChange = {},
-                        onDeleteRecording = {},
-                        getCurrentPosition = { 0L },
-                        gridLayout = stationModeLayout,
-                        otherRecordingName = otherRecordingName,
-                        onSwitchToRecording = { activeMode = ActivePlaybackMode.RECORDING }
+                        gridLayout = stationModeLayout
                     )
                 } else {
+                    val overlayHost = rememberPlayerOverlayHost()
+                    val data = remember(recording, station, overlayHost) {
+                        RecordingPlayerData(
+                            currentRecording = MutableStateFlow(recording),
+                            playlist = MutableStateFlow(listOf(recording)),
+                            currentIndex = MutableStateFlow(0),
+                            durationMs = MutableStateFlow(60_000L),
+                            otherStation = MutableStateFlow(OtherSourceStatus(station.name, isPlaying = false)),
+                            overlayHost = overlayHost,
+                            onSwitchToStation = { activeMode = ActivePlaybackMode.STATION }
+                        )
+                    }
                     RecordingPlayerContent(
                         isWidescreen = false,
-                        recordingUiState = RecordingPlayerUiState(
-                            currentRecording = recording,
-                            playlist = listOf(recording),
-                            currentIndex = 0,
-                            durationMs = 60_000L
-                        ),
+                        data = data,
                         progress = 1f,
-                        onCollapse = {},
                         onExpand = {},
-                        gridLayout = recordingModeLayout,
-                        otherStationName = station.name,
-                        onSwitchToStation = { activeMode = ActivePlaybackMode.STATION }
+                        gridLayout = recordingModeLayout
                     )
                 }
             }
@@ -903,7 +991,7 @@ class PlayerLayoutSeparationTest {
         org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
 
         // When recording becomes active, clicking Recording switches mode and Recording's widget switches back
-        otherRecordingName = recording.fileName
+        otherRecordingFlow.value = OtherSourceStatus(name = recording.fileName, isPlaying = false)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Recording").performClick()
         compose.waitForIdle()
@@ -932,6 +1020,7 @@ class PlayerLayoutSeparationTest {
         var selectedId by mutableStateOf<String?>("preset-a")
         var importedCalled = false
         var exportAllCalled = false
+        var appliedPresetId by mutableStateOf<String?>(null)
 
         val controller = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerLayoutUiController(
             savedLayouts = savedList,
@@ -944,7 +1033,17 @@ class PlayerLayoutSeparationTest {
             onExportCurrentLayout = {},
             onExportAllLayouts = { exportAllCalled = true },
             onExportSavedLayout = {},
-            onImportLayouts = { importedCalled = true }
+            onImportLayouts = { importedCalled = true },
+            builtinPresets = listOf(
+                com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BuiltinPresetUiItem(
+                    entityId = "preset:STATION:PORTRAIT:minimal",
+                    presetId = "minimal",
+                    title = "Minimal",
+                    description = "Artwork, track, and essential playback controls",
+                    isPersisted = false
+                )
+            ),
+            onSelectPreset = { presetId, _, _ -> appliedPresetId = presetId }
         )
 
         compose.setContent {
@@ -981,12 +1080,182 @@ class PlayerLayoutSeparationTest {
         compose.waitForIdle()
         org.junit.Assert.assertTrue(importedCalled)
 
-        // Multiple layout selection button opens Saved Layouts sheet and switches back to Default
+        // Multiple layout selection button opens Saved Layouts sheet, supports Built-in Minimal preset and Default
         compose.onNodeWithTag("player_grid_layouts_button").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Saved Layouts").assertIsDisplayed()
+        compose.onNodeWithText("Minimal").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("minimal", appliedPresetId)
+
+        compose.onNodeWithTag("player_grid_layouts_button").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Default").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertNull(selectedId)
+    }
+
+    @Test
+    fun `widget registries cover all enum types categories and overlay dialog flags`() {
+        org.junit.Assert.assertEquals(StationWidgetType.entries.toSet(), StationWidgetRegistry.catalog.keys)
+        org.junit.Assert.assertEquals(RecordingWidgetType.entries.toSet(), RecordingWidgetRegistry.catalog.keys)
+        org.junit.Assert.assertEquals(WidgetCategory.entries.toSet(), StationWidgetRegistry.categories.values.toSet())
+        org.junit.Assert.assertEquals(WidgetCategory.entries.toSet(), RecordingWidgetRegistry.categories.values.toSet())
+
+        val station = testStation()
+        var isDialogOpenReported = false
+
+        compose.setContent {
+            MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0
+                            )
+                        ),
+                        overlayHost = overlayHost
+                    )
+                }
+                StationPlayerContent(
+                    isWidescreen = false,
+                    data = data,
+                    progress = 1f,
+                    onExpand = {},
+                    onDialogOpenChange = { isDialogOpenReported = it }
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        org.junit.Assert.assertFalse(isDialogOpenReported)
+        compose.onNodeWithContentDescription("Sleep Timer").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(isDialogOpenReported)
+    }
+
+    @Test
+    fun `track pill prefers cleanTrackName and expanded state survives sheet collapse`() {
+        val station = testStation()
+        var sheetProgress by mutableStateOf(1f)
+
+        compose.setContent {
+            MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                currentTrack = "RAW_ICY_STRING",
+                                cleanTrackName = "Cleaned Song Name",
+                                cleanArtistName = "Cleaned Artist",
+                                rawTrackName = "RAW_ICY_STRING"
+                            )
+                        ),
+                        overlayHost = overlayHost
+                    )
+                }
+                StationPlayerContent(
+                    isWidescreen = false,
+                    data = data,
+                    progress = sheetProgress,
+                    onExpand = {}
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        compose.onAllNodesWithText("RAW_ICY_STRING").assertCountEquals(0)
+        val cleanTrackNodes = compose.onAllNodesWithText("Cleaned Song Name")
+        cleanTrackNodes.assertCountEquals(2)
+        cleanTrackNodes[1].assertIsDisplayed()
+
+        // Open Sleep Timer dialog -> collapse sheet (unmounts expanded grid) -> re-expand -> dialog state persists
+        compose.onNodeWithContentDescription("Sleep Timer").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("15 min").assertIsDisplayed()
+
+        sheetProgress = 0f
+        compose.waitForIdle()
+        sheetProgress = 1f
+        compose.waitForIdle()
+
+        compose.onNodeWithText("15 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun `mini player shows slim horizontal switcher bar only when both station and recording exist`() {
+        val station = testStation()
+        val recording = testRecording()
+        var activeMode by mutableStateOf(ActivePlaybackMode.STATION)
+        val otherRecordingFlow = MutableStateFlow<OtherSourceStatus?>(null)
+
+        compose.setContent {
+            MaterialTheme {
+                if (activeMode == ActivePlaybackMode.STATION) {
+                    val overlayHost = rememberPlayerOverlayHost()
+                    val data = remember(station, overlayHost) {
+                        StationPlayerData(
+                            session = MutableStateFlow(
+                                PlaybackSession(
+                                    currentStation = station,
+                                    currentPlaylist = listOf(station),
+                                    currentPlaylistIndex = 0
+                                )
+                            ),
+                            otherRecording = otherRecordingFlow,
+                            overlayHost = overlayHost,
+                            onSwitchToRecording = { activeMode = ActivePlaybackMode.RECORDING }
+                        )
+                    }
+                    StationPlayerContent(
+                        isWidescreen = false,
+                        data = data,
+                        progress = 0f,
+                        onExpand = {}
+                    )
+                } else {
+                    val overlayHost = rememberPlayerOverlayHost()
+                    val data = remember(recording, station, overlayHost) {
+                        RecordingPlayerData(
+                            currentRecording = MutableStateFlow(recording),
+                            playlist = MutableStateFlow(listOf(recording)),
+                            currentIndex = MutableStateFlow(0),
+                            durationMs = MutableStateFlow(60_000L),
+                            otherStation = MutableStateFlow(OtherSourceStatus(station.name, isPlaying = false)),
+                            overlayHost = overlayHost,
+                            onSwitchToStation = { activeMode = ActivePlaybackMode.STATION }
+                        )
+                    }
+                    RecordingPlayerContent(
+                        isWidescreen = false,
+                        data = data,
+                        progress = 0f,
+                        onExpand = {}
+                    )
+                }
+            }
+        }
+
+        // Single source: switcher bar is absent
+        compose.waitForIdle()
+        compose.onAllNodesWithText("• midnight_mix.mp3").assertCountEquals(0)
+
+        // Second source starts: slim horizontal bar appears and switches back and forth
+        otherRecordingFlow.value = OtherSourceStatus(name = recording.fileName, isPlaying = false)
+        compose.waitForIdle()
+        compose.onNodeWithText("• midnight_mix.mp3").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.RECORDING, activeMode)
+
+        compose.onNodeWithText("• Indie Radio").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
     }
 }

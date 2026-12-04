@@ -96,13 +96,15 @@ class PlayerLayoutRepositoryImpl @Inject constructor(
         name: String,
         layout: PlayerGridLayout<StationWidgetType>,
         authoredSpec: GridSpec,
-        activate: Boolean
+        activate: Boolean,
+        id: String?
     ): String = insertNewLayout(
         mode = PlayerLayoutMode.STATION,
         orientation = orientation,
         name = name,
         layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        activate = activate
+        activate = activate,
+        id = id
     )
 
     override suspend fun createRecordingLayout(
@@ -110,13 +112,15 @@ class PlayerLayoutRepositoryImpl @Inject constructor(
         name: String,
         layout: PlayerGridLayout<RecordingWidgetType>,
         authoredSpec: GridSpec,
-        activate: Boolean
+        activate: Boolean,
+        id: String?
     ): String = insertNewLayout(
         mode = PlayerLayoutMode.RECORDING,
         orientation = orientation,
         name = name,
         layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        activate = activate
+        activate = activate,
+        id = id
     )
 
     override suspend fun selectLayout(
@@ -256,10 +260,11 @@ class PlayerLayoutRepositoryImpl @Inject constructor(
         orientation: PlayerOrientation,
         name: String,
         layoutJson: String,
-        activate: Boolean
+        activate: Boolean,
+        id: String? = null
     ): String {
         val now = System.currentTimeMillis()
-        val newId = UUID.randomUUID().toString()
+        val newId = id?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
         val cleanName = name.trim().ifBlank { "Custom" }
         if (activate) {
             dao.clearActive(mode.name, orientation.name)

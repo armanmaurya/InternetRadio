@@ -33,7 +33,8 @@ interface PlayerLayoutRepository {
         name: String,
         layout: PlayerGridLayout<StationWidgetType>,
         authoredSpec: GridSpec,
-        activate: Boolean = true
+        activate: Boolean = true,
+        id: String? = null
     ): String
 
     suspend fun createRecordingLayout(
@@ -41,7 +42,8 @@ interface PlayerLayoutRepository {
         name: String,
         layout: PlayerGridLayout<RecordingWidgetType>,
         authoredSpec: GridSpec,
-        activate: Boolean = true
+        activate: Boolean = true,
+        id: String? = null
     ): String
 
     suspend fun selectLayout(

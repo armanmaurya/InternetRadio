@@ -420,7 +420,7 @@ private fun AnimatedMicIcon(
 }
 
 /** Extra collapsed mini-player peek height reserved when [MiniModeSwitcherBar] is visible. */
-internal val MINI_MODE_BAR_HEIGHT = 48.dp
+internal val MINI_MODE_BAR_HEIGHT = 34.dp
 
 /** Animated wrapper that shows [MiniModeSwitcherBar] smoothly when both sources are available. */
 @Composable
@@ -433,7 +433,9 @@ internal fun AnimatedMiniModeSwitcherBar(
     isRecordingPlaying: Boolean,
     enabled: Boolean,
     onSelectMode: (ActivePlaybackMode) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cutoutLeftPadding: Dp = 0.dp,
+    cutoutRightPadding: Dp = 0.dp
 ) {
     AnimatedVisibility(
         visible = visible && stationName != null && recordingName != null,
@@ -449,13 +451,17 @@ internal fun AnimatedMiniModeSwitcherBar(
                 isRecordingPlaying = isRecordingPlaying,
                 enabled = enabled,
                 onSelectMode = onSelectMode,
-                modifier = modifier
+                modifier = modifier.padding(
+                    start = 16.dp + cutoutLeftPadding,
+                    end = 16.dp + cutoutRightPadding,
+                    bottom = 8.dp
+                )
             )
         }
     }
 }
 
-/** Full-width toggle bar shown at the bottom of the player sheet when both station and recording exist. */
+/** Compact horizontal pill bar shown under the mini-player when both station and recording exist. */
 @Composable
 internal fun MiniModeSwitcherBar(
     activeMode: ActivePlaybackMode,
@@ -480,16 +486,16 @@ internal fun MiniModeSwitcherBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(38.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .height(26.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f))
             .toggleable(
                 value = isRecordingMode,
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = toggleTarget
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnimatedModeIcon(
@@ -497,19 +503,19 @@ internal fun MiniModeSwitcherBar(
             isPlaying = activeIsPlaying,
             tint = MaterialTheme.colorScheme.primary,
             contentDescription = stringResource(activeLabelRes),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(14.dp)
         )
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = activeName,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 maxLines = 1,
@@ -525,13 +531,13 @@ internal fun MiniModeSwitcherBar(
             )
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         Icon(
             imageVector = Icons.Default.SwapHoriz,
             contentDescription = stringResource(switchCdRes),
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }

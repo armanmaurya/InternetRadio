@@ -683,6 +683,7 @@
     <string name="player_widget_edit_station">Edit Station</string>
     <string name="player_widget_track">Track Info</string>
     <string name="player_widget_waveform">Waveform</string>
+    <string name="player_widget_bar_visualizer">Bar Visualizer</string>
     <string name="player_widget_volume">Volume</string>
     <string name="player_widget_sleep_timer">Sleep Timer</string>
     <string name="player_widget_previous">Previous</string>
@@ -700,17 +701,17 @@
     <string name="player_widget_track_history">Track History</string>
     <string name="player_widget_saved_tracks">Saved Tracks</string>
     <string name="player_widget_info">Info</string>
-    <string name="player_widget_vu_meter">VU Meter</string>
-    <string name="player_widget_wave_ribbon">Wave Ribbon</string>
-    <string name="player_widget_oscilloscope">Oscilloscope</string>
-    <string name="player_widget_dot_matrix">Dot Matrix</string>
-    <string name="player_widget_radial_pulse">Radial Pulse</string>
     <string name="player_widget_mode_switcher">Mode Switcher</string>
     <string name="player_grid_no_saved_tracks">No saved tracks yet</string>
     <string name="player_grid_layouts">Layouts</string>
     <string name="player_grid_saved_layouts">Saved Layouts</string>
+    <string name="player_grid_builtin_layouts">Built-in</string>
+    <string name="player_grid_saved_custom_layouts">Custom Layouts</string>
     <string name="player_grid_layout_default">Default</string>
     <string name="player_grid_layout_default_desc">Built-in responsive multi-page layout</string>
+    <string name="player_grid_preset_minimal">Minimal</string>
+    <string name="player_grid_preset_minimal_desc">Artwork, track, and essential playback controls</string>
+    <string name="player_grid_restore_preset">Restore preset</string>
     <string name="player_grid_layout_summary">%1$d pages • %2$d widgets</string>
     <string name="player_grid_save_as">Save As</string>
     <string name="player_grid_save_layout_title">Save Layout</string>
@@ -766,4 +767,7 @@
     <string name="car_background_picture">Your picture</string>
     <string name="car_background_change_picture">Change picture</string>
     <string name="car_settings_background_failed">Couldn’t open that picture</string>
+    <string name="player_widget_cat_controls">Playback Controls</string>
+    <string name="player_widget_cat_media">Media &amp; Info</string>
+    <string name="player_widget_cat_panels">Panels</string>
 </resources>

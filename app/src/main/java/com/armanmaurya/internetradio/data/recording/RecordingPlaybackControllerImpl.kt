@@ -11,6 +11,7 @@ import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.controller.RecordingPlaybackController
 import com.armanmaurya.internetradio.domain.controller.RecordingRouteTarget
+import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.service.RecordingPlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -66,6 +67,9 @@ class RecordingPlaybackControllerImpl @Inject constructor(
     private val _amplitude = MutableStateFlow(0f)
     override val amplitude: StateFlow<Float> = _amplitude.asStateFlow()
 
+    private val _audioFrame = MutableStateFlow(AudioSampleFrame.EMPTY)
+    override val audioFrame: StateFlow<AudioSampleFrame> = _audioFrame.asStateFlow()
+
     private val _sleepTimerEndTimeMs = MutableStateFlow<Long?>(null)
     override val sleepTimerEndTimeMs: StateFlow<Long?> = _sleepTimerEndTimeMs.asStateFlow()
 
@@ -101,6 +105,12 @@ class RecordingPlaybackControllerImpl @Inject constructor(
         }
     }
 
+    fun hasFrameSubscribers(): Boolean = _audioFrame.subscriptionCount.value > 0
+
+    fun updateAudioFrame(frame: AudioSampleFrame) {
+        _audioFrame.value = frame
+    }
+
     fun updateAmplitude(rms: Float) {
         _amplitude.value = rms
     }
@@ -127,6 +137,7 @@ class RecordingPlaybackControllerImpl @Inject constructor(
                 } else {
                     stopProgressTracker()
                     _amplitude.value = 0f
+                    _audioFrame.value = AudioSampleFrame.EMPTY
                     val currentUri = _currentRecording.value?.uri?.toString()
                     if (currentUri == null || exoPlayer.currentMediaItem?.mediaId == currentUri) {
                         _currentPositionMs.value = exoPlayer.currentPosition
@@ -150,6 +161,7 @@ class RecordingPlaybackControllerImpl @Inject constructor(
                         } else {
                             _isPlaying.value = false
                             _amplitude.value = 0f
+                            _audioFrame.value = AudioSampleFrame.EMPTY
                             stopProgressTracker()
                             exoPlayer.pause()
                             exoPlayer.seekTo(0)
@@ -191,6 +203,7 @@ class RecordingPlaybackControllerImpl @Inject constructor(
             stopProgressTracker()
             _isPlaying.value = false
             _amplitude.value = 0f
+            _audioFrame.value = AudioSampleFrame.EMPTY
         }
     }
 
@@ -273,6 +286,7 @@ class RecordingPlaybackControllerImpl @Inject constructor(
         }
         _isPlaying.value = false
         _amplitude.value = 0f
+        _audioFrame.value = AudioSampleFrame.EMPTY
     }
 
     override fun togglePlayPause() {
@@ -376,6 +390,7 @@ class RecordingPlaybackControllerImpl @Inject constructor(
         cancelSleepTimer()
         _isPlaying.value = false
         _amplitude.value = 0f
+        _audioFrame.value = AudioSampleFrame.EMPTY
         _currentRecording.value = null
         _playlist.value = emptyList()
         _currentIndex.value = -1

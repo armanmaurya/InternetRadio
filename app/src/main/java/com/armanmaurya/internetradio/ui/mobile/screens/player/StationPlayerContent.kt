@@ -24,22 +24,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,66 +56,41 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.size.Size
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
-import com.armanmaurya.internetradio.domain.model.CastDevice
+import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.AnimatedMiniModeSwitcherBar
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniPlayerContent
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.SleepTimerDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.TrackDialog
-import com.armanmaurya.internetradio.ui.mobile.screens.player.components.VolumeDialog
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridEngine
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationGridWidgetContent
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationPlayerData
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetRegistry
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerLayoutUiController
-import com.armanmaurya.internetradio.ui.shared.components.CastDeviceDialog
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsLoadingFlow
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsPlayingFlow
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerLayoutManager
-import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerUiState
-import kotlinx.coroutines.delay
-import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun StationPlayerContent(
     isWidescreen: Boolean,
-    uiState: PlayerUiState,
+    data: StationPlayerData,
     progress: Float,
-    onTogglePlayPause: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onSetSleepTimer: (Long) -> Unit,
-    onCancelSleepTimer: () -> Unit,
-    onCollapse: () -> Unit,
     onExpand: () -> Unit,
-    onNext: () -> Unit,
-    onPrevious: () -> Unit,
-    onPlayIndex: (Int) -> Unit,
-    onEditStation: (RadioStation) -> Unit,
-    onToggleRecording: () -> Unit,
-    onSyncOffsetChange: (Long) -> Unit,
-    onSearchLyrics: ((String, String?) -> Unit)? = null,
-    onSelectLyricsProvider: ((String?) -> Unit)? = null,
-    onResetLyricsQuery: (() -> Unit)? = null,
-    discoveredCastDevices: List<CastDevice> = emptyList(),
-    onVolumeChange: (Float) -> Unit = {},
-    onConnectCastDevice: (CastDevice) -> Unit = {},
-    onDisconnectCastDevice: () -> Unit = {},
-    onDeleteRecording: (RecordingFile) -> Unit,
-    getCurrentPosition: () -> Long,
-    onToggleTrackStarred: (TrackHistoryEntity) -> Unit = {},
-    onLoadMoreHistory: () -> Unit = {},
-    onToggleCurrentTrackStarred: () -> Unit = {},
-    onGetLyricsForHistoryTrack: suspend (TrackHistoryEntity) -> com.armanmaurya.internetradio.domain.model.Lyrics? = { null },
     onDialogOpenChange: (Boolean) -> Unit = {},
     onEditModeChange: (Boolean) -> Unit = {},
     gridLayout: PlayerGridLayout<StationWidgetType>? = null,
@@ -128,35 +100,21 @@ fun StationPlayerContent(
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<StationWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
     layoutManager: PlayerLayoutManager<StationWidgetType>? = null,
-    otherRecordingName: String? = null,
-    isOtherRecordingPlaying: Boolean = false,
-    onSwitchToRecording: (() -> Unit)? = null,
     bottomOverlayPadding: Dp = 0.dp,
-    miniModeSwitcherSlot: (@Composable (cutoutLeftPadding: Dp, cutoutRightPadding: Dp, interactionEnabled: Boolean) -> Unit)? = null,
-    expandedModeSwitcherSlot: (@Composable (enabled: Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val station = uiState.currentStation ?: return
+    val hasStation by remember(data) {
+        data.session.map { it.currentStation != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = data.session.value.currentStation != null)
+    if (!hasStation) return
 
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
     val layoutDirection = LocalLayoutDirection.current
-    val appPreferences = LocalAppPreferences.current
-
     val cutoutLeftPadding = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(layoutDirection)
     val cutoutRightPadding = WindowInsets.displayCutout.asPaddingValues().calculateRightPadding(layoutDirection)
-
     val castConnectedMessage = stringResource(R.string.player_cast_connected)
-    val trackCopiedMessage = stringResource(R.string.player_copied_track_to_clipboard)
 
-    // Station-only local UI state (completely independent from recording player)
-    var showSleepTimerDialog by rememberSaveable { mutableStateOf(false) }
-    var searchDialogTrack by rememberSaveable { mutableStateOf<String?>(null) }
-    var showCastDialog by rememberSaveable { mutableStateOf(false) }
-    var showVolumeDialog by rememberSaveable { mutableStateOf(false) }
-    var showCoverArt by rememberSaveable { mutableStateOf(false) }
     var isEditMode by rememberSaveable { mutableStateOf(false) }
-
     val fallbackLayouts = remember {
         mutableStateMapOf<PlayerOrientation, PlayerGridLayout<StationWidgetType>>()
     }
@@ -167,146 +125,30 @@ fun StationPlayerContent(
         }
     }
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
-    LaunchedEffect(isEditMode) { currentOnEditModeChange(isEditMode) }
-    DisposableEffect(Unit) { onDispose { currentOnEditModeChange(false) } }
+    LaunchedEffect(isEditMode) {
+        (data.isEditMode as? MutableStateFlow<Boolean>)?.value = isEditMode
+        currentOnEditModeChange(isEditMode)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            (data.isEditMode as? MutableStateFlow<Boolean>)?.value = false
+            currentOnEditModeChange(false)
+        }
+    }
 
-    val connectedCastDevice = uiState.connectedCastDevice
+    val connectedCastDevice by data.connectedCastDevice.collectAsStateWithLifecycle()
     LaunchedEffect(connectedCastDevice) {
         if (connectedCastDevice != null) {
             Toast.makeText(context, castConnectedMessage, Toast.LENGTH_SHORT).show()
         }
     }
 
-    val sleepTimerEndTime = uiState.sleepTimerEndTime
-    val sleepTimerTotalDuration = uiState.sleepTimerTotalDuration
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(sleepTimerEndTime) {
-        if (sleepTimerEndTime != null) {
-            while (true) {
-                currentTime = System.currentTimeMillis()
-                if (currentTime >= sleepTimerEndTime) {
-                    onCancelSleepTimer()
-                    break
-                }
-                delay(1000)
-            }
-        }
-    }
-    val remainingTime = sleepTimerEndTime?.let { (it - currentTime).coerceAtLeast(0L) } ?: 0L
-    val sleepTimerProgress = if (sleepTimerTotalDuration > 0) {
-        (remainingTime.toFloat() / sleepTimerTotalDuration).coerceIn(0f, 1f)
-    } else 0f
-
-    val sessionActiveDurationMs = uiState.sessionActiveDurationMs
-    val sessionResumeTimeMs = uiState.sessionResumeTimeMs
-    var timerSeconds by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(sessionActiveDurationMs, sessionResumeTimeMs, uiState.isPlaying, uiState.isLoading) {
-        if (uiState.isPlaying && !uiState.isLoading && sessionResumeTimeMs != null) {
-            while (true) {
-                val currentElapsedMs = sessionActiveDurationMs + (System.currentTimeMillis() - sessionResumeTimeMs)
-                timerSeconds = (currentElapsedMs / 1000).coerceAtLeast(0L)
-                delay(1000L)
-            }
-        } else {
-            timerSeconds = (sessionActiveDurationMs / 1000).coerceAtLeast(0L)
-        }
-    }
-    val hours = timerSeconds / 3600
-    val minutes = (timerSeconds % 3600) / 60
-    val seconds = timerSeconds % 60
-    val timerString = if (hours > 0) {
-        String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
-    }
-
-    val isFavorite = uiState.isFavorite
-    val displayCodec = (if (!isFavorite || station.codec.isBlank() || station.codec.equals("UNKNOWN", ignoreCase = true)) uiState.streamCodec else null) ?: station.codec
-    val displayBitrate = (if (!isFavorite || station.bitrate <= 0) uiState.streamBitrate else null) ?: station.bitrate
-    val hasBitrate = displayBitrate > 0
-    val hasCodec = displayCodec.isNotBlank() && displayCodec.uppercase() != "UNKNOWN"
-    val hasInfo = hasBitrate || hasCodec
-    var userToggledTimer by rememberSaveable(station.stationUuid) { mutableStateOf(false) }
-    val showTimer = if (hasInfo) userToggledTimer else true
-
-    val isAnyDialogOpen = showCastDialog || showVolumeDialog || showSleepTimerDialog || searchDialogTrack != null
+    val isAnyDialogOpen = data.overlayHost.isAnyOpen
     val currentOnDialogOpenChange by rememberUpdatedState(onDialogOpenChange)
     LaunchedEffect(isAnyDialogOpen) { currentOnDialogOpenChange(isAnyDialogOpen) }
     DisposableEffect(Unit) { onDispose { currentOnDialogOpenChange(false) } }
 
-    val volumeLevel = if (connectedCastDevice != null) uiState.castVolume else uiState.volume
-
-    val playlist = if (uiState.currentPlaylist.isEmpty()) listOf(station) else uiState.currentPlaylist
-    val playlistSize = playlist.size
-    val isInfinite = playlistSize > 1
-    val pageCount = if (isInfinite) Int.MAX_VALUE else playlistSize
-    val startIndex = uiState.currentPlaylistIndex.coerceAtLeast(0)
-    val initialPage = if (isInfinite) {
-        val middle = Int.MAX_VALUE / 2
-        middle - (middle % playlistSize) + startIndex
-    } else {
-        startIndex
-    }
-    val artworkPagerState = key(isInfinite) {
-        rememberPagerState(
-            initialPage = initialPage,
-            pageCount = { pageCount }
-        )
-    }
-
-    LaunchedEffect(uiState.currentPlaylistIndex, playlistSize) {
-        val targetIndex = uiState.currentPlaylistIndex
-        if (targetIndex >= 0 && playlistSize > 0) {
-            val currentIndex = if (isInfinite) {
-                ((artworkPagerState.currentPage % playlistSize) + playlistSize) % playlistSize
-            } else {
-                artworkPagerState.currentPage
-            }
-            if (targetIndex != currentIndex) {
-                if (isInfinite) {
-                    var diff = targetIndex - currentIndex
-                    val half = playlistSize / 2
-                    if (diff > half) diff -= playlistSize
-                    else if (diff < -half) diff += playlistSize
-                    artworkPagerState.animateScrollToPage(artworkPagerState.currentPage + diff)
-                } else {
-                    artworkPagerState.animateScrollToPage(targetIndex)
-                }
-            }
-        }
-    }
-
-    // Only a swipe by the user picks a station from the artwork pager. Without this, the pager
-    // settling on its own (restored after a rotation, or while it lags behind a station picked
-    // elsewhere) would play whichever station it happened to land on.
-    val isArtworkDragged by artworkPagerState.interactionSource.collectIsDraggedAsState()
-    var artworkSwipedByUser by remember { mutableStateOf(false) }
-    LaunchedEffect(isArtworkDragged) {
-        if (isArtworkDragged) artworkSwipedByUser = true
-    }
-
-    LaunchedEffect(artworkPagerState.currentPage, artworkPagerState.isScrollInProgress) {
-        if (!artworkPagerState.isScrollInProgress && artworkSwipedByUser) {
-            artworkSwipedByUser = false
-            if (playlistSize <= 1) return@LaunchedEffect
-            val currentIndex = if (isInfinite) {
-                ((artworkPagerState.currentPage % playlistSize) + playlistSize) % playlistSize
-            } else {
-                artworkPagerState.currentPage
-            }
-            if (currentIndex != uiState.currentPlaylistIndex) {
-                onPlayIndex(currentIndex)
-            }
-        }
-    }
-
-    val miniSubtitle = when {
-        uiState.retryCountdown != null -> stringResource(R.string.player_retrying_in, uiState.retryCountdown)
-        uiState.isLoading -> stringResource(R.string.player_buffering)
-        else -> uiState.currentTrack ?: stringResource(R.string.player_no_track_data)
-    }
-    val hasPrevious = uiState.hasPrevious && uiState.currentPlaylist.size > 1
-    val hasNext = uiState.hasNext && uiState.currentPlaylist.size > 1
+    val expandedStateHolder = rememberSaveableStateHolder()
 
     SharedTransitionLayout {
         Box(
@@ -317,51 +159,18 @@ fun StationPlayerContent(
         ) {
             // Collapsed Mini-Player (static 48.dp thumbnail, fades out on expand)
             if (progress < 0.9f) {
-                MiniPlayerContent(
-                    title = station.name,
-                    subtitle = miniSubtitle,
-                    copyableTrack = uiState.currentTrack,
-                    hasPrevious = hasPrevious,
-                    hasNext = hasNext,
-                    isPlaying = uiState.isPlaying,
-                    isLoading = uiState.isLoading,
-                    thumbnail = {
-                        StationArtworkContent(
-                            station = station,
-                            trackCoverArtUri = uiState.trackCoverArtUri,
-                            isFetchingArtwork = uiState.isFetchingArtwork,
-                            isCurrentPlayingStation = true,
-                            showStationThumbnails = appPreferences.showStationThumbnails,
-                            showCoverArt = showCoverArt,
-                            isRecording = uiState.isRecording,
-                            onToggleCoverArt = {},
-                            overlaySize = 16.dp,
-                            overlayPadding = 2.dp,
-                            overlayCornerRadius = 6.dp,
-                            clickable = false
-                        )
-                    },
-                    progressProvider = null,
+                StationMiniPlayer(
+                    data = data,
+                    progress = progress,
                     cutoutLeftPadding = cutoutLeftPadding,
                     cutoutRightPadding = cutoutRightPadding,
-                    interactionEnabled = progress < 0.1f,
-                    onTitleClick = onExpand,
-                    onCopyTrack = { track ->
-                        clipboardManager.setText(AnnotatedString(track))
-                        Toast.makeText(context, trackCopiedMessage, Toast.LENGTH_SHORT).show()
-                    },
-                    onPrevious = onPrevious,
-                    onTogglePlayPause = onTogglePlayPause,
-                    onNext = onNext,
-                    modeSwitcherContent = miniModeSwitcherSlot?.let { slot ->
-                        { slot(cutoutLeftPadding, cutoutRightPadding, progress < 0.1f) }
-                    },
-                    modifier = Modifier.alpha(1f - (progress * 5f).coerceIn(0f, 1f))
+                    onExpand = onExpand
                 )
             }
 
-            // Expanded Customizable Grid Player (full area, no fixed header, every component ungrouped)
+            // Expanded Customizable Grid Player (full area, each widget owns its own local state)
             if (progress > 0.1f) {
+                expandedStateHolder.SaveableStateProvider("expanded_grid") {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
@@ -411,6 +220,7 @@ fun StationPlayerContent(
                         layout = activeLayout,
                         spec = gridSpec,
                         catalog = PlayerGridDefaults.stationCatalog,
+                        categories = StationWidgetRegistry.categories,
                         isEditMode = isEditMode,
                         onEnterEditMode = { isEditMode = true },
                         onExitEditMode = { isEditMode = false },
@@ -420,60 +230,11 @@ fun StationPlayerContent(
                         layoutController = layoutController,
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
-                        StationGridWidgetContent(
-                            widget = widget,
-                            station = station,
-                            uiState = uiState,
-                            playlist = playlist,
-                            artworkPagerState = artworkPagerState,
-                            showStationThumbnails = appPreferences.showStationThumbnails,
-                            showCoverArt = showCoverArt,
-                            isEditMode = isEditMode,
-                            timerString = timerString,
-                            showTimer = showTimer,
-                            hasInfo = hasInfo,
-                            displayCodec = displayCodec,
-                            displayBitrate = displayBitrate,
-                            hasCodec = hasCodec,
-                            hasBitrate = hasBitrate,
-                            volumeLevel = volumeLevel,
-                            isVolumeBoostEnabled = appPreferences.enableVolumeBoost,
-                            sleepTimerEndTime = sleepTimerEndTime,
-                            remainingTime = remainingTime,
-                            sleepTimerProgress = sleepTimerProgress,
-                            showCastDialog = showCastDialog,
-                            showVolumeDialog = showVolumeDialog,
-                            showSleepTimerDialog = showSleepTimerDialog,
-                            searchDialogTrack = searchDialogTrack,
-                            getCurrentPosition = getCurrentPosition,
-                            onCollapse = onCollapse,
-                            onToggleTimerInfo = { userToggledTimer = !userToggledTimer },
-                            onOpenCastDialog = { showCastDialog = true },
-                            onToggleFavorite = onToggleFavorite,
-                            onToggleCoverArt = { showCoverArt = !showCoverArt },
-                            onEditStation = { target ->
-                                onCollapse()
-                                onEditStation(target)
-                            },
-                            onOpenSearch = { track -> searchDialogTrack = track },
-                            onOpenVolumeDialog = { showVolumeDialog = true },
-                            onVolumeChange = onVolumeChange,
-                            onOpenSleepTimer = { showSleepTimerDialog = true },
-                            onPrevious = onPrevious,
-                            onTogglePlayPause = onTogglePlayPause,
-                            onNext = onNext,
-                            onToggleRecording = onToggleRecording,
-                            onSyncOffsetChange = onSyncOffsetChange,
-                            onSearchLyrics = onSearchLyrics,
-                            onSelectLyricsProvider = onSelectLyricsProvider,
-                            onResetLyricsQuery = onResetLyricsQuery,
-                            onToggleTrackStarred = onToggleTrackStarred,
-                            onLoadMoreHistory = onLoadMoreHistory,
-                            otherRecordingName = otherRecordingName,
-                            isOtherRecordingPlaying = isOtherRecordingPlaying,
-                            onSwitchToRecording = onSwitchToRecording
-                        )
+                        with(StationWidgetRegistry) {
+                            Render(widget = widget, data = data)
+                        }
                     }
+                }
                 }
             }
 
@@ -482,51 +243,99 @@ fun StationPlayerContent(
              * PlayerBottomTabsBar(...) + HorizontalPager (HistoryTab, RecordingsTab, LyricsTab, AboutTab)
              */
 
-            // Station Dialogs (inside Station's own SharedTransitionLayout)
-            TrackDialog(
-                searchDialogTrack = searchDialogTrack,
-                rawTrackName = uiState.rawTrackName,
-                trackCoverArtUri = uiState.trackCoverArtUri,
-                isFetchingArtwork = uiState.isFetchingArtwork,
-                isStarred = uiState.isCurrentTrackStarred,
-                onToggleStar = onToggleCurrentTrackStarred,
-                onDismissRequest = { searchDialogTrack = null }
-            )
-
-            CastDeviceDialog(
-                showDialog = showCastDialog,
-                devices = discoveredCastDevices,
-                connectedDevice = connectedCastDevice,
-                onConnect = {
-                    onConnectCastDevice(it)
-                    showCastDialog = false
-                },
-                onDisconnect = {
-                    onDisconnectCastDevice()
-                    showCastDialog = false
-                },
-                onDismiss = { showCastDialog = false }
-            )
-
-            VolumeDialog(
-                showDialog = showVolumeDialog,
-                onDismissRequest = { showVolumeDialog = false },
-                volume = volumeLevel,
-                onVolumeChange = onVolumeChange,
-                isCastActive = connectedCastDevice != null,
-                isVolumeBoostEnabled = appPreferences.enableVolumeBoost
-            )
-
-            SleepTimerDialog(
-                showDialog = showSleepTimerDialog,
-                activeTimerEndTime = sleepTimerEndTime,
-                timerProgress = sleepTimerProgress,
-                onDismissRequest = { showSleepTimerDialog = false },
-                onSetTimer = onSetSleepTimer,
-                onCancelTimer = onCancelSleepTimer
-            )
+            // Widget-hosted shared-element fullscreen dialogs
+            with(data.overlayHost) {
+                RenderOverlays()
+            }
         }
     }
+}
+
+@Composable
+private fun StationMiniPlayer(
+    data: StationPlayerData,
+    progress: Float,
+    cutoutLeftPadding: Dp,
+    cutoutRightPadding: Dp,
+    onExpand: () -> Unit
+) {
+    val session by data.session.collectAsStateWithLifecycle()
+    val station = session.currentStation ?: return
+    val isPlaying by remember(data) { stationEffectiveIsPlayingFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
+    val isLoading by remember(data) { stationEffectiveIsLoadingFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
+    val isFetchingArtwork by data.isFetchingArtwork.collectAsStateWithLifecycle()
+    val retryCountdown by data.retryCountdown.collectAsStateWithLifecycle()
+    val isRecording by data.isRecording.collectAsStateWithLifecycle()
+    val otherRecording by data.otherRecording.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val appPreferences = LocalAppPreferences.current
+    val trackCopiedMessage = stringResource(R.string.player_copied_track_to_clipboard)
+
+    val miniSubtitle = when {
+        retryCountdown != null -> stringResource(R.string.player_retrying_in, retryCountdown!!)
+        isLoading -> stringResource(R.string.player_buffering)
+        else -> session.currentTrack ?: stringResource(R.string.player_no_track_data)
+    }
+    val hasPlaylistNav = session.currentPlaylist.size > 1
+
+    MiniPlayerContent(
+        title = station.name,
+        subtitle = miniSubtitle,
+        copyableTrack = session.currentTrack,
+        hasPrevious = hasPlaylistNav,
+        hasNext = hasPlaylistNav,
+        isPlaying = isPlaying,
+        isLoading = isLoading,
+        thumbnail = {
+            StationArtworkContent(
+                station = station,
+                trackCoverArtUri = session.trackCoverArtUri,
+                isFetchingArtwork = isFetchingArtwork,
+                isCurrentPlayingStation = true,
+                showStationThumbnails = appPreferences.showStationThumbnails,
+                showCoverArt = false,
+                isRecording = isRecording,
+                onToggleCoverArt = {},
+                overlaySize = 16.dp,
+                overlayPadding = 2.dp,
+                overlayCornerRadius = 6.dp,
+                clickable = false
+            )
+        },
+        progressProvider = null,
+        cutoutLeftPadding = cutoutLeftPadding,
+        cutoutRightPadding = cutoutRightPadding,
+        interactionEnabled = progress < 0.1f,
+        onTitleClick = onExpand,
+        onCopyTrack = { track ->
+            clipboardManager.setText(AnnotatedString(track))
+            Toast.makeText(context, trackCopiedMessage, Toast.LENGTH_SHORT).show()
+        },
+        onPrevious = data.onPrevious,
+        onTogglePlayPause = data.onTogglePlayPause,
+        onNext = data.onNext,
+        modeSwitcherContent = {
+            AnimatedMiniModeSwitcherBar(
+                visible = progress < 0.9f && data.onSwitchToRecording != null,
+                activeMode = ActivePlaybackMode.STATION,
+                stationName = station.name,
+                recordingName = otherRecording?.name,
+                isStationPlaying = isPlaying,
+                isRecordingPlaying = otherRecording?.isPlaying == true,
+                enabled = progress < 0.1f,
+                cutoutLeftPadding = cutoutLeftPadding,
+                cutoutRightPadding = cutoutRightPadding,
+                onSelectMode = { mode ->
+                    if (mode == ActivePlaybackMode.RECORDING) {
+                        data.onSwitchToRecording?.invoke()
+                    }
+                }
+            )
+        },
+        modifier = Modifier.alpha(1f - (progress * 5f).coerceIn(0f, 1f))
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

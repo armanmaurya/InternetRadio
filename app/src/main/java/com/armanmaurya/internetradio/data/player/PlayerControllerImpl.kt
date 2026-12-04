@@ -13,6 +13,7 @@ import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.controller.CastController
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.model.AppPreferences
+import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
 import com.armanmaurya.internetradio.domain.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.model.PlaybackSession
@@ -79,6 +80,7 @@ class PlayerControllerImpl @Inject constructor(
     override val isFetchingArtwork: StateFlow<Boolean> = _isFetchingArtwork.asStateFlow()
 
     override val amplitude: StateFlow<Float> get() = audioAmplitudeManager.amplitude
+    override val audioFrame: StateFlow<AudioSampleFrame> get() = audioAmplitudeManager.audioFrame
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -133,6 +135,7 @@ class PlayerControllerImpl @Inject constructor(
                         sessionResumeTimeMs = now
                     )
                 } else {
+                    audioAmplitudeManager.reset()
                     val activeTime = state.sessionResumeTimeMs?.let { now - it } ?: 0L
                     state.copy(
                         isPlaying = false,

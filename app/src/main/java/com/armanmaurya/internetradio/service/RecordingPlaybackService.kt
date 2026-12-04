@@ -26,7 +26,7 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.recording.RecordingPlaybackControllerImpl
 import com.armanmaurya.internetradio.domain.repository.EqualizerRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
-import com.armanmaurya.internetradio.service.playback.engine.AmplitudeAudioProcessor
+import com.armanmaurya.internetradio.service.playback.engine.AudioSampleProcessor
 import com.armanmaurya.internetradio.service.playback.engine.EqualizerAudioProcessor
 import com.armanmaurya.internetradio.ui.mobile.MobileActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -95,9 +95,10 @@ class RecordingPlaybackService : MediaSessionService() {
         val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
 
         val equalizerProcessor = EqualizerAudioProcessor()
-        val amplitudeProcessor = AmplitudeAudioProcessor { rms ->
-            recordingPlaybackController.updateAmplitude(rms)
-        }
+        val audioSampleProcessor = AudioSampleProcessor(
+            isSampleCaptureActive = recordingPlaybackController::hasFrameSubscribers,
+            onFrameCaptured = recordingPlaybackController::updateAudioFrame
+        )
         serviceScope.launch {
             equalizerRepository.equalizerConfig.collect { config ->
                 equalizerProcessor.updateConfig(config)
@@ -111,7 +112,7 @@ class RecordingPlaybackService : MediaSessionService() {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(equalizerProcessor, amplitudeProcessor))
+                    .setAudioProcessors(arrayOf(equalizerProcessor, audioSampleProcessor))
                     .build()
             }
         }

@@ -16,8 +16,12 @@ import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.usecase.recording.DeleteRecordingUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.GetRecordingFoldersUseCase
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOverlayHost
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.CustomLyricsQuery
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
@@ -386,6 +390,10 @@ class RecordingPlayerViewModel @Inject constructor(
         saveActive = playerLayoutRepository::saveRecordingLayout,
         createNew = { orientation, name, layout, authoredSpec ->
             playerLayoutRepository.createRecordingLayout(orientation, name, layout, authoredSpec, activate = true)
+        },
+        builtinPresets = PlayerGridPresets.recordingPresets,
+        createWithId = { orientation, id, name, layout, authoredSpec ->
+            playerLayoutRepository.createRecordingLayout(orientation, name, layout, authoredSpec, activate = true, id = id)
         }
     )
 
@@ -399,6 +407,80 @@ class RecordingPlayerViewModel @Inject constructor(
     fun resetGridLayout(orientation: PlayerOrientation) {
         gridLayoutManager.resetGridLayout(orientation)
     }
+
+    val hasActiveRecording: StateFlow<Boolean> = recordingPlaybackController.currentRecording
+        .map { it != null }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = recordingPlaybackController.currentRecording.value != null
+        )
+
+    val otherRecordingStatus: StateFlow<OtherSourceStatus?> = combine(
+        recordingPlaybackController.currentRecording.map { it?.fileName }.distinctUntilChanged(),
+        recordingPlaybackController.isPlaying
+    ) { fileName, playing ->
+        fileName?.let { OtherSourceStatus(name = it, isPlaying = playing) }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    private val folderArtworkUriFlow: StateFlow<Uri?> = combine(
+        recordingPlaybackController.currentRecording,
+        _folders
+    ) { rec, folders ->
+        rec?.let { r -> folders.firstOrNull { it.stationName == r.stationName }?.artworkUri }
+    }.distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
+    fun createRecordingData(
+        overlayHost: PlayerOverlayHost,
+        otherStation: StateFlow<OtherSourceStatus?>,
+        onCollapse: () -> Unit,
+        onNavigateToRecording: (RecordingFile) -> Unit,
+        onSwitchToStation: (() -> Unit)?
+    ): RecordingPlayerData = RecordingPlayerData(
+        currentRecording = recordingPlaybackController.currentRecording,
+        playlist = recordingPlaybackController.playlist,
+        currentIndex = recordingPlaybackController.currentIndex,
+        folderArtworkUri = folderArtworkUriFlow,
+        isPlaying = recordingPlaybackController.isPlaying,
+        currentPositionMs = recordingPlaybackController.currentPositionMs,
+        durationMs = recordingPlaybackController.durationMs,
+        playbackSpeed = recordingPlaybackController.playbackSpeed,
+        isLooping = recordingPlaybackController.isLooping,
+        audioFrame = recordingPlaybackController.audioFrame,
+        sleepTimerEndTimeMs = recordingPlaybackController.sleepTimerEndTimeMs,
+        sleepTimerTotalDurationMs = recordingPlaybackController.sleepTimerTotalDurationMs,
+        volume = recordingPlaybackController.volume,
+        activeTrack = activeTrackFlow,
+        lyricsSyncOffsetMs = lyricsSyncOffsetMs,
+        otherStation = otherStation,
+        getPositionRealtime = ::getCurrentPositionRealtime,
+        lyricsRepository = lyricsRepository,
+        overlayHost = overlayHost,
+        onCollapse = onCollapse,
+        onTogglePlayPause = ::togglePlayPause,
+        onSeek = ::seekTo,
+        onPrevious = ::previous,
+        onNext = ::next,
+        onSpeedChange = ::setPlaybackSpeed,
+        onToggleLoop = ::toggleLoop,
+        onSetSleepTimer = ::setSleepTimer,
+        onCancelSleepTimer = ::cancelSleepTimer,
+        onVolumeChange = ::setVolume,
+        onSyncOffsetChange = ::setLyricsSyncOffset,
+        onSaveNote = ::updateNote,
+        onNavigateToRecording = onNavigateToRecording,
+        onSwitchToStation = onSwitchToStation
+    )
 
     private fun resolveActiveTrack(recording: RecordingFile?, positionMs: Long): RecordingTrack? {
         val tracks = recording?.tracks ?: return null

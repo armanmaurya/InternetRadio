@@ -53,6 +53,7 @@ import com.armanmaurya.internetradio.ui.mobile.navigation.AppIntentHandler
 import com.armanmaurya.internetradio.ui.mobile.navigation.AppNavHost
 import com.armanmaurya.internetradio.ui.mobile.screens.home.HomeViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.player.PlayerBottomSheet
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.rememberPlayerSheetProgress
 import com.armanmaurya.internetradio.ui.shared.theme.InternetRadioTheme
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -78,8 +79,8 @@ fun MobileApp(
     recordingPlayerViewModel: RecordingPlayerViewModel = hiltViewModel()
 ) {
     val appPreferences by mainViewModel.appPreferences.collectAsStateWithLifecycle(initialValue = AppPreferences())
-    val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
-    val recordingUiState by recordingPlayerViewModel.uiState.collectAsStateWithLifecycle()
+    val hasActiveStation by playerViewModel.hasActiveStation.collectAsStateWithLifecycle()
+    val hasActiveRecording by recordingPlayerViewModel.hasActiveRecording.collectAsStateWithLifecycle()
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     // The car look is always dark, whatever the phone theme is.
     val themePreferences = if (carMode) appPreferences.copy(themeMode = AppTheme.DARK) else appPreferences
@@ -163,16 +164,21 @@ fun MobileApp(
 
         // In car mode the car's tab bar sits below everything and takes the navigation bar inset.
         val bottomInset = if (carMode) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val hasActiveMedia = uiState.currentStation != null || recordingUiState.currentRecording != null
+        val hasActiveMedia = hasActiveStation || hasActiveRecording
+        val extraMiniHeight = if (hasActiveStation && hasActiveRecording) MINI_MODE_BAR_HEIGHT else 0.dp
         val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
         val isOnHome = currentRoute == null || currentRoute == AppDestination.Discover.route
         // The car Library page shows what's playing in its own header, so no mini player there.
         val isOnCarLibrary = carMode && isOnHome && homeUiState.selectedTab == CarHomeTabs.LIBRARY
-        val sheetPeekHeight = if (hasActiveMedia && !isOnCarLibrary) 72.dp + bottomInset else 0.dp
+        val sheetPeekHeight = if (hasActiveMedia && !isOnCarLibrary) 72.dp + extraMiniHeight + bottomInset else 0.dp
         val sheetScope = rememberCoroutineScope()
         val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
 
-        val progress by rememberPlayerSheetProgress(scaffoldState, bottomInset)
+        val progress by rememberPlayerSheetProgress(
+            scaffoldState = scaffoldState,
+            bottomInset = bottomInset,
+            extraPeekHeight = extraMiniHeight
+        )
         // While a player dialog or grid edit mode is active, the sheet can't be dragged.
         var isPlayerDialogOpen by remember { mutableStateOf(false) }
         var isPlayerEditMode by remember { mutableStateOf(false) }

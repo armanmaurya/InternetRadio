@@ -212,4 +212,39 @@ class PlayerLayoutPersistenceTest {
         assertNull(layout.items.firstOrNull { it.id == "future" })
         assertFalse(entity.name.isBlank())
     }
+
+    @Test
+    fun `deterministic minimal preset id updates cleanly without duplicating rows`() = runTest {
+        val dao = FakePlayerLayoutDao()
+        val repo = PlayerLayoutRepositoryImpl(dao)
+        val spec = GridSpec(6, 14)
+        val presetId = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets.entityId(
+            mode = PlayerLayoutMode.STATION,
+            orientation = PlayerOrientation.PORTRAIT,
+            presetId = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets.MINIMAL_PRESET_ID
+        )
+        val minimal = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets.minimalStationLayout(spec)
+
+        repo.createStationLayout(
+            orientation = PlayerOrientation.PORTRAIT,
+            name = "Minimal",
+            layout = minimal,
+            authoredSpec = spec,
+            activate = true,
+            id = presetId
+        )
+        repo.createStationLayout(
+            orientation = PlayerOrientation.PORTRAIT,
+            name = "Minimal",
+            layout = minimal,
+            authoredSpec = spec,
+            activate = true,
+            id = presetId
+        )
+
+        val stored = repo.observeStationLayouts().first()
+        assertEquals(1, stored.size)
+        assertEquals(presetId, stored.single().id)
+        assertTrue(stored.single().isActive)
+    }
 }

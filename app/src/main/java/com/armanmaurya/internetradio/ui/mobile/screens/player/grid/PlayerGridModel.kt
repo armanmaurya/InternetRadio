@@ -52,6 +52,7 @@ enum class StationWidgetType {
     EDIT_STATION,
     TRACK_PILL,
     WAVEFORM,
+    BAR_VISUALIZER,
     VOLUME,
     SLEEP_TIMER,
     PREVIOUS,
@@ -62,11 +63,6 @@ enum class StationWidgetType {
     TRACK_HISTORY,
     SAVED_TRACKS,
     INFO,
-    VU_METER,
-    WAVE_RIBBON,
-    OSCILLOSCOPE,
-    DOT_MATRIX,
-    RADIAL_PULSE,
     MODE_SWITCHER
 }
 
@@ -82,6 +78,7 @@ enum class RecordingWidgetType {
     SEEK_BAR,
     FORWARD_5S,
     WAVEFORM,
+    BAR_VISUALIZER,
     VOLUME,
     SLEEP_TIMER,
     PREVIOUS,
@@ -91,11 +88,6 @@ enum class RecordingWidgetType {
     LYRICS,
     TRACK_HISTORY,
     INFO,
-    VU_METER,
-    WAVE_RIBBON,
-    OSCILLOSCOPE,
-    DOT_MATRIX,
-    RADIAL_PULSE,
     MODE_SWITCHER
 }
 
@@ -127,317 +119,11 @@ object PlayerGridDefaults {
     fun orientationFor(availableWidth: Dp, availableHeight: Dp): PlayerOrientation =
         if (availableWidth > availableHeight) PlayerOrientation.LANDSCAPE else PlayerOrientation.PORTRAIT
 
-    val stationCatalog: Map<StationWidgetType, WidgetMeta<StationWidgetType>> = mapOf(
-        StationWidgetType.COLLAPSE to WidgetMeta(
-            type = StationWidgetType.COLLAPSE,
-            titleRes = R.string.player_widget_collapse,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.TIMER_INFO to WidgetMeta(
-            type = StationWidgetType.TIMER_INFO,
-            titleRes = R.string.player_widget_timer_info,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = 4, maxRowSpan = 2,
-            defaultColSpan = 2, defaultRowSpan = 1
-        ),
-        StationWidgetType.CAST to WidgetMeta(
-            type = StationWidgetType.CAST,
-            titleRes = R.string.player_widget_cast,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.FAVORITE to WidgetMeta(
-            type = StationWidgetType.FAVORITE,
-            titleRes = R.string.player_widget_favorite,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.ARTWORK to WidgetMeta(
-            type = StationWidgetType.ARTWORK,
-            titleRes = R.string.player_widget_artwork,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 10,
-            defaultColSpan = 4, defaultRowSpan = 5
-        ),
-        StationWidgetType.TITLE to WidgetMeta(
-            type = StationWidgetType.TITLE,
-            titleRes = R.string.player_widget_title,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 5, defaultRowSpan = 1
-        ),
-        StationWidgetType.EDIT_STATION to WidgetMeta(
-            type = StationWidgetType.EDIT_STATION,
-            titleRes = R.string.player_widget_edit_station,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.TRACK_PILL to WidgetMeta(
-            type = StationWidgetType.TRACK_PILL,
-            titleRes = R.string.player_widget_track,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 6, defaultRowSpan = 1
-        ),
-        StationWidgetType.WAVEFORM to WidgetMeta(
-            type = StationWidgetType.WAVEFORM,
-            titleRes = R.string.player_widget_waveform,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 3,
-            defaultColSpan = 5, defaultRowSpan = 1
-        ),
-        StationWidgetType.VOLUME to WidgetMeta(
-            type = StationWidgetType.VOLUME,
-            titleRes = R.string.player_widget_volume,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 8,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.SLEEP_TIMER to WidgetMeta(
-            type = StationWidgetType.SLEEP_TIMER,
-            titleRes = R.string.player_widget_sleep_timer,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.PREVIOUS to WidgetMeta(
-            type = StationWidgetType.PREVIOUS,
-            titleRes = R.string.player_widget_previous,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.PLAY_PAUSE to WidgetMeta(
-            type = StationWidgetType.PLAY_PAUSE,
-            titleRes = R.string.player_widget_play_pause,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 4, maxRowSpan = 2,
-            defaultColSpan = 2, defaultRowSpan = 1
-        ),
-        StationWidgetType.NEXT to WidgetMeta(
-            type = StationWidgetType.NEXT,
-            titleRes = R.string.player_widget_next,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.RECORD to WidgetMeta(
-            type = StationWidgetType.RECORD,
-            titleRes = R.string.player_widget_record,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        StationWidgetType.LYRICS to WidgetMeta(
-            type = StationWidgetType.LYRICS,
-            titleRes = R.string.player_widget_lyrics,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 6
-        ),
-        StationWidgetType.TRACK_HISTORY to WidgetMeta(
-            type = StationWidgetType.TRACK_HISTORY,
-            titleRes = R.string.player_widget_track_history,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 6
-        ),
-        StationWidgetType.SAVED_TRACKS to WidgetMeta(
-            type = StationWidgetType.SAVED_TRACKS,
-            titleRes = R.string.player_widget_saved_tracks,
-            minColSpan = 3, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 4
-        ),
-        StationWidgetType.INFO to WidgetMeta(
-            type = StationWidgetType.INFO,
-            titleRes = R.string.player_widget_info,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 6
-        ),
-        StationWidgetType.VU_METER to WidgetMeta(
-            type = StationWidgetType.VU_METER,
-            titleRes = R.string.player_widget_vu_meter,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 8,
-            defaultColSpan = 4, defaultRowSpan = 1
-        ),
-        StationWidgetType.WAVE_RIBBON to WidgetMeta(
-            type = StationWidgetType.WAVE_RIBBON,
-            titleRes = R.string.player_widget_wave_ribbon,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        StationWidgetType.OSCILLOSCOPE to WidgetMeta(
-            type = StationWidgetType.OSCILLOSCOPE,
-            titleRes = R.string.player_widget_oscilloscope,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        StationWidgetType.DOT_MATRIX to WidgetMeta(
-            type = StationWidgetType.DOT_MATRIX,
-            titleRes = R.string.player_widget_dot_matrix,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        StationWidgetType.RADIAL_PULSE to WidgetMeta(
-            type = StationWidgetType.RADIAL_PULSE,
-            titleRes = R.string.player_widget_radial_pulse,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = 8, maxRowSpan = 8,
-            defaultColSpan = 3, defaultRowSpan = 3
-        ),
-        StationWidgetType.MODE_SWITCHER to WidgetMeta(
-            type = StationWidgetType.MODE_SWITCHER,
-            titleRes = R.string.player_widget_mode_switcher,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 2, defaultRowSpan = 1
-        )
-    )
+    val stationCatalog: Map<StationWidgetType, WidgetMeta<StationWidgetType>>
+        get() = StationWidgetRegistry.catalog
 
-    val recordingCatalog: Map<RecordingWidgetType, WidgetMeta<RecordingWidgetType>> = mapOf(
-        RecordingWidgetType.COLLAPSE to WidgetMeta(
-            type = RecordingWidgetType.COLLAPSE,
-            titleRes = R.string.player_widget_collapse,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.SPEED to WidgetMeta(
-            type = RecordingWidgetType.SPEED,
-            titleRes = R.string.player_widget_speed,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.GO_TO_RECORDING to WidgetMeta(
-            type = RecordingWidgetType.GO_TO_RECORDING,
-            titleRes = R.string.player_widget_go_to_recording,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.ARTWORK to WidgetMeta(
-            type = RecordingWidgetType.ARTWORK,
-            titleRes = R.string.player_widget_artwork,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 10,
-            defaultColSpan = 4, defaultRowSpan = 5
-        ),
-        RecordingWidgetType.TITLE to WidgetMeta(
-            type = RecordingWidgetType.TITLE,
-            titleRes = R.string.player_widget_title,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 5, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.NOTE to WidgetMeta(
-            type = RecordingWidgetType.NOTE,
-            titleRes = R.string.player_widget_note,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.TRACK_PILL to WidgetMeta(
-            type = RecordingWidgetType.TRACK_PILL,
-            titleRes = R.string.player_widget_track,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 6, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.REWIND_5S to WidgetMeta(
-            type = RecordingWidgetType.REWIND_5S,
-            titleRes = R.string.player_widget_rewind_5s,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.SEEK_BAR to WidgetMeta(
-            type = RecordingWidgetType.SEEK_BAR,
-            titleRes = R.string.player_widget_seek_bar,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 4, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.FORWARD_5S to WidgetMeta(
-            type = RecordingWidgetType.FORWARD_5S,
-            titleRes = R.string.player_widget_forward_5s,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.WAVEFORM to WidgetMeta(
-            type = RecordingWidgetType.WAVEFORM,
-            titleRes = R.string.player_widget_waveform,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 3,
-            defaultColSpan = 5, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.VOLUME to WidgetMeta(
-            type = RecordingWidgetType.VOLUME,
-            titleRes = R.string.player_widget_volume,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 8,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.SLEEP_TIMER to WidgetMeta(
-            type = RecordingWidgetType.SLEEP_TIMER,
-            titleRes = R.string.player_widget_sleep_timer,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.PREVIOUS to WidgetMeta(
-            type = RecordingWidgetType.PREVIOUS,
-            titleRes = R.string.player_widget_previous,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.PLAY_PAUSE to WidgetMeta(
-            type = RecordingWidgetType.PLAY_PAUSE,
-            titleRes = R.string.player_widget_play_pause,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 4, maxRowSpan = 2,
-            defaultColSpan = 2, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.NEXT to WidgetMeta(
-            type = RecordingWidgetType.NEXT,
-            titleRes = R.string.player_widget_next,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.LOOP to WidgetMeta(
-            type = RecordingWidgetType.LOOP,
-            titleRes = R.string.player_widget_loop,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-            defaultColSpan = 1, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.LYRICS to WidgetMeta(
-            type = RecordingWidgetType.LYRICS,
-            titleRes = R.string.player_widget_lyrics,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 6
-        ),
-        RecordingWidgetType.TRACK_HISTORY to WidgetMeta(
-            type = RecordingWidgetType.TRACK_HISTORY,
-            titleRes = R.string.player_widget_track_history,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 5
-        ),
-        RecordingWidgetType.INFO to WidgetMeta(
-            type = RecordingWidgetType.INFO,
-            titleRes = R.string.player_widget_info,
-            minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-            defaultColSpan = 6, defaultRowSpan = 6
-        ),
-        RecordingWidgetType.VU_METER to WidgetMeta(
-            type = RecordingWidgetType.VU_METER,
-            titleRes = R.string.player_widget_vu_meter,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 8,
-            defaultColSpan = 4, defaultRowSpan = 1
-        ),
-        RecordingWidgetType.WAVE_RIBBON to WidgetMeta(
-            type = RecordingWidgetType.WAVE_RIBBON,
-            titleRes = R.string.player_widget_wave_ribbon,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        RecordingWidgetType.OSCILLOSCOPE to WidgetMeta(
-            type = RecordingWidgetType.OSCILLOSCOPE,
-            titleRes = R.string.player_widget_oscilloscope,
-            minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        RecordingWidgetType.DOT_MATRIX to WidgetMeta(
-            type = RecordingWidgetType.DOT_MATRIX,
-            titleRes = R.string.player_widget_dot_matrix,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 6,
-            defaultColSpan = 5, defaultRowSpan = 2
-        ),
-        RecordingWidgetType.RADIAL_PULSE to WidgetMeta(
-            type = RecordingWidgetType.RADIAL_PULSE,
-            titleRes = R.string.player_widget_radial_pulse,
-            minColSpan = 2, minRowSpan = 2, maxColSpan = 8, maxRowSpan = 8,
-            defaultColSpan = 3, defaultRowSpan = 3
-        ),
-        RecordingWidgetType.MODE_SWITCHER to WidgetMeta(
-            type = RecordingWidgetType.MODE_SWITCHER,
-            titleRes = R.string.player_widget_mode_switcher,
-            minColSpan = 1, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-            defaultColSpan = 2, defaultRowSpan = 1
-        )
-    )
+    val recordingCatalog: Map<RecordingWidgetType, WidgetMeta<RecordingWidgetType>>
+        get() = RecordingWidgetRegistry.catalog
 
     fun defaultStationLayout(isWidescreen: Boolean): PlayerGridLayout<StationWidgetType> =
         defaultStationLayout(specFor(isWidescreen))
@@ -467,7 +153,7 @@ object PlayerGridDefaults {
         return buildValidatedLayout(spec, recordingCatalog, widgets)
     }
 
-    private fun <T> buildValidatedLayout(
+    internal fun <T> buildValidatedLayout(
         spec: GridSpec,
         catalog: Map<T, WidgetMeta<T>>,
         widgets: List<PlacedWidget<T>>
@@ -479,7 +165,7 @@ object PlayerGridDefaults {
         return layout
     }
 
-    private fun <T> MutableList<PlacedWidget<T>>.addTransportRow(
+    internal fun <T> MutableList<PlacedWidget<T>>.addTransportRow(
         page: Int,
         startCol: Int,
         widthCols: Int,

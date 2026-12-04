@@ -20,8 +20,12 @@ import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.controller.RecordingController
 import kotlinx.coroutines.flow.first
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOverlayHost
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationPlayerData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.HistorySessionGrouping
 import com.armanmaurya.internetradio.domain.usecase.recording.GetActiveRecordingsUseCase
@@ -259,6 +263,7 @@ class PlayerViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     val amplitude = playerController.amplitude
+    val audioFrame = playerController.audioFrame
     val recordingSavedEvent = recordingController.recordingSavedEvent
 
     val discoveredCastDevices = castController.discoveredDevices
@@ -861,6 +866,10 @@ class PlayerViewModel @Inject constructor(
         saveActive = playerLayoutRepository::saveStationLayout,
         createNew = { orientation, name, layout, authoredSpec ->
             playerLayoutRepository.createStationLayout(orientation, name, layout, authoredSpec, activate = true)
+        },
+        builtinPresets = PlayerGridPresets.stationPresets,
+        createWithId = { orientation, id, name, layout, authoredSpec ->
+            playerLayoutRepository.createStationLayout(orientation, name, layout, authoredSpec, activate = true, id = id)
         }
     )
 
@@ -874,4 +883,76 @@ class PlayerViewModel @Inject constructor(
     fun resetGridLayout(orientation: PlayerOrientation) {
         gridLayoutManager.resetGridLayout(orientation)
     }
+
+    val hasActiveStation: StateFlow<Boolean> = playbackSession
+        .map { it.currentStation != null }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = playbackSession.value.currentStation != null
+        )
+
+    val otherStationStatus: StateFlow<OtherSourceStatus?> = combine(
+        playbackSession.map { it.currentStation?.name to it.isPlaying }.distinctUntilChanged(),
+        connectedCastDevice.map { it != null }.distinctUntilChanged(),
+        castPlaybackState.map { it.isPlaying }.distinctUntilChanged()
+    ) { (name, localPlaying), isCasting, castPlaying ->
+        name?.let { OtherSourceStatus(name = it, isPlaying = if (isCasting) castPlaying else localPlaying) }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    private val castVolumeFloat: StateFlow<Float> = castController.volume
+        .map { it.toFloat() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = castController.volume.value.toFloat()
+        )
+
+    fun createStationData(
+        overlayHost: PlayerOverlayHost,
+        isEditMode: StateFlow<Boolean>,
+        otherRecording: StateFlow<OtherSourceStatus?>,
+        onCollapse: () -> Unit,
+        onEditStation: (RadioStation) -> Unit,
+        onSwitchToRecording: (() -> Unit)?
+    ): StationPlayerData = StationPlayerData(
+        session = playbackSession,
+        isLoading = playerController.isBuffering,
+        isFetchingArtwork = playerController.isFetchingArtwork,
+        audioFrame = audioFrame,
+        retryCountdown = retryCountdown,
+        isFavorite = isFavorite,
+        isRecording = isCurrentStationRecording,
+        recordingDuration = currentRecordingDuration,
+        connectedCastDevice = connectedCastDevice,
+        discoveredCastDevices = discoveredCastDevices,
+        castPlaybackState = castPlaybackState,
+        castVolume = castVolumeFloat,
+        otherRecording = otherRecording,
+        isEditMode = isEditMode,
+        getCurrentPosition = { currentPosition },
+        lyricsRepository = lyricsRepository,
+        trackHistoryRepository = trackHistoryRepository,
+        overlayHost = overlayHost,
+        onCollapse = onCollapse,
+        onTogglePlayPause = ::togglePlayPause,
+        onNext = ::next,
+        onPrevious = ::previous,
+        onPlayIndex = ::playIndex,
+        onToggleFavorite = ::toggleFavorite,
+        onEditStation = onEditStation,
+        onToggleRecording = { toggleRecording() },
+        onSetSleepTimer = ::setSleepTimer,
+        onCancelSleepTimer = ::cancelSleepTimer,
+        onVolumeChange = ::setVolume,
+        onSyncOffsetChange = ::setLyricsSyncOffset,
+        onConnectCastDevice = ::connectToCastDevice,
+        onDisconnectCastDevice = ::disconnectCastDevice,
+        onSwitchToRecording = onSwitchToRecording
+    )
 }

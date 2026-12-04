@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,6 +137,7 @@ fun <T : Enum<T>> PlayerGridContainer(
     onResetLayout: () -> Unit,
     pagerUserScrollEnabled: Boolean,
     modifier: Modifier = Modifier,
+    categories: Map<T, WidgetCategory>? = null,
     layoutController: PlayerLayoutUiController<T>? = null,
     widgetContent: @Composable (widget: PlacedWidget<T>) -> Unit
 ) {
@@ -444,6 +446,7 @@ fun <T : Enum<T>> PlayerGridContainer(
         val displayLayout = activePreviewResult?.second ?: pendingCommittedLayout ?: layout
 
         // Main Horizontal Pager Grid (constant unscaled layout coords -> GPU scaled during Edit Mode)
+        val pageStateHolder = rememberSaveableStateHolder()
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
             HorizontalPager(
                 state = pagerState,
@@ -454,6 +457,7 @@ fun <T : Enum<T>> PlayerGridContainer(
                     .fillMaxWidth()
                     .height(gridAreaHeightDp)
             ) { page ->
+                pageStateHolder.SaveableStateProvider(page) {
                 val rawPageItems = displayLayout.items.filter { it.page == page }
                 // Keep the dragged widget mounted on its origin page (invisible) so its pointerInput stays alive
                 // even across edge-dwell page switches, while skipping any duplicate on other pages.
@@ -963,6 +967,7 @@ fun <T : Enum<T>> PlayerGridContainer(
                         }
                     }
                 }
+                }
             }
         }
 
@@ -1263,7 +1268,12 @@ fun <T : Enum<T>> PlayerGridContainer(
             onDeleteLayout = layoutController.onDeleteLayout,
             onExportSavedLayout = layoutController.onExportSavedLayout,
             onExportAllLayouts = layoutController.onExportAllLayouts,
-            onImportLayouts = layoutController.onImportLayouts
+            onImportLayouts = layoutController.onImportLayouts,
+            builtinPresets = layoutController.builtinPresets,
+            onSelectPreset = { presetId, title, restoreOriginal ->
+                selectedWidgetId = null
+                layoutController.onSelectPreset?.invoke(presetId, title, restoreOriginal)
+            }
         )
     }
 
@@ -1280,6 +1290,21 @@ fun <T : Enum<T>> PlayerGridContainer(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp)
             ) {
+                val groupedMetas: List<Pair<WidgetCategory?, List<WidgetMeta<T>>>> = remember(allMetas, categories) {
+                    if (categories == null) {
+                        listOf(null to allMetas)
+                    } else {
+                        val byCategory = allMetas.groupBy { categories[it.type] }
+                        buildList {
+                            WidgetCategory.entries.forEach { category ->
+                                val list = byCategory[category]
+                                if (!list.isNullOrEmpty()) add(category to list)
+                            }
+                            val uncategorized = byCategory[null]
+                            if (!uncategorized.isNullOrEmpty()) add(null to uncategorized)
+                        }
+                    }
+                }
                 Text(
                     text = stringResource(R.string.player_grid_add_widget),
                     style = MaterialTheme.typography.titleLarge,
@@ -1290,72 +1315,85 @@ fun <T : Enum<T>> PlayerGridContainer(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(allMetas, key = { it.type.toString() }) { meta ->
-                        val alreadyPlaced = !meta.allowMultiple && layout.items.any { it.type == meta.type }
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (alreadyPlaced) {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(enabled = !alreadyPlaced) {
-                                    val updated = PlayerGridEngine.addWidget(
-                                        layout = layout,
-                                        spec = spec,
-                                        type = meta.type,
-                                        meta = meta,
-                                        preferredPage = pagerState.currentPage
-                                    )
-                                    if (updated != null) {
-                                        val addedItem = updated.items.lastOrNull()
-                                        if (addedItem != null) {
-                                            selectedWidgetId = addedItem.id
-                                            pendingTargetPage = addedItem.page
-                                        }
-                                        onLayoutChange(updated)
-                                    }
-                                    showWidgetPicker = false
-                                }
-                        ) {
-                            Row(
+                    groupedMetas.forEach { (category, categoryMetas) ->
+                        if (category != null) {
+                            item(key = "cat_${category.name}") {
+                                Text(
+                                    text = stringResource(category.titleRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                                )
+                            }
+                        }
+                        items(categoryMetas, key = { it.type.toString() }) { meta ->
+                            val alreadyPlaced = !meta.allowMultiple && layout.items.any { it.type == meta.type }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (alreadyPlaced) {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                } else {
+                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(meta.titleRes),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (alreadyPlaced) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable(enabled = !alreadyPlaced) {
+                                        val updated = PlayerGridEngine.addWidget(
+                                            layout = layout,
+                                            spec = spec,
+                                            type = meta.type,
+                                            meta = meta,
+                                            preferredPage = pagerState.currentPage
+                                        )
+                                        if (updated != null) {
+                                            val addedItem = updated.items.lastOrNull()
+                                            if (addedItem != null) {
+                                                selectedWidgetId = addedItem.id
+                                                pendingTargetPage = addedItem.page
+                                            }
+                                            onLayoutChange(updated)
                                         }
-                                    )
-                                    Text(
-                                        text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (alreadyPlaced) {
-                                    Text(
-                                        text = stringResource(R.string.player_grid_widget_added),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
+                                        showWidgetPicker = false
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(meta.titleRes),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (alreadyPlaced) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            }
+                                        )
+                                        Text(
+                                            text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (alreadyPlaced) {
+                                        Text(
+                                            text = stringResource(R.string.player_grid_widget_added),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
                             }
                         }
