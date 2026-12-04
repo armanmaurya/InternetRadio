@@ -17,7 +17,14 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.WidgetController
+import com.armanmaurya.internetradio.domain.repository.CarModeRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
+import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.armanmaurya.internetradio.service.PlaybackService
 import com.armanmaurya.internetradio.ui.tv.TvActivity
 import com.armanmaurya.internetradio.ui.widget.NowPlayingWidget
@@ -36,6 +43,12 @@ class MobileActivity : AppCompatActivity() {
     @Inject
     lateinit var widgetController: WidgetController
 
+    @Inject
+    lateinit var carModeRepository: CarModeRepository
+
+    // Null until the setting has loaded; the splash screen stays up until then.
+    private var carModeEnabled by mutableStateOf<Boolean?>(null)
+
     private val _intentFlow = MutableSharedFlow<Intent>(
         replay = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
@@ -50,7 +63,7 @@ class MobileActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         intent?.let { _intentFlow.tryEmit(it) }
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
 
@@ -67,12 +80,26 @@ class MobileActivity : AppCompatActivity() {
         initAppLocaleAndWidgets()
         enableEdgeToEdge()
 
+        // Car mode sticks: once turned on, the app opens in the car layout until it's turned off.
+        splashScreen.setKeepOnScreenCondition { carModeEnabled == null }
+        lifecycleScope.launch {
+            carModeRepository.settings
+                .map { it.enabled }
+                .distinctUntilChanged()
+                .collect { carModeEnabled = it }
+        }
+
         setContent {
+            val carMode = carModeEnabled ?: return@setContent
             val windowSizeClass = calculateWindowSizeClass(this)
-            MobileApp(
-                intentFlow = _intentFlow,
-                widthSizeClass = windowSizeClass.widthSizeClass
-            )
+            // A separate composition per layout, so switching starts each one fresh.
+            key(carMode) {
+                MobileApp(
+                    intentFlow = _intentFlow,
+                    widthSizeClass = windowSizeClass.widthSizeClass,
+                    carMode = carMode
+                )
+            }
         }
     }
 
