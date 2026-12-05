@@ -588,4 +588,12 @@
     <string name="settings_equalizer_presets">Predefiniti</string>
     <string name="settings_equalizer_preamp">Preamplificatore</string>
     <string name="settings_equalizer_bands">Bande di frequenza</string>
+    <string name="settings_equalizer_system_panel">Apri equalizzatore di sistema</string>
+    <string name="settings_equalizer_system_panel_desc">Utilizza il panello degli effetti audio del dispositivo</string>
+    <string name="settings_equalizer_tv_hint">Premi OK su una banda o al preamplificatore per regolare · Indietro per terminare</string>
+    <string name="settings_equalizer_tv_editing_band_hint">Su/Giù regolano i dB · OK o Indietro per terminare</string>
+    <string name="settings_equalizer_tv_editing_preamp_hint">Sinistra/Destra regola i dB di preamplificazione · OK o Indietro per terminare</string>
+    <string name="equalizer_preset_flat">Piatto</string>
+    <string name="equalizer_preset_vocal">Voce / Parlato</string>
+    <string name="equalizer_preset_bass_boost">Bass Boost</string>
 </resources>
