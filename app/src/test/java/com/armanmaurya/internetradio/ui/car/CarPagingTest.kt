@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.ui.car
 
+import com.armanmaurya.internetradio.domain.model.CarGrid
 import com.armanmaurya.internetradio.domain.model.CarModeSettings
 import com.armanmaurya.internetradio.domain.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.RadioStation
@@ -22,17 +23,30 @@ class CarPagingTest {
     }
 
     @Test
-    fun `page size is rows times six`() {
-        assertEquals(6, CarModeSettings(gridRows = 1).pageSize)
-        assertEquals(12, CarModeSettings(gridRows = 2).pageSize)
-        assertEquals(18, CarModeSettings(gridRows = 3).pageSize)
+    fun `page size is columns times rows`() {
+        assertEquals(6, CarGrid(columns = 6, rows = 1).pageSize)
+        assertEquals(9, CarGrid(columns = 3, rows = 3).pageSize)
+        assertEquals(40, CarGrid(columns = 8, rows = 5).pageSize)
     }
 
     @Test
-    fun `rows are kept between one and three`() {
-        assertEquals(1, CarModeSettings.clampRows(0))
-        assertEquals(3, CarModeSettings.clampRows(7))
-        assertEquals(2, CarModeSettings.clampRows(2))
+    fun `grids are kept within one and the most across and down`() {
+        assertEquals(CarGrid(1, 1), CarGrid.of(columns = 0, rows = -2))
+        assertEquals(CarGrid(CarGrid.MAX_COLUMNS, CarGrid.MAX_ROWS), CarGrid.of(columns = 20, rows = 9))
+        assertEquals(CarGrid(4, 2), CarGrid.of(columns = 4, rows = 2))
+    }
+
+    @Test
+    fun `each way the screen is turned has its own grid`() {
+        val settings = CarModeSettings(landscapeGrid = CarGrid(6, 2), portraitGrid = CarGrid(3, 3))
+        assertEquals(CarGrid(6, 2), settings.grid(portrait = false))
+        assertEquals(CarGrid(3, 3), settings.grid(portrait = true))
+    }
+
+    @Test
+    fun `defaults are one row of six in landscape and three by three in portrait`() {
+        assertEquals(CarGrid(6, 1), CarModeSettings().landscapeGrid)
+        assertEquals(CarGrid(3, 3), CarModeSettings().portraitGrid)
     }
 
     @Test

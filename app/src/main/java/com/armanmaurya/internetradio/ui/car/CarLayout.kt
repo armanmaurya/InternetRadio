@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,15 +65,18 @@ object CarHomeTabs {
     const val SCHEDULES = 4
 }
 
-private data class CarTab(val index: Int, @StringRes val label: Int)
+private data class CarTab(val index: Int, @StringRes val label: Int, val icon: ImageVector)
 
 private val carTabs = listOf(
-    CarTab(CarHomeTabs.BROWSE, R.string.home_tab_browse),
-    CarTab(CarHomeTabs.RECENT, R.string.home_tab_recent),
-    CarTab(CarHomeTabs.LIBRARY, R.string.home_tab_library),
-    CarTab(CarHomeTabs.RECORDINGS, R.string.home_tab_recordings),
-    CarTab(CarHomeTabs.SCHEDULES, R.string.home_tab_schedules)
+    CarTab(CarHomeTabs.BROWSE, R.string.home_tab_browse, Icons.Rounded.Explore),
+    CarTab(CarHomeTabs.RECENT, R.string.home_tab_recent, Icons.Rounded.History),
+    CarTab(CarHomeTabs.LIBRARY, R.string.home_tab_library, Icons.Rounded.LibraryMusic),
+    CarTab(CarHomeTabs.RECORDINGS, R.string.home_tab_recordings, Icons.Rounded.Mic),
+    CarTab(CarHomeTabs.SCHEDULES, R.string.home_tab_schedules, Icons.Rounded.Schedule)
 )
+
+/** Narrower than this per tab (a phone held upright) and the tabs stack an icon over a small label. */
+private val CompactTabWidth = 120.dp
 
 /**
  * The car layout's home: its own preset page on the Library tab, the app's own screen ([home])
@@ -86,8 +97,9 @@ fun CarHome(
 }
 
 /**
- * Now playing at the top, the library as pages of station presets (1 to 3 rows of 6) below it.
- * The arrows page through the presets a whole page at a time.
+ * Now playing at the top, the library as pages of station presets below it: the grid chosen for
+ * a landscape or a portrait screen, whichever way it is turned now. The arrows page through the
+ * presets a whole page at a time.
  */
 @Composable
 private fun CarLibraryPage(
@@ -119,7 +131,8 @@ private fun CarLibraryPage(
     }
     BackHandler(enabled = isArranging) { stopArranging() }
 
-    val pageSize = settings.pageSize
+    val grid = settings.grid(portrait = currentCarScreen().isPortrait)
+    val pageSize = grid.pageSize
     val pagerState = rememberPagerState { pageCount(library.size, pageSize) }
     val scope = rememberCoroutineScope()
     val pages = pagerState.pageCount
@@ -160,7 +173,7 @@ private fun CarLibraryPage(
                     onPreviousPage = previousPage,
                     onNextPage = nextPage,
                     onDone = { stopArranging() },
-                    modifier = Modifier.weight(0.38f).fillMaxWidth()
+                    modifier = Modifier.weight(1f - CarGridFit.GRID_HEIGHT_SHARE).fillMaxWidth()
                 )
             } else {
                 CarNowPlayingBar(
@@ -170,7 +183,7 @@ private fun CarLibraryPage(
                     onNextPage = nextPage,
                     onTogglePlayPause = playerViewModel::togglePlayPause,
                     onOpenPlayer = onOpenPlayer,
-                    modifier = Modifier.weight(0.38f).fillMaxWidth()
+                    modifier = Modifier.weight(1f - CarGridFit.GRID_HEIGHT_SHARE).fillMaxWidth()
                 )
             }
 
@@ -178,9 +191,12 @@ private fun CarLibraryPage(
 
             Box(
                 modifier = Modifier
-                    .weight(0.62f)
+                    .weight(CarGridFit.GRID_HEIGHT_SHARE)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(
+                        horizontal = CarGridFit.GRID_PADDING_HORIZONTAL_DP.dp,
+                        vertical = CarGridFit.GRID_PADDING_VERTICAL_DP.dp
+                    )
             ) {
                 when {
                     // Still loading: keep the space empty rather than flash the empty message.
@@ -194,7 +210,7 @@ private fun CarLibraryPage(
                     else -> CarStationGrid(
                         stations = library,
                         pagerState = pagerState,
-                        rows = settings.gridRows,
+                        grid = grid,
                         currentStationUuid = uiState.currentStation?.stationUuid,
                         isPlaybackActive = uiState.isPlaying,
                         isArranging = isArranging,
@@ -243,44 +259,80 @@ fun CarBottomBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .height(60.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .height(60.dp)
     ) {
-        carTabs.forEachIndexed { position, tab ->
-            if (position > 0) BarDivider()
+        // The wide layout's labels need about 120dp a tab; past that they'd end in "…".
+        val compact = (maxWidth - SettingsWidth) / carTabs.size < CompactTabWidth
+        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            carTabs.forEachIndexed { position, tab ->
+                if (position > 0) BarDivider()
+                val isSelected = tab.index == selectedTab
+                BarItem(
+                    isSelected = isSelected,
+                    onClick = { onTabSelect(tab.index) },
+                    modifier = Modifier.weight(1f)
+                ) { color ->
+                    if (compact) {
+                        CompactTabLabel(tab = tab, isSelected = isSelected, color = color)
+                    } else {
+                        Text(
+                            text = stringResource(tab.label).uppercase(),
+                            color = color,
+                            fontSize = 17.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            letterSpacing = 1.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            BarDivider()
             BarItem(
-                isSelected = tab.index == selectedTab,
-                onClick = { onTabSelect(tab.index) },
-                modifier = Modifier.weight(1f)
+                isSelected = isSettingsOpen,
+                onClick = onSettingsClick,
+                modifier = Modifier.width(if (compact) CompactSettingsWidth else SettingsWidth)
             ) { color ->
-                Text(
-                    text = stringResource(tab.label).uppercase(),
-                    color = color,
-                    fontSize = 17.sp,
-                    fontWeight = if (tab.index == selectedTab) FontWeight.SemiBold else FontWeight.Normal,
-                    letterSpacing = 1.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.car_cd_settings),
+                    tint = color,
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
-        BarDivider()
-        BarItem(
-            isSelected = isSettingsOpen,
-            onClick = onSettingsClick,
-            modifier = Modifier.width(88.dp)
-        ) { color ->
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = stringResource(R.string.car_cd_settings),
-                tint = color,
-                modifier = Modifier.size(28.dp)
-            )
-        }
+    }
+}
+
+private val SettingsWidth = 88.dp
+private val CompactSettingsWidth = 64.dp
+
+/** An icon over the tab's name, the name shrinking to fit rather than being cut short. */
+@Composable
+private fun CompactTabLabel(tab: CarTab, isSelected: Boolean, color: Color) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp)
+    ) {
+        Icon(
+            imageVector = tab.icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = stringResource(tab.label),
+            color = color,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }
 

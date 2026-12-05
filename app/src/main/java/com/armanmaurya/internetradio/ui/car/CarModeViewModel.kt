@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.model.CarBackgroundStyle
+import com.armanmaurya.internetradio.domain.model.CarGrid
 import com.armanmaurya.internetradio.domain.model.CarModeSettings
+import com.armanmaurya.internetradio.domain.model.CarOrientation
 import com.armanmaurya.internetradio.domain.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.repository.CarModeRepository
@@ -71,8 +73,12 @@ class CarModeViewModel @Inject constructor(
         viewModelScope.launch { carModeRepository.setEnabled(enabled) }
     }
 
-    fun setGridRows(rows: Int) {
-        viewModelScope.launch { carModeRepository.setGridRows(rows) }
+    fun setGrid(portrait: Boolean, grid: CarGrid) {
+        viewModelScope.launch { carModeRepository.setGrid(portrait, grid) }
+    }
+
+    fun setOrientation(orientation: CarOrientation) {
+        viewModelScope.launch { carModeRepository.setOrientation(orientation) }
     }
 
     fun setStationBannerEnabled(enabled: Boolean) {
