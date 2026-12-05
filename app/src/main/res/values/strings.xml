@@ -748,7 +748,21 @@
     <string name="car_cd_open_player">Open player</string>
     <string name="car_cd_settings">Settings</string>
     <string name="car_settings_grid_title">Presets per page</string>
-    <string name="car_settings_grid_subtitle">Rows of six stations on each page. Press and hold a preset to move it</string>
+    <string name="car_settings_grid_subtitle">Landscape: %1$s · Portrait: %2$s</string>
+    <string name="car_grid_size">%1$d across, %2$d down</string>
+    <plurals name="car_grid_presets">
+        <item quantity="one">%d preset per page</item>
+        <item quantity="other">%d presets per page</item>
+    </plurals>
+    <string name="car_grid_landscape">Landscape</string>
+    <string name="car_grid_portrait">Portrait</string>
+    <string name="car_grid_fits_landscape">Fits this screen in landscape: up to %1$d across and %2$d down</string>
+    <string name="car_grid_fits_portrait">Fits this screen in portrait: up to %1$d across and %2$d down</string>
+    <string name="car_settings_orientation_title">Screen orientation</string>
+    <string name="car_settings_orientation_subtitle">Keep the car layout upright or sideways, whichever way the phone is turned</string>
+    <string name="car_orientation_auto">Follow rotation</string>
+    <string name="car_grid_too_small">Presets will be small on this screen</string>
+    <string name="car_grid_arrange_hint">To move a preset, press and hold it on the Library page</string>
     <string name="car_settings_banner_title">Station banner over other apps</string>
     <string name="car_settings_banner_subtitle">When the station changes while you’re in another app, like Waze, show its logo and name for a few seconds</string>
     <string name="car_settings_banner_needs_permission">Needs permission to display over other apps</string>

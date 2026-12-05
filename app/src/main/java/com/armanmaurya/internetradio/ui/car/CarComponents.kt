@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.CarModeSettings
+import com.armanmaurya.internetradio.domain.model.CarGrid
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.PlayingVisualizer
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerUiState
@@ -331,12 +331,12 @@ private fun NowPlayingLogo(
     }
 }
 
-/** Pages of presets, [rows] × 6 each, numbered across the whole library. */
+/** Pages of presets, [grid] each, numbered across the whole library. */
 @Composable
 internal fun CarStationGrid(
     stations: List<RadioStation>,
     pagerState: PagerState,
-    rows: Int,
+    grid: CarGrid,
     currentStationUuid: String?,
     isPlaybackActive: Boolean,
     onStationClick: (RadioStation) -> Unit,
@@ -345,8 +345,10 @@ internal fun CarStationGrid(
     isArranging: Boolean = false,
     pickedStationUuid: String? = null
 ) {
-    val columns = CarModeSettings.GRID_COLUMNS
-    val pageSize = rows * columns
+    val columns = grid.columns
+    val rows = grid.rows
+    val pageSize = grid.pageSize
+    val spacing = CarGridFit.TILE_SPACING_DP.dp
 
     Column(modifier = modifier) {
         HorizontalPager(
@@ -357,12 +359,12 @@ internal fun CarStationGrid(
         ) { page ->
             Column(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing)
             ) {
                 for (row in 0 until rows) {
                     Row(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing)
                     ) {
                         for (column in 0 until columns) {
                             val index = page * pageSize + row * columns + column
