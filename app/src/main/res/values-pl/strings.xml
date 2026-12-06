@@ -680,4 +680,6 @@
     <string name="player_grid_export_current">Eksportuj bieżący układ</string>
     <string name="player_grid_export_all">Eksportuj wszystkie układy</string>
     <string name="player_grid_import_layouts">Importuj kopię zapasową układu</string>
+    <string name="player_grid_import_short">Importuj</string>
+    <string name="player_grid_export_short">Eksportuj</string>
 </resources>
