@@ -382,7 +382,7 @@
     <string name="widget_configure_presets">Пресеты</string>
     <string name="settings_widget_appearance_title">Оформление виджета</string>
     <string name="settings_show_station_thumbnails">Показывать обложку станции</string>
-    <string name="settings_show_station_thumbnails_desc">Отображать обложку станции в списке и плеере (отключите для экономии трафика и памяти)</string>
+    <string name="settings_show_station_thumbnails_desc">Обложка станции в списке и плеере</string>
     <string name="settings_update_section">Обновить</string>
     <string name="settings_view_on_play_store">Страница в Play Store</string>
     <string name="about_support">Поддержать</string>
@@ -399,7 +399,6 @@
     <string name="schedule_alarm_channel_name">Запланированные будильники</string>
     <string name="schedule_alarm_channel_description">Уведомления о запланированных радиобудильниках</string>
     <string name="schedule_alarm_playing">Будильник играет</string>
-
     <!-- Missing translations added -->
     <string name="cd_preview">Предпросмотр</string>
     <string name="settings_color_dynamic">Динамический</string>
@@ -490,4 +489,6 @@
     <string name="recording_folder_access_message">Разрешите доступ к Music/InternetRadio, чтобы хранить списки треков и заметки рядом с записями и показывать ваши старые записи.</string>
     <string name="recording_folder_access_grant">Предоставить доступ</string>
     <string name="recording_folder_access_wrong_folder">Выберите папку Music/InternetRadio</string>
+    <string name="cd_close">Закрыть</string>
+    <string name="settings_auto_switch_on_stream_end">Автопереключение станции</string>
 </resources>
