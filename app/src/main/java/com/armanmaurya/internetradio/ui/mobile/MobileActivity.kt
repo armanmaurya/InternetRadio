@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.ui.mobile
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Bundle
@@ -17,6 +18,8 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.WidgetController
+import com.armanmaurya.internetradio.domain.model.CarModeSettings
+import com.armanmaurya.internetradio.domain.model.CarOrientation
 import com.armanmaurya.internetradio.domain.repository.CarModeRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import androidx.compose.runtime.key
@@ -88,6 +91,13 @@ class MobileActivity : AppCompatActivity() {
                 .distinctUntilChanged()
                 .collect { carModeEnabled = it }
         }
+        // The car layout can keep the screen one way round; outside it the screen turns freely.
+        lifecycleScope.launch {
+            carModeRepository.settings
+                .map(::screenOrientationFor)
+                .distinctUntilChanged()
+                .collect { requestedOrientation = it }
+        }
 
         setContent {
             val carMode = carModeEnabled ?: return@setContent
@@ -100,6 +110,16 @@ class MobileActivity : AppCompatActivity() {
                     carMode = carMode
                 )
             }
+        }
+    }
+
+    companion object {
+        /** The activity's requested orientation for [settings]. Either way up counts, for any mount. */
+        fun screenOrientationFor(settings: CarModeSettings): Int = when {
+            !settings.enabled -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            settings.orientation == CarOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            settings.orientation == CarOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Warning
@@ -1621,7 +1622,7 @@ private fun CarModeSection(
         canDrawOverlays = android.provider.Settings.canDrawOverlays(context)
     }
     val isEnabled = settings?.enabled == true
-    val rows = settings?.gridRows ?: com.armanmaurya.internetradio.domain.model.CarModeSettings.DEFAULT_GRID_ROWS
+    var showGridDialog by remember { mutableStateOf(false) }
     val bannerEnabled = settings?.stationBannerEnabled == true
     val needsPermission = bannerEnabled && !canDrawOverlays
     val background = settings?.background ?: com.armanmaurya.internetradio.domain.model.CarBackgroundStyle.APP
@@ -1647,30 +1648,38 @@ private fun CarModeSection(
         if (!isEnabled) return@Section
 
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        val carSettings = settings ?: com.armanmaurya.internetradio.domain.model.CarModeSettings()
         Item(
             title = stringResource(R.string.car_settings_grid_title),
-            subtitle = stringResource(R.string.car_settings_grid_subtitle),
-            onClick = {
-                val max = com.armanmaurya.internetradio.domain.model.CarModeSettings.MAX_GRID_ROWS
-                viewModel.setGridRows(if (rows >= max) 1 else rows + 1)
-            },
+            subtitle = stringResource(
+                R.string.car_settings_grid_subtitle,
+                com.armanmaurya.internetradio.ui.car.carGridLabel(carSettings.landscapeGrid),
+                com.armanmaurya.internetradio.ui.car.carGridLabel(carSettings.portraitGrid)
+            ),
+            onClick = { showGridDialog = true },
             icon = androidx.compose.material.icons.Icons.Default.GridView,
             shape = middleShape,
             trailingContent = {
-                androidx.compose.foundation.layout.Row(
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-                ) {
-                    val columns = com.armanmaurya.internetradio.domain.model.CarModeSettings.GRID_COLUMNS
-                    for (option in com.armanmaurya.internetradio.domain.model.CarModeSettings.MIN_GRID_ROWS..
-                        com.armanmaurya.internetradio.domain.model.CarModeSettings.MAX_GRID_ROWS) {
-                        androidx.compose.material3.FilterChip(
-                            selected = rows == option,
-                            onClick = { viewModel.setGridRows(option) },
-                            label = { Text("$option × $columns") }
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null
+                )
             }
+        )
+        if (showGridDialog) {
+            com.armanmaurya.internetradio.ui.car.CarGridDialog(
+                settings = carSettings,
+                screen = com.armanmaurya.internetradio.ui.car.currentCarScreen(),
+                onSetGrid = viewModel::setGrid,
+                onDismiss = { showGridDialog = false }
+            )
+        }
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+        CarOrientationItem(
+            selected = carSettings.orientation,
+            onSelect = viewModel::setOrientation,
+            shape = middleShape
         )
 
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
@@ -1720,6 +1729,59 @@ private fun CarModeSection(
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CarOrientationItem(
+    selected: com.armanmaurya.internetradio.domain.model.CarOrientation,
+    onSelect: (com.armanmaurya.internetradio.domain.model.CarOrientation) -> Unit,
+    shape: RoundedCornerShape
+) {
+    val options = listOf(
+        com.armanmaurya.internetradio.domain.model.CarOrientation.AUTO to R.string.car_orientation_auto,
+        com.armanmaurya.internetradio.domain.model.CarOrientation.PORTRAIT to R.string.car_grid_portrait,
+        com.armanmaurya.internetradio.domain.model.CarOrientation.LANDSCAPE to R.string.car_grid_landscape
+    )
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = shape
+    ) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = androidx.compose.material.icons.Icons.Default.ScreenRotation,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 16.dp, top = 2.dp)
+            )
+            androidx.compose.foundation.layout.Column {
+                Text(
+                    text = stringResource(R.string.car_settings_orientation_title),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.car_settings_orientation_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    options.forEach { (orientation, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = selected == orientation,
+                            onClick = { onSelect(orientation) },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CarBackgroundItem(
     selected: com.armanmaurya.internetradio.domain.model.CarBackgroundStyle,

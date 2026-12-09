@@ -11,7 +11,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.armanmaurya.internetradio.domain.model.CarBackgroundStyle
+import com.armanmaurya.internetradio.domain.model.CarGrid
 import com.armanmaurya.internetradio.domain.model.CarModeSettings
+import com.armanmaurya.internetradio.domain.model.CarOrientation
 import com.armanmaurya.internetradio.domain.repository.CarModeRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -37,7 +39,12 @@ class CarModeRepositoryImpl @Inject constructor(
 
     private object Keys {
         val ENABLED = booleanPreferencesKey("car_mode_enabled")
-        val GRID_ROWS = intPreferencesKey("car_mode_grid_rows")
+        // The landscape rows keep the key from when every grid was six across.
+        val LANDSCAPE_ROWS = intPreferencesKey("car_mode_grid_rows")
+        val LANDSCAPE_COLUMNS = intPreferencesKey("car_mode_landscape_columns")
+        val PORTRAIT_ROWS = intPreferencesKey("car_mode_portrait_rows")
+        val PORTRAIT_COLUMNS = intPreferencesKey("car_mode_portrait_columns")
+        val ORIENTATION = stringPreferencesKey("car_mode_orientation")
         val STATION_BANNER = booleanPreferencesKey("car_mode_station_banner")
         val BACKGROUND = stringPreferencesKey("car_mode_background")
         val BACKGROUND_IMAGE = stringPreferencesKey("car_mode_background_image")
@@ -48,9 +55,16 @@ class CarModeRepositoryImpl @Inject constructor(
         .map { prefs ->
             CarModeSettings(
                 enabled = prefs[Keys.ENABLED] ?: false,
-                gridRows = CarModeSettings.clampRows(
-                    prefs[Keys.GRID_ROWS] ?: CarModeSettings.DEFAULT_GRID_ROWS
+                landscapeGrid = CarGrid.of(
+                    columns = prefs[Keys.LANDSCAPE_COLUMNS] ?: CarGrid.DEFAULT_LANDSCAPE.columns,
+                    rows = prefs[Keys.LANDSCAPE_ROWS] ?: CarGrid.DEFAULT_LANDSCAPE.rows
                 ),
+                portraitGrid = CarGrid.of(
+                    columns = prefs[Keys.PORTRAIT_COLUMNS] ?: CarGrid.DEFAULT_PORTRAIT.columns,
+                    rows = prefs[Keys.PORTRAIT_ROWS] ?: CarGrid.DEFAULT_PORTRAIT.rows
+                ),
+                orientation = CarOrientation.entries.find { it.name == prefs[Keys.ORIENTATION] }
+                    ?: CarOrientation.AUTO,
                 stationBannerEnabled = prefs[Keys.STATION_BANNER] ?: true,
                 background = CarBackgroundStyle.entries.find { it.name == prefs[Keys.BACKGROUND] }
                     ?: CarBackgroundStyle.APP,
@@ -63,8 +77,21 @@ class CarModeRepositoryImpl @Inject constructor(
         context.carModeDataStore.edit { it[Keys.ENABLED] = enabled }
     }
 
-    override suspend fun setGridRows(rows: Int) {
-        context.carModeDataStore.edit { it[Keys.GRID_ROWS] = CarModeSettings.clampRows(rows) }
+    override suspend fun setGrid(portrait: Boolean, grid: CarGrid) {
+        val checked = CarGrid.of(grid.columns, grid.rows)
+        context.carModeDataStore.edit {
+            if (portrait) {
+                it[Keys.PORTRAIT_COLUMNS] = checked.columns
+                it[Keys.PORTRAIT_ROWS] = checked.rows
+            } else {
+                it[Keys.LANDSCAPE_COLUMNS] = checked.columns
+                it[Keys.LANDSCAPE_ROWS] = checked.rows
+            }
+        }
+    }
+
+    override suspend fun setOrientation(orientation: CarOrientation) {
+        context.carModeDataStore.edit { it[Keys.ORIENTATION] = orientation.name }
     }
 
     override suspend fun setStationBannerEnabled(enabled: Boolean) {
