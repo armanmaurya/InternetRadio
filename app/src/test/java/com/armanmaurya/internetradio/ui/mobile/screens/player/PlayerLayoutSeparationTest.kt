@@ -1076,24 +1076,30 @@ class PlayerLayoutSeparationTest {
             }
         }
 
-        // Backup menu inside Edit Mode exposes Export & Import directly
-        compose.onNodeWithTag("player_grid_backup_button").performClick()
+        // Top bar no longer exposes backup or reset buttons
+        compose.onAllNodesWithText("Reset").assertCountEquals(0)
+        org.junit.Assert.assertTrue(
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("player_grid_backup_button"))
+                .fetchSemanticsNodes().isEmpty()
+        )
+
+        // Multiple layout selection button opens Saved Layouts sheet, supports Export/Import, Built-in Minimal preset, and Default
+        compose.onNodeWithTag("player_grid_layouts_button").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Export Current Layout").assertIsDisplayed()
+        compose.onNodeWithText("Saved Layouts").assertIsDisplayed()
+        compose.onAllNodesWithText("Save As").assertCountEquals(0)
         compose.onNodeWithText("Export All Layouts").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertTrue(exportAllCalled)
 
-        compose.onNodeWithTag("player_grid_backup_button").performClick()
+        compose.onNodeWithTag("player_grid_layouts_button").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Import Layout Backup").performClick()
+        compose.onNodeWithText("Import").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertTrue(importedCalled)
 
-        // Multiple layout selection button opens Saved Layouts sheet, supports Built-in Minimal preset and Default
         compose.onNodeWithTag("player_grid_layouts_button").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Saved Layouts").assertIsDisplayed()
         compose.onNodeWithText("Minimal").assertIsDisplayed().performClick()
         compose.waitForIdle()
         org.junit.Assert.assertEquals("minimal", appliedPresetId)
@@ -1103,6 +1109,13 @@ class PlayerLayoutSeparationTest {
         compose.onNodeWithText("Default").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertNull(selectedId)
+
+        // Add Widget sheet renders a flat list without category group headers
+        compose.onNodeWithText("Add Widget").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Playback Controls").assertCountEquals(0)
+        compose.onAllNodesWithText("Media & Info").assertCountEquals(0)
+        compose.onAllNodesWithText("Panels").assertCountEquals(0)
     }
 
     @Test

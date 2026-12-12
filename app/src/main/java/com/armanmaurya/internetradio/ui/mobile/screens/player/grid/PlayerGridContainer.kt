@@ -53,13 +53,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -180,7 +173,6 @@ fun <T : Enum<T>> PlayerGridContainer(
     var resizeDelta by remember { mutableStateOf(Offset.Zero) }
     var showWidgetPicker by remember { mutableStateOf(false) }
     var showLayoutsSheet by remember { mutableStateOf(false) }
-    var showBackupMenu by remember { mutableStateOf(false) }
 
     val pendingDropOffsets = remember { mutableStateMapOf<String, Offset>() }
     var pendingCommittedLayout by remember { mutableStateOf<PlayerGridLayout<T>?>(null) }
@@ -205,7 +197,6 @@ fun <T : Enum<T>> PlayerGridContainer(
             resizeDelta = Offset.Zero
             showWidgetPicker = false
             showLayoutsSheet = false
-            showBackupMenu = false
             pendingCommittedLayout = null
             pendingDropOffsets.clear()
             stabilizedDragResult = null
@@ -1039,79 +1030,6 @@ fun <T : Enum<T>> PlayerGridContainer(
                         .weight(1f)
                         .padding(start = 4.dp)
                 )
-                if (layoutController != null) {
-                    Box {
-                        IconButton(
-                            onClick = { showBackupMenu = true },
-                            modifier = Modifier.testTag("player_grid_backup_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ImportExport,
-                                contentDescription = stringResource(R.string.player_grid_backup),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showBackupMenu,
-                            onDismissRequest = { showBackupMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.player_grid_export_current)) },
-                                leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
-                                onClick = {
-                                    showBackupMenu = false
-                                    layoutController.onExportCurrentLayout()
-                                }
-                            )
-                            if (layoutController.savedLayouts.isNotEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.player_grid_export_all)) },
-                                    leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
-                                    onClick = {
-                                        showBackupMenu = false
-                                        layoutController.onExportAllLayouts()
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.player_grid_import_layouts)) },
-                                leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
-                                onClick = {
-                                    showBackupMenu = false
-                                    layoutController.onImportLayouts()
-                                }
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            selectedWidgetId = null
-                            onResetLayout()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RestartAlt,
-                            contentDescription = stringResource(R.string.player_grid_reset),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                } else {
-                    TextButton(
-                        onClick = {
-                            selectedWidgetId = null
-                            onResetLayout()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RestartAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.player_grid_reset))
-                    }
-                }
-                Spacer(modifier = Modifier.width(4.dp))
                 FilledTonalButton(
                     onClick = onExitEditMode,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -1260,9 +1178,6 @@ fun <T : Enum<T>> PlayerGridContainer(
                 selectedWidgetId = null
                 layoutController.onSelectLayout(id)
             },
-            onSaveCurrentAs = { name ->
-                layoutController.onSaveLayoutAs(name)
-            },
             onRenameLayout = layoutController.onRenameLayout,
             onDuplicateLayout = layoutController.onDuplicateLayout,
             onDeleteLayout = layoutController.onDeleteLayout,
@@ -1290,21 +1205,6 @@ fun <T : Enum<T>> PlayerGridContainer(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp)
             ) {
-                val groupedMetas: List<Pair<WidgetCategory?, List<WidgetMeta<T>>>> = remember(allMetas, categories) {
-                    if (categories == null) {
-                        listOf(null to allMetas)
-                    } else {
-                        val byCategory = allMetas.groupBy { categories[it.type] }
-                        buildList {
-                            WidgetCategory.entries.forEach { category ->
-                                val list = byCategory[category]
-                                if (!list.isNullOrEmpty()) add(category to list)
-                            }
-                            val uncategorized = byCategory[null]
-                            if (!uncategorized.isNullOrEmpty()) add(null to uncategorized)
-                        }
-                    }
-                }
                 Text(
                     text = stringResource(R.string.player_grid_add_widget),
                     style = MaterialTheme.typography.titleLarge,
@@ -1315,85 +1215,72 @@ fun <T : Enum<T>> PlayerGridContainer(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    groupedMetas.forEach { (category, categoryMetas) ->
-                        if (category != null) {
-                            item(key = "cat_${category.name}") {
-                                Text(
-                                    text = stringResource(category.titleRes),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                                )
-                            }
-                        }
-                        items(categoryMetas, key = { it.type.toString() }) { meta ->
-                            val alreadyPlaced = !meta.allowMultiple && layout.items.any { it.type == meta.type }
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (alreadyPlaced) {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                                },
+                    items(allMetas, key = { it.type.toString() }) { meta ->
+                        val alreadyPlaced = !meta.allowMultiple && layout.items.any { it.type == meta.type }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (alreadyPlaced) {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(enabled = !alreadyPlaced) {
+                                    val updated = PlayerGridEngine.addWidget(
+                                        layout = layout,
+                                        spec = spec,
+                                        type = meta.type,
+                                        meta = meta,
+                                        preferredPage = pagerState.currentPage
+                                    )
+                                    if (updated != null) {
+                                        val addedItem = updated.items.lastOrNull()
+                                        if (addedItem != null) {
+                                            selectedWidgetId = addedItem.id
+                                            pendingTargetPage = addedItem.page
+                                        }
+                                        onLayoutChange(updated)
+                                    }
+                                    showWidgetPicker = false
+                                }
+                        ) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable(enabled = !alreadyPlaced) {
-                                        val updated = PlayerGridEngine.addWidget(
-                                            layout = layout,
-                                            spec = spec,
-                                            type = meta.type,
-                                            meta = meta,
-                                            preferredPage = pagerState.currentPage
-                                        )
-                                        if (updated != null) {
-                                            val addedItem = updated.items.lastOrNull()
-                                            if (addedItem != null) {
-                                                selectedWidgetId = addedItem.id
-                                                pendingTargetPage = addedItem.page
-                                            }
-                                            onLayoutChange(updated)
-                                        }
-                                        showWidgetPicker = false
-                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(meta.titleRes),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (alreadyPlaced) {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            } else {
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            }
-                                        )
-                                        Text(
-                                            text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (alreadyPlaced) {
-                                        Text(
-                                            text = stringResource(R.string.player_grid_widget_added),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(meta.titleRes),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (alreadyPlaced) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        }
+                                    )
+                                    Text(
+                                        text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (alreadyPlaced) {
+                                    Text(
+                                        text = stringResource(R.string.player_grid_widget_added),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         }

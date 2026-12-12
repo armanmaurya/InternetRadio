@@ -9,11 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -34,7 +31,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -258,7 +254,6 @@ internal fun <T> SavedLayoutsBottomSheet(
     activeLayoutId: String?,
     onDismiss: () -> Unit,
     onSelectLayout: (String?) -> Unit,
-    onSaveCurrentAs: (String) -> Unit,
     onRenameLayout: (String, String) -> Unit,
     onDuplicateLayout: (String, String) -> Unit,
     onDeleteLayout: (String) -> Unit,
@@ -269,7 +264,6 @@ internal fun <T> SavedLayoutsBottomSheet(
     onSelectPreset: ((presetId: String, title: String, restoreOriginal: Boolean) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var showSaveAsDialog by remember { mutableStateOf(false) }
     var renamingTarget by remember { mutableStateOf<SavedPlayerLayout<T>?>(null) }
 
     ModalBottomSheet(
@@ -309,19 +303,6 @@ internal fun <T> SavedLayoutsBottomSheet(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.player_grid_import_short))
                     }
-                }
-                FilledTonalButton(
-                    onClick = { showSaveAsDialog = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.player_grid_save_as))
                 }
             }
 
@@ -529,18 +510,6 @@ internal fun <T> SavedLayoutsBottomSheet(
                 }
             }
         }
-    }
-
-    if (showSaveAsDialog) {
-        LayoutNameDialog(
-            title = stringResource(R.string.player_grid_save_layout_title),
-            initialName = stringResource(R.string.player_grid_custom_default_name),
-            onDismiss = { showSaveAsDialog = false },
-            onConfirm = { name ->
-                showSaveAsDialog = false
-                onSaveCurrentAs(name)
-            }
-        )
     }
 
     val renameItem = renamingTarget
