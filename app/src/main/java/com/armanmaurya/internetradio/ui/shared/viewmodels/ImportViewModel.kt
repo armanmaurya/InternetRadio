@@ -263,6 +263,7 @@ class ImportViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     private class ParsedStation(
+        val fileOrder: Int,
         val station: BackupStation,
         val tracks: List<BackupTrack>,
         val starred: List<BackupStarredTrack>
@@ -403,7 +404,9 @@ class ImportViewModel @Inject constructor(
         _uiState.value = review.copy(isImporting = true)
 
         viewModelScope.launch(Dispatchers.IO) {
-            val chosen = review.stations.filter { it.selected.isNotEmpty() && it.stationUuid in parsed }
+            val chosen = review.stations
+                .filter { it.selected.isNotEmpty() && it.stationUuid in parsed }
+                .sortedBy { parsed.getValue(it.stationUuid).fileOrder }
             val oldLimit = settingsRepository.appPreferencesFlow.first().trackHistoryLimit
             val raiseLimit = review.keepAllPlays && review.exceedsHistoryLimit
 
@@ -413,7 +416,7 @@ class ImportViewModel @Inject constructor(
 
                 // One flag per chosen station: true if it was added, false if it was already there.
                 val wasAdded = transactionRunner.run {
-                    // New stations go after the user's own, in the order they were listed, the same
+                    // New stations go after the user's own, in the file's order, the same
                     // as stations added from Browse.
                     var nextOrder = libraryRepository.nextOrderIndex()
                     chosen.map { item ->
@@ -497,8 +500,10 @@ class ImportViewModel @Inject constructor(
 
     private suspend fun buildReview(stations: List<BackupStation>, failedFiles: Int): ImportUiState.Review {
         // The same station can appear in several files: newest copy wins, history and stars are combined.
-        val byUuid = stations.groupBy { it.stationUuid }.mapValues { (_, copies) ->
-            ParsedStation(
+        val byUuid = stations.groupBy { it.stationUuid }.entries.withIndex().associate { (index, entry) ->
+            val (uuid, copies) = entry
+            uuid to ParsedStation(
+                fileOrder = index,
                 station = copies.last(),
                 tracks = copies.flatMap { it.tracks.orEmpty() }.distinctBy { it.timestamp },
                 starred = copies.flatMap { it.allStarredTracks() }

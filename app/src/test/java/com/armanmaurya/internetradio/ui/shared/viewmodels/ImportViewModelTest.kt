@@ -269,16 +269,48 @@ class ImportViewModelTest {
     // ── New stations go after the user's own (2) ─────────────────────────────────
 
     @Test
-    fun newStations_goAfterTheLibrary_inListedOrder() {
+    fun newStations_goAfterTheLibrary_inFileOrder_whileReviewStaysAlphabetical() {
         library.entities["mine1"] = mine("mine1", order = 0)
         library.entities["mine2"] = mine("mine2", order = 4)
         runBlocking { viewModel.showReview(listOf(station("b", name = "Bravo"), station("a", name = "Alpha"))) }
 
+        // Review UI keeps alphabetical order
+        assertEquals(listOf("a", "b"), review.newStations.map { it.stationUuid })
+
         runImport()
 
-        assertEquals(5, library.entities.getValue("a").orderIndex) // listed A to Z
-        assertEquals(6, library.entities.getValue("b").orderIndex)
+        // Saved order preserves the incoming file's order after existing library stations
+        assertEquals(5, library.entities.getValue("b").orderIndex)
+        assertEquals(6, library.entities.getValue("a").orderIndex)
         assertEquals(4, library.entities.getValue("mine2").orderIndex)
+    }
+
+    @Test
+    fun overwritingExistingAndSkippingNew_preservesExistingOrder_andAppendsSelectedInFileOrder() {
+        library.entities["mine1"] = mine("mine1", order = 1)
+        library.entities["old"] = mine("old", order = 2)
+        library.entities["mine2"] = mine("mine2", order = 5)
+        runBlocking {
+            viewModel.showReview(
+                listOf(
+                    station("c", name = "Charlie"),
+                    station("old", name = "Old Replaced"),
+                    station("b", name = "Bravo"),
+                    station("a", name = "Alpha")
+                )
+            )
+        }
+        viewModel.setStationUpdateMode("old", StationUpdateMode.REPLACE)
+        viewModel.toggleStation("b") // skip Bravo
+
+        runImport()
+
+        assertEquals(1, library.entities.getValue("mine1").orderIndex)
+        assertEquals(2, library.entities.getValue("old").orderIndex)
+        assertEquals(5, library.entities.getValue("mine2").orderIndex)
+        assertEquals(6, library.entities.getValue("c").orderIndex)
+        assertEquals(7, library.entities.getValue("a").orderIndex)
+        assertNull(library.entities["b"])
     }
 
     // ── History and stars need the station when it is new (3) ────────────────────
