@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackCoordinator
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.controller.RecordingPlaybackController
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.domain.model.RecordingFolder
 import com.armanmaurya.internetradio.domain.model.RecordingTrack
-import com.armanmaurya.internetradio.domain.repository.LyricsFetchException
-import com.armanmaurya.internetradio.domain.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
+import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.usecase.recording.DeleteRecordingUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.GetRecordingFoldersUseCase
@@ -23,7 +23,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrienta
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOverlayHost
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
-import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.CustomLyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,7 +84,7 @@ class RecordingPlayerViewModel @Inject constructor(
     private val folderLoadRequests = Channel<Unit>(Channel.CONFLATED)
     private val _folders = MutableStateFlow<List<RecordingFolder>>(emptyList())
 
-    private val customLyricsQuery = MutableStateFlow<CustomLyricsQuery?>(null)
+    private val customLyricsQuery = MutableStateFlow<LyricsQuery?>(null)
     private val selectedLyricsProviderId = MutableStateFlow<String?>(null)
     private val lyricsSyncOffsetMs = MutableStateFlow(0L)
 
@@ -136,7 +136,7 @@ class RecordingPlayerViewModel @Inject constructor(
     private data class RecordingLyricsKey(
         val trackTitle: String?,
         val artistName: String?,
-        val customQuery: CustomLyricsQuery?,
+        val customQuery: LyricsQuery?,
         val selectedProviderId: String?
     )
 
@@ -162,26 +162,19 @@ class RecordingPlayerViewModel @Inject constructor(
                     emit(LyricsUiState.NotAvailable)
                 } else {
                     emit(LyricsUiState.Loading)
-                    val searchResult = try {
-                        lyricsRepository.getLyricsSearchResult(effectiveTitle, effectiveArtist)
-                    } catch (_: LyricsFetchException) {
-                        emit(LyricsUiState.Error)
-                        return@flow
-                    } catch (_: Exception) {
+                    val query = LyricsQuery(effectiveTitle, effectiveArtist)
+                    val searchResult = lyricsRepository.search(query)
+                    if (searchResult is LyricsSearchResult.Unavailable) {
                         emit(LyricsUiState.Error)
                         return@flow
                     }
 
-                    val candidates = searchResult.allCandidates
+                    val candidates = (searchResult as? LyricsSearchResult.Found)?.candidates.orEmpty()
                     val chosen = if (key.selectedProviderId != null) {
                         candidates.firstOrNull { it.providerInfo.id.equals(key.selectedProviderId, ignoreCase = true) }
-                            ?: try {
-                                lyricsRepository.getLyricsFromProvider(key.selectedProviderId, effectiveTitle, effectiveArtist)
-                            } catch (_: Exception) {
-                                null
-                            }
+                            ?: lyricsRepository.getFromProvider(key.selectedProviderId, query)
                     } else {
-                        searchResult.selectedLyrics
+                        (searchResult as? LyricsSearchResult.Found)?.selected
                     }
 
                     if (chosen != null) {
@@ -330,7 +323,7 @@ class RecordingPlayerViewModel @Inject constructor(
         val trimmedTitle = trackTitle.trim()
         val trimmedArtist = artistName?.trim()?.takeIf { it.isNotBlank() }
         if (trimmedTitle.isNotBlank()) {
-            customLyricsQuery.value = CustomLyricsQuery(trimmedTitle, trimmedArtist)
+            customLyricsQuery.value = LyricsQuery(trimmedTitle, trimmedArtist)
         }
     }
 
@@ -347,7 +340,7 @@ class RecordingPlayerViewModel @Inject constructor(
         selectedLyricsProviderId.value = null
     }
 
-    fun getAllLyricsProviders(): List<LyricsProviderInfo> = lyricsRepository.getAllProviders()
+    fun getAllLyricsProviders(): List<LyricsProviderInfo> = lyricsRepository.getProviders()
 
     fun updateNote(recording: RecordingFile, note: String?) {
         val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }
@@ -508,7 +501,7 @@ class RecordingPlayerViewModel @Inject constructor(
         val track: RecordingTrack?,
         val lyrics: LyricsUiState,
         val offset: Long,
-        val customQuery: CustomLyricsQuery?,
+        val customQuery: LyricsQuery?,
         val providerId: String?
     )
 }

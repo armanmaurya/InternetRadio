@@ -2,13 +2,13 @@ package com.armanmaurya.internetradio.data.repository
 
 import android.util.Log
 import com.armanmaurya.internetradio.core.utils.TrackSanitizer
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProvider
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.model.Lyrics
-import com.armanmaurya.internetradio.domain.repository.LyricsFetchException
-import com.armanmaurya.internetradio.domain.repository.LyricsRepository
-import com.armanmaurya.internetradio.domain.repository.LyricsSearchResult
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsFetchException
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsProvider
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
+import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -41,24 +41,30 @@ class LyricsRepositoryImpl @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?) = size > CACHE_SIZE
     }
 
-    override suspend fun getLyricsForTrack(trackName: String, artistName: String?): Lyrics? {
-        return getLyricsSearchResult(trackName, artistName).selectedLyrics
-    }
+    override suspend fun search(query: LyricsQuery): LyricsSearchResult =
+        try {
+            searchAllProviders(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Lyrics search failed for '${query.trackTitle}': ${e.message}")
+            LyricsSearchResult.Unavailable
+        }
 
-    override suspend fun getLyricsSearchResult(trackName: String, artistName: String?): LyricsSearchResult {
-        val cleanedTrack = TrackSanitizer.sanitizeTrackInfo(trackName)
-        if (cleanedTrack.isBlank()) return LyricsSearchResult(null, emptyList())
-        val cleanedArtist = artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
+    private suspend fun searchAllProviders(rawQuery: LyricsQuery): LyricsSearchResult {
+        val cleanedTrack = TrackSanitizer.sanitizeTrackInfo(rawQuery.trackTitle)
+        if (cleanedTrack.isBlank()) return LyricsSearchResult.NotFound
+        val cleanedArtist = rawQuery.artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
         val key = "${cleanedTrack.lowercase()}|${cleanedArtist?.lowercase().orEmpty()}"
 
         when (val entry = cachedLookup(key)) {
             is CacheEntry.Found -> {
                 Log.d(TAG, "Cache HIT for '$key' -> [${entry.lyrics.providerInfo.displayName}] (${entry.allCandidates.size} candidates)")
-                return LyricsSearchResult(entry.lyrics, entry.allCandidates)
+                return LyricsSearchResult.Found(entry.lyrics, entry.allCandidates)
             }
             is CacheEntry.NotFound -> {
                 Log.d(TAG, "Cache HIT (not found) for '$key'")
-                return LyricsSearchResult(null, emptyList())
+                return LyricsSearchResult.NotFound
             }
             null -> Unit
         }
@@ -150,34 +156,38 @@ class LyricsRepositoryImpl @Inject constructor(
         synchronized(cache) {
             cache[key] = if (finalLyrics != null) CacheEntry.Found(finalLyrics, allCandidatesList) else CacheEntry.NotFound(System.currentTimeMillis())
         }
-        return LyricsSearchResult(finalLyrics, allCandidatesList)
+        return if (finalLyrics != null) {
+            LyricsSearchResult.Found(finalLyrics, allCandidatesList)
+        } else {
+            LyricsSearchResult.NotFound
+        }
     }
 
-    override suspend fun getLyricsFromProvider(providerId: String, trackName: String, artistName: String?): Lyrics? {
-        val cleanedTrack = TrackSanitizer.sanitizeTrackInfo(trackName)
+    override suspend fun getFromProvider(providerId: String, query: LyricsQuery): Lyrics? {
+        val cleanedTrack = TrackSanitizer.sanitizeTrackInfo(query.trackTitle)
         if (cleanedTrack.isBlank()) return null
-        val cleanedArtist = artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
+        val cleanedArtist = query.artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
         val provider = providers.firstOrNull { it.info.id.equals(providerId, ignoreCase = true) } ?: return null
 
-        val query = LyricsQuery(
+        val cleanedQuery = LyricsQuery(
             trackTitle = cleanedTrack,
             artistName = cleanedArtist?.takeIf { it.isNotBlank() }
         )
         return try {
             withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
-                provider.searchLyrics(query)
+                provider.searchLyrics(cleanedQuery)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "getLyricsFromProvider error for '$providerId': ${e.message}")
+            Log.w(TAG, "getFromProvider error for '$providerId': ${e.message}")
             null
         }
     }
 
-    override fun getAllProviders(): List<LyricsProviderInfo> {
+    override fun getProviders(): List<LyricsProviderInfo> {
         return providers.map { it.info }
     }
 
-    override suspend fun getLyricsByLocator(locator: String): Lyrics? {
+    override suspend fun getByLocator(locator: String): Lyrics? {
         Log.d(TAG, "Fetching lyrics by locator: '$locator'")
         val colonIndex = locator.indexOf(':')
         if (colonIndex <= 0) {

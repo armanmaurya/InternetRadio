@@ -2,13 +2,11 @@ package com.armanmaurya.internetradio.data.remote.lyrics.lyricsplus
 
 import android.util.Log
 import com.armanmaurya.internetradio.core.utils.TrackSanitizer
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProvider
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
-import com.armanmaurya.internetradio.domain.model.Lyrics
-import com.armanmaurya.internetradio.domain.repository.LyricsFetchException
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsProvider
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsFetchException
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -91,14 +89,14 @@ class LyricsPlusProvider @Inject constructor(
                 val sTime = syl.time ?: return@mapNotNull null
                 val sText = syl.text ?: ""
                 val sDuration = syl.duration ?: 0L
-                LrcWord(
+                Lyrics.Word(
                     startMs = sTime,
                     endMs = if (sDuration > 0) sTime + sDuration else null,
                     text = sText
                 )
             }?.takeIf { it.isNotEmpty() }
 
-            LrcLine(
+            Lyrics.Line(
                 timestampMs = time,
                 text = text,
                 endMs = line.duration?.let { if (it > 0) time + it else null },

@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,8 +67,8 @@ import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.startedWordCount
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.startedWordCount
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -234,7 +233,7 @@ private fun SyncOffsetControl(syncOffsetMs: Long, onSyncOffsetChange: (Long) -> 
 
 @Composable
 private fun SyncedLyrics(
-    lines: List<LrcLine>,
+    lines: List<Lyrics.Line>,
     trackStartTime: Long,
     syncOffsetMs: Long,
     getCurrentPosition: () -> Long,

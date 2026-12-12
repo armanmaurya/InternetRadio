@@ -1,6 +1,6 @@
 package com.armanmaurya.internetradio.data.remote.lyrics.betterlyrics
 
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

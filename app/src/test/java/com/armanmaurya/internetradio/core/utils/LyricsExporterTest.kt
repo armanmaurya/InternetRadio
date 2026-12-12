@@ -1,8 +1,7 @@
 package com.armanmaurya.internetradio.core.utils
 
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,8 +13,8 @@ class LyricsExporterTest {
         val lyrics = Lyrics(
             plainLyrics = null,
             syncedLyrics = listOf(
-                LrcLine(1500L, "First line"),
-                LrcLine(65200L, "Second line")
+                Lyrics.Line(1500L, "First line"),
+                Lyrics.Line(65200L, "Second line")
             ),
             providerInfo = LyricsProviderInfo("test", "Test"),
             trackTitle = "Radio Ga Ga",

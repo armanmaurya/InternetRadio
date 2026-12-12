@@ -62,8 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
-import com.armanmaurya.internetradio.domain.repository.LyricsFetchException
-import com.armanmaurya.internetradio.domain.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
+import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.ui.mobile.screens.player.FloatingPillEqualizer
 import com.armanmaurya.internetradio.ui.mobile.screens.player.ScrollingWaveform
@@ -83,7 +83,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.WidgetCategory
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberNoOpNestedScrollConnection
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics.LyricsTab
-import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.CustomLyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -473,12 +473,12 @@ internal data class LyricsInputData(
     val onSyncOffsetChange: (Long) -> Unit
 )
 
-private val CustomLyricsQuerySaver = listSaver<CustomLyricsQuery?, String>(
+private val CustomLyricsQuerySaver = listSaver<LyricsQuery?, String>(
     save = { query ->
         if (query == null) emptyList() else listOf(query.trackTitle, query.artistName.orEmpty())
     },
     restore = { saved ->
-        if (saved.isEmpty()) null else CustomLyricsQuery(saved[0], saved.getOrNull(1)?.ifEmpty { null })
+        if (saved.isEmpty()) null else LyricsQuery(saved[0], saved.getOrNull(1)?.ifEmpty { null })
     }
 )
 
@@ -534,27 +534,20 @@ internal class LyricsWidget<T : Enum<T>, D>(
                 return@LaunchedEffect
             }
             lyricsUiState = LyricsUiState.Loading
-            val searchResult = try {
-                repo.getLyricsSearchResult(effectiveTrack, effectiveArtist)
-            } catch (_: LyricsFetchException) {
-                lyricsUiState = LyricsUiState.Error
-                return@LaunchedEffect
-            } catch (_: Exception) {
+            val query = LyricsQuery(effectiveTrack, effectiveArtist)
+            val searchResult = repo.search(query)
+            if (searchResult is LyricsSearchResult.Unavailable) {
                 lyricsUiState = LyricsUiState.Error
                 return@LaunchedEffect
             }
 
-            val candidates = searchResult.allCandidates
+            val candidates = (searchResult as? LyricsSearchResult.Found)?.candidates.orEmpty()
             val providerId = selectedProviderId
             val chosen = if (providerId != null) {
                 candidates.firstOrNull { it.providerInfo.id.equals(providerId, ignoreCase = true) }
-                    ?: try {
-                        repo.getLyricsFromProvider(providerId, effectiveTrack, effectiveArtist)
-                    } catch (_: Exception) {
-                        null
-                    }
+                    ?: repo.getFromProvider(providerId, query)
             } else {
-                searchResult.selectedLyrics
+                (searchResult as? LyricsSearchResult.Found)?.selected
             }
 
             if (chosen != null) {
@@ -600,7 +593,7 @@ internal class LyricsWidget<T : Enum<T>, D>(
                     val trimmedTitle = title.trim()
                     val trimmedArtist = artist?.trim()?.takeIf { it.isNotBlank() }
                     if (trimmedTitle.isNotBlank()) {
-                        customQuery = CustomLyricsQuery(trimmedTitle, trimmedArtist)
+                        customQuery = LyricsQuery(trimmedTitle, trimmedArtist)
                     }
                 },
                 onSelectProvider = { id ->

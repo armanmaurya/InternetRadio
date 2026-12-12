@@ -2,7 +2,7 @@ package com.armanmaurya.internetradio.data.remote.lyrics.lrclib
 
 import com.armanmaurya.internetradio.data.remote.LrcLibApi
 import com.armanmaurya.internetradio.data.remote.dto.LrcLibResponse
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

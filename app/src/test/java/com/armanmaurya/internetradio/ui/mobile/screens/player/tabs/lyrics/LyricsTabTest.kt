@@ -8,10 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -33,8 +31,8 @@ class LyricsTabTest {
         val testLyrics = Lyrics(
             plainLyrics = null,
             syncedLyrics = listOf(
-                LrcLine(timestampMs = 0L, text = "First line of song"),
-                LrcLine(timestampMs = 5000L, text = "Second line of song")
+                Lyrics.Line(timestampMs = 0L, text = "First line of song"),
+                Lyrics.Line(timestampMs = 5000L, text = "Second line of song")
             ),
             providerInfo = LyricsProviderInfo("kugou", "KuGou", "https://kugou.com"),
             locatorToken = "123|abc",
@@ -78,13 +76,13 @@ class LyricsTabTest {
         val testLyrics = Lyrics(
             plainLyrics = null,
             syncedLyrics = listOf(
-                LrcLine(
+                Lyrics.Line(
                     timestampMs = 0L,
                     text = "Never gonna give",
                     words = listOf(
-                        LrcWord(startMs = 0L, endMs = 500L, text = "Never "),
-                        LrcWord(startMs = 500L, endMs = 1000L, text = "gonna "),
-                        LrcWord(startMs = 1000L, endMs = 2000L, text = "give")
+                        Lyrics.Word(startMs = 0L, endMs = 500L, text = "Never "),
+                        Lyrics.Word(startMs = 500L, endMs = 1000L, text = "gonna "),
+                        Lyrics.Word(startMs = 1000L, endMs = 2000L, text = "give")
                     )
                 )
             ),
@@ -136,7 +134,7 @@ class LyricsTabTest {
         val testLyrics = Lyrics(
             plainLyrics = null,
             syncedLyrics = listOf(
-                LrcLine(timestampMs = 0L, text = "Tune-in track lyric line")
+                Lyrics.Line(timestampMs = 0L, text = "Tune-in track lyric line")
             ),
             providerInfo = LyricsProviderInfo("kugou", "KuGou", "https://kugou.com"),
             locatorToken = "kugou:123",
@@ -168,7 +166,7 @@ class LyricsTabTest {
         val testLyrics = Lyrics(
             plainLyrics = null,
             syncedLyrics = listOf(
-                LrcLine(timestampMs = 0L, text = "First line")
+                Lyrics.Line(timestampMs = 0L, text = "First line")
             ),
             providerInfo = LyricsProviderInfo("lrclib", "LRCLIB", "https://lrclib.net")
         )

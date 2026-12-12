@@ -45,11 +45,14 @@ import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
 import com.armanmaurya.internetradio.domain.model.PlaybackSession
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
-import com.armanmaurya.internetradio.domain.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniModeSwitcherBar
@@ -421,15 +424,22 @@ class PlayerLayoutSeparationTest {
         )
 
         val fakeLyricsRepo = object : LyricsRepository {
-            override suspend fun getLyricsForTrack(trackName: String, artistName: String?): Lyrics =
-                Lyrics(
-                    plainLyrics = "Line one lyric",
-                    syncedLyrics = null,
-                    trackTitle = "Track",
-                    artistName = "Artist"
-                )
+            private val lyrics = Lyrics(
+                plainLyrics = "Line one lyric",
+                syncedLyrics = null,
+                providerInfo = LyricsProviderInfo("lrclib", "LRCLIB", "https://lrclib.net"),
+                trackTitle = "Track",
+                artistName = "Artist"
+            )
 
-            override suspend fun getLyricsByLocator(locator: String): Lyrics? = null
+            override suspend fun search(query: LyricsQuery): LyricsSearchResult =
+                LyricsSearchResult.Found(lyrics, listOf(lyrics))
+
+            override suspend fun getFromProvider(providerId: String, query: LyricsQuery): Lyrics? = null
+
+            override suspend fun getByLocator(locator: String): Lyrics? = null
+
+            override fun getProviders(): List<LyricsProviderInfo> = emptyList()
         }
         val fakeHistoryRepo = object : TrackHistoryRepository {
             override suspend fun logTrack(stationUuid: String, trackTitle: String, rawTrackTitle: String): Long? = null

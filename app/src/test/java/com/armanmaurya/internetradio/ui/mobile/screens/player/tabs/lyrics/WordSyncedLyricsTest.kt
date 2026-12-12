@@ -1,8 +1,7 @@
 package com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics
 
 import androidx.compose.ui.graphics.Color
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,13 +9,13 @@ class WordSyncedLyricsTest {
 
     @Test
     fun `highlights words progressively based on song time`() {
-        val line = LrcLine(
+        val line = Lyrics.Line(
             timestampMs = 1000L,
             text = "Never gonna give",
             words = listOf(
-                LrcWord(startMs = 1000L, endMs = 1500L, text = "Never "),
-                LrcWord(startMs = 1500L, endMs = 2000L, text = "gonna "),
-                LrcWord(startMs = 2000L, endMs = 3000L, text = "give")
+                Lyrics.Word(startMs = 1000L, endMs = 1500L, text = "Never "),
+                Lyrics.Word(startMs = 1500L, endMs = 2000L, text = "gonna "),
+                Lyrics.Word(startMs = 2000L, endMs = 3000L, text = "give")
             )
         )
 
@@ -53,13 +52,13 @@ class WordSyncedLyricsTest {
 
     @Test
     fun `handles space concatenation when words lack trailing spaces`() {
-        val line = LrcLine(
+        val line = Lyrics.Line(
             timestampMs = 1000L,
             text = "Never gonna give",
             words = listOf(
-                LrcWord(startMs = 1000L, endMs = 1500L, text = "Never"),
-                LrcWord(startMs = 1500L, endMs = 2000L, text = "gonna"),
-                LrcWord(startMs = 2000L, endMs = 3000L, text = "give")
+                Lyrics.Word(startMs = 1000L, endMs = 1500L, text = "Never"),
+                Lyrics.Word(startMs = 1500L, endMs = 2000L, text = "gonna"),
+                Lyrics.Word(startMs = 2000L, endMs = 3000L, text = "give")
             )
         )
 

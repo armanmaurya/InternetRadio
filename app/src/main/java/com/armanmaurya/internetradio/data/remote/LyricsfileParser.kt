@@ -1,7 +1,6 @@
 package com.armanmaurya.internetradio.data.remote
 
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 
@@ -23,7 +22,7 @@ object LyricsfileParser {
      * Returns the synced lines, or null when the document is invalid, uses an unknown version,
      * or has no timed lines. Words are kept only when the line has at least one valid word.
      */
-    fun parseLines(yaml: String): List<LrcLine>? = try {
+    fun parseLines(yaml: String): List<Lyrics.Line>? = try {
         val root = Load(settings).loadFromString(yaml) as? Map<*, *>
         if (root == null || root["version"]?.toString() != SUPPORTED_VERSION) {
             null
@@ -37,7 +36,7 @@ object LyricsfileParser {
         null
     }
 
-    private fun parseLine(map: Map<*, *>?): LrcLine? {
+    private fun parseLine(map: Map<*, *>?): Lyrics.Line? {
         if (map == null) return null
         val start = map["start_ms"].asMillis() ?: return null
         val text = map["text"] as? String ?: return null
@@ -46,15 +45,15 @@ object LyricsfileParser {
             ?.mapNotNull { parseWord(it as? Map<*, *>) }
             ?.sortedBy { it.startMs }
             ?.takeIf { it.isNotEmpty() }
-        return LrcLine(timestampMs = start, text = text.trim(), endMs = end, words = words)
+        return Lyrics.Line(timestampMs = start, text = text.trim(), endMs = end, words = words)
     }
 
-    private fun parseWord(map: Map<*, *>?): LrcWord? {
+    private fun parseWord(map: Map<*, *>?): Lyrics.Word? {
         if (map == null) return null
         val start = map["start_ms"].asMillis() ?: return null
         val text = map["text"] as? String ?: return null
         val end = map["end_ms"].asMillis()?.takeIf { it >= start }
-        return LrcWord(startMs = start, endMs = end, text = text)
+        return Lyrics.Word(startMs = start, endMs = end, text = text)
     }
 
     private fun Any?.asMillis(): Long? = (this as? Number)?.toLong()?.takeIf { it >= 0 }

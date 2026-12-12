@@ -9,7 +9,7 @@ import com.armanmaurya.internetradio.data.remote.lyrics.lyricsplus.LyricsPlusApi
 import com.armanmaurya.internetradio.data.remote.lyrics.lyricsplus.LyricsPlusProvider
 import com.armanmaurya.internetradio.data.remote.lyrics.unison.UnisonApi
 import com.armanmaurya.internetradio.data.remote.lyrics.unison.UnisonLyricsProvider
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProvider
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsProvider
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

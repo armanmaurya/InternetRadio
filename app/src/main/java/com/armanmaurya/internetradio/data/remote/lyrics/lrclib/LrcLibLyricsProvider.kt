@@ -6,11 +6,11 @@ import com.armanmaurya.internetradio.data.remote.LrcLibApi
 import com.armanmaurya.internetradio.data.remote.LyricsfileParser
 import com.armanmaurya.internetradio.data.remote.dto.LrcLibResponse
 import com.armanmaurya.internetradio.data.remote.lyrics.LrcParser
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProvider
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
-import com.armanmaurya.internetradio.domain.model.Lyrics
-import com.armanmaurya.internetradio.domain.repository.LyricsFetchException
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsProvider
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsFetchException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import retrofit2.HttpException

@@ -1,17 +1,17 @@
-package com.armanmaurya.internetradio.domain.model
+package com.armanmaurya.internetradio.domain.lyrics.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LyricsTimingTest {
 
-    private val wordLine = LrcLine(
+    private val wordLine = Lyrics.Line(
         timestampMs = 1000,
         text = "ab cd",
         endMs = 3000,
         words = listOf(
-            LrcWord(startMs = 1000, endMs = 2000, text = "ab "), // 3 chars
-            LrcWord(startMs = 2000, endMs = null, text = "cd")   // 2 chars, ends with the line
+            Lyrics.Word(startMs = 1000, endMs = 2000, text = "ab "), // 3 chars
+            Lyrics.Word(startMs = 2000, endMs = null, text = "cd")   // 2 chars, ends with the line
         )
     )
 
@@ -31,13 +31,13 @@ class LyricsTimingTest {
 
     @Test
     fun `line without words fills evenly until the next line`() {
-        val line = LrcLine(timestampMs = 0, text = "plain")
+        val line = Lyrics.Line(timestampMs = 0, text = "plain")
         assertEquals(0.25f, line.sungFraction(1000, nextLineStartMs = 4000), 0.001f)
     }
 
     @Test
     fun `last line without end uses the fallback duration`() {
-        val line = LrcLine(timestampMs = 0, text = "last")
+        val line = Lyrics.Line(timestampMs = 0, text = "last")
         assertEquals(0.5f, line.sungFraction(2500, nextLineStartMs = null), 0.001f)
     }
 
@@ -46,6 +46,6 @@ class LyricsTimingTest {
         assertEquals(0, wordLine.startedWordCount(999))
         assertEquals(1, wordLine.startedWordCount(1000))
         assertEquals(2, wordLine.startedWordCount(2000))
-        assertEquals(0, LrcLine(0, "no words").startedWordCount(5000))
+        assertEquals(0, Lyrics.Line(0, "no words").startedWordCount(5000))
     }
 }

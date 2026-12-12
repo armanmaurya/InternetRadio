@@ -1,14 +1,13 @@
 package com.armanmaurya.internetradio.data.remote.lyrics
 
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 
 object LrcParser {
     private val LRC_LINE = Regex("""\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)""")
     private val WORD_TAG = Regex("""<(\d{2}):(\d{2})\.(\d{2,3})>""")
 
     /** Parses `[mm:ss.xx]` / `[mm:ss.xxx]` LRC lines, including enhanced LRC word tags `<mm:ss.xx>`. */
-    fun parseLrc(lrcContent: String): List<LrcLine> =
+    fun parseLrc(lrcContent: String): List<Lyrics.Line> =
         lrcContent.lines().mapNotNull { line ->
             val trimmed = line.trim().trim('\uFEFF')
             val match = LRC_LINE.find(trimmed) ?: return@mapNotNull null
@@ -16,19 +15,19 @@ object LrcParser {
             val lineStartMs = parseTimestampMs(min, sec, fraction)
 
             if (!rawText.contains('<')) {
-                LrcLine(timestampMs = lineStartMs, text = rawText.trim())
+                Lyrics.Line(timestampMs = lineStartMs, text = rawText.trim())
             } else {
                 parseEnhancedLine(lineStartMs, rawText)
             }
         }
 
-    private fun parseEnhancedLine(lineStartMs: Long, rawText: String): LrcLine {
+    private fun parseEnhancedLine(lineStartMs: Long, rawText: String): Lyrics.Line {
         val wordMatches = WORD_TAG.findAll(rawText).toList()
         if (wordMatches.isEmpty()) {
-            return LrcLine(timestampMs = lineStartMs, text = rawText.trim())
+            return Lyrics.Line(timestampMs = lineStartMs, text = rawText.trim())
         }
 
-        val words = mutableListOf<LrcWord>()
+        val words = mutableListOf<Lyrics.Word>()
         val cleanTextBuilder = StringBuilder()
 
         var lastIdx = 0
@@ -42,7 +41,7 @@ object LrcParser {
                 if (segText.isNotEmpty()) {
                     val wStart = currentWordStartMs
                     cleanTextBuilder.append(segText)
-                    words.add(LrcWord(startMs = wStart, endMs = null, text = segText))
+                    words.add(Lyrics.Word(startMs = wStart, endMs = null, text = segText))
                 }
             }
             val (m, s, f) = match.destructured
@@ -54,7 +53,7 @@ object LrcParser {
             val trailing = rawText.substring(lastIdx)
             if (trailing.isNotEmpty()) {
                 cleanTextBuilder.append(trailing)
-                words.add(LrcWord(startMs = currentWordStartMs, endMs = null, text = trailing))
+                words.add(Lyrics.Word(startMs = currentWordStartMs, endMs = null, text = trailing))
             }
         }
 
@@ -68,7 +67,7 @@ object LrcParser {
         }
 
         val cleanText = cleanTextBuilder.toString().trim()
-        return LrcLine(
+        return Lyrics.Line(
             timestampMs = lineStartMs,
             text = cleanText,
             words = wordsWithEnd.takeIf { it.isNotEmpty() }

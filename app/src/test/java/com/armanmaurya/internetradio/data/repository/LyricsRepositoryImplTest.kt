@@ -1,17 +1,20 @@
 package com.armanmaurya.internetradio.data.repository
 
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProvider
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.lyrics.LyricsQuery
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.data.remote.lyrics.LyricsProvider
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsRepositoryImplTest {
+
+    private fun LyricsSearchResult.selectedOrNull(): Lyrics? = (this as? LyricsSearchResult.Found)?.selected
 
     private class FakeProvider(
         override val info: LyricsProviderInfo,
@@ -43,7 +46,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(1000L, "Hello")),
+                    syncedLyrics = listOf(Lyrics.Line(1000L, "Hello")),
                     providerInfo = LyricsProviderInfo("p1", "Provider 1"),
                     locatorToken = "token1"
                 )
@@ -64,7 +67,7 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2))
-        val result = repository.getLyricsForTrack("Track", "Artist")
+        val result = repository.search(LyricsQuery("Track", "Artist")).selectedOrNull()
 
         assertNotNull(result)
         assertEquals("p1", result?.providerInfo?.id)
@@ -81,7 +84,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(1000L, "Line synced only")),
+                    syncedLyrics = listOf(Lyrics.Line(1000L, "Line synced only")),
                     providerInfo = LyricsProviderInfo("p1", "Provider 1"),
                     locatorToken = "token1"
                 )
@@ -95,10 +98,10 @@ class LyricsRepositoryImplTest {
                 Lyrics(
                     plainLyrics = null,
                     syncedLyrics = listOf(
-                        LrcLine(
+                        Lyrics.Line(
                             timestampMs = 1000L,
                             text = "Word synced",
-                            words = listOf(com.armanmaurya.internetradio.domain.model.LrcWord(1000L, 2000L, "Word synced"))
+                            words = listOf(com.armanmaurya.internetradio.domain.lyrics.model.Lyrics.Word(1000L, 2000L, "Word synced"))
                         )
                     ),
                     providerInfo = LyricsProviderInfo("p2", "Provider 2"),
@@ -108,7 +111,7 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2))
-        val result = repository.getLyricsForTrack("Track", "Artist")
+        val result = repository.search(LyricsQuery("Track", "Artist")).selectedOrNull()
 
         assertNotNull(result)
         assertEquals("p2", result?.providerInfo?.id)
@@ -137,7 +140,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(5000L, "Synced")),
+                    syncedLyrics = listOf(Lyrics.Line(5000L, "Synced")),
                     providerInfo = LyricsProviderInfo("p2", "Provider 2"),
                     locatorToken = "token2"
                 )
@@ -145,7 +148,7 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2))
-        val result = repository.getLyricsForTrack("Track", "Artist")
+        val result = repository.search(LyricsQuery("Track", "Artist")).selectedOrNull()
 
         assertNotNull(result)
         assertEquals("p2", result?.providerInfo?.id) // Chose p2 because it had synced lyrics!
@@ -157,7 +160,7 @@ class LyricsRepositoryImplTest {
     fun `resolves exact lyrics by locator`() = runBlocking {
         val targetLyrics = Lyrics(
             plainLyrics = null,
-            syncedLyrics = listOf(LrcLine(2000L, "Exact")),
+            syncedLyrics = listOf(Lyrics.Line(2000L, "Exact")),
             providerInfo = LyricsProviderInfo("p1", "Provider 1"),
             locatorToken = "42"
         )
@@ -170,7 +173,7 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1))
-        val result = repository.getLyricsByLocator("p1:42")
+        val result = repository.getByLocator("p1:42")
 
         assertNotNull(result)
         assertEquals("p1", result?.providerInfo?.id)
@@ -181,8 +184,8 @@ class LyricsRepositoryImplTest {
     @Test
     fun `returns null for invalid locator`() = runBlocking {
         val repository = LyricsRepositoryImpl(emptySet())
-        assertNull(repository.getLyricsByLocator("unknown:123"))
-        assertNull(repository.getLyricsByLocator("invalid"))
+        assertNull(repository.getByLocator("unknown:123"))
+        assertNull(repository.getByLocator("invalid"))
     }
 
     @Test
@@ -194,7 +197,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(1000L, "From P1")),
+                    syncedLyrics = listOf(Lyrics.Line(1000L, "From P1")),
                     providerInfo = LyricsProviderInfo("p1", "Provider 1"),
                     locatorToken = "t1"
                 )
@@ -207,7 +210,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(2000L, "From P2")),
+                    syncedLyrics = listOf(Lyrics.Line(2000L, "From P2")),
                     providerInfo = LyricsProviderInfo("p2", "Provider 2"),
                     locatorToken = "t2"
                 )
@@ -222,7 +225,7 @@ class LyricsRepositoryImplTest {
         }
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2), fakeSettings)
-        val result = repository.getLyricsForTrack("Custom Order Song", "Artist")
+        val result = repository.search(LyricsQuery("Custom Order Song", "Artist")).selectedOrNull()
 
         assertNotNull(result)
         assertEquals("p2", result?.providerInfo?.id)
@@ -234,7 +237,7 @@ class LyricsRepositoryImplTest {
         p2.searchCalls = 0
         fakeSettings.setLyricsProviderEnabled("p2", false)
 
-        val result2 = repository.getLyricsForTrack("Disabled Song", "Artist")
+        val result2 = repository.search(LyricsQuery("Disabled Song", "Artist")).selectedOrNull()
         assertNotNull(result2)
         assertEquals("p1", result2?.providerInfo?.id)
         assertEquals(1, p1.searchCalls)
@@ -242,7 +245,7 @@ class LyricsRepositoryImplTest {
     }
 
     @Test
-    fun `getLyricsSearchResult preserves all provider candidates`() = runBlocking {
+    fun `search preserves all provider candidates`() = runBlocking {
         val p1 = FakeProvider(
             info = LyricsProviderInfo("p1", "Provider 1"),
             priority = 100,
@@ -250,7 +253,7 @@ class LyricsRepositoryImplTest {
             searchResult = {
                 Lyrics(
                     plainLyrics = null,
-                    syncedLyrics = listOf(LrcLine(1000L, "Line from P1")),
+                    syncedLyrics = listOf(Lyrics.Line(1000L, "Line from P1")),
                     providerInfo = LyricsProviderInfo("p1", "Provider 1"),
                     locatorToken = "token1"
                 )
@@ -271,16 +274,17 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2))
-        val searchResult = repository.getLyricsSearchResult("Track", "Artist")
+        val searchResult = repository.search(LyricsQuery("Track", "Artist"))
 
-        assertNotNull(searchResult.selectedLyrics)
-        assertEquals("p1", searchResult.selectedLyrics?.providerInfo?.id)
-        assertEquals(2, searchResult.allCandidates.size)
-        assertEquals(setOf("p1", "p2"), searchResult.allCandidates.map { it.providerInfo.id }.toSet())
+        assertTrue(searchResult is LyricsSearchResult.Found)
+        searchResult as LyricsSearchResult.Found
+        assertEquals("p1", searchResult.selected.providerInfo.id)
+        assertEquals(2, searchResult.candidates.size)
+        assertEquals(setOf("p1", "p2"), searchResult.candidates.map { it.providerInfo.id }.toSet())
     }
 
     @Test
-    fun `getLyricsFromProvider targets specific provider directly`() = runBlocking {
+    fun `getFromProvider targets specific provider directly`() = runBlocking {
         val p1 = FakeProvider(
             info = LyricsProviderInfo("p1", "Provider 1"),
             priority = 100,
@@ -307,7 +311,7 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1, p2))
-        val lyrics = repository.getLyricsFromProvider("p2", "Direct Track", "Direct Artist")
+        val lyrics = repository.getFromProvider("p2", LyricsQuery("Direct Track", "Direct Artist"))
 
         assertNotNull(lyrics)
         assertEquals("p2", lyrics?.providerInfo?.id)
@@ -316,7 +320,7 @@ class LyricsRepositoryImplTest {
     }
 
     @Test
-    fun `getLyricsSearchResult returns cached miss early without re-querying providers`() = runBlocking {
+    fun `search returns cached miss early without re-querying providers`() = runBlocking {
         val p1 = FakeProvider(
             info = LyricsProviderInfo("p1", "Provider 1"),
             priority = 100,
@@ -325,11 +329,11 @@ class LyricsRepositoryImplTest {
         )
 
         val repository = LyricsRepositoryImpl(setOf(p1))
-        val first = repository.getLyricsSearchResult("Missing Song", "Unknown Artist")
-        val second = repository.getLyricsSearchResult("Missing Song", "Unknown Artist")
+        val first = repository.search(LyricsQuery("Missing Song", "Unknown Artist"))
+        val second = repository.search(LyricsQuery("Missing Song", "Unknown Artist"))
 
-        assertNull(first.selectedLyrics)
-        assertNull(second.selectedLyrics)
+        assertEquals(LyricsSearchResult.NotFound, first)
+        assertEquals(LyricsSearchResult.NotFound, second)
         assertEquals(1, p1.searchCalls)
     }
 }

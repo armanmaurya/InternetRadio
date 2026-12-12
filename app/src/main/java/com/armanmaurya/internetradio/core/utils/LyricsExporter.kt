@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import java.io.IOException
 
 object LyricsExporter {

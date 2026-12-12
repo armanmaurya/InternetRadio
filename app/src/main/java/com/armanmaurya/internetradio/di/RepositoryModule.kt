@@ -13,7 +13,7 @@ import com.armanmaurya.internetradio.data.repository.UpdateRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RoomTransactionRunner
 import com.armanmaurya.internetradio.domain.repository.CoverArtRepository
 import com.armanmaurya.internetradio.domain.repository.LibraryRepository
-import com.armanmaurya.internetradio.domain.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository

@@ -46,7 +46,7 @@ import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics.ALL_AVAILABLE_PROVIDERS
 import kotlinx.coroutines.launch
 

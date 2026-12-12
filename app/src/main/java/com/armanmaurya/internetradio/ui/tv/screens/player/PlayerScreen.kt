@@ -82,7 +82,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.components.LoadMoreWhenNearEnd
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel

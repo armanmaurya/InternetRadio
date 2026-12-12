@@ -1,23 +1,22 @@
 package com.armanmaurya.internetradio.data.remote.lyrics
 
-import com.armanmaurya.internetradio.domain.model.LrcLine
-import com.armanmaurya.internetradio.domain.model.LrcWord
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 
 object TtmlParser {
     private val pTagRegex = Regex("""<p\s+[^>]*begin="([^"]+)"[^>]*>(.*?)</p>""", RegexOption.DOT_MATCHES_ALL)
     private val spanTagRegex = Regex("""<span\s+[^>]*begin="([^"]+)"(?:[^>]*end="([^"]+)")?[^>]*>(.*?)</span>""", RegexOption.DOT_MATCHES_ALL)
     private val xmlTagRegex = Regex("""<[^>]+>""")
 
-    fun parse(ttmlContent: String): List<LrcLine> {
+    fun parse(ttmlContent: String): List<Lyrics.Line> {
         if (ttmlContent.isBlank()) return emptyList()
-        val lines = mutableListOf<LrcLine>()
+        val lines = mutableListOf<Lyrics.Line>()
         val pMatches = pTagRegex.findAll(ttmlContent)
         for (match in pMatches) {
             val beginStr = match.groupValues[1]
             val innerContent = match.groupValues[2]
             val lineStartMs = parseTimestampMs(beginStr) ?: continue
 
-            val words = mutableListOf<LrcWord>()
+            val words = mutableListOf<Lyrics.Word>()
             val spanMatches = spanTagRegex.findAll(innerContent).toList()
             if (spanMatches.isNotEmpty()) {
                 for (span in spanMatches) {
@@ -27,7 +26,7 @@ object TtmlParser {
                     val wStart = parseTimestampMs(spanBegin) ?: lineStartMs
                     val wEnd = spanEnd?.let { parseTimestampMs(it) }
                     if (wordText.isNotEmpty()) {
-                        words.add(LrcWord(startMs = wStart, endMs = wEnd, text = wordText))
+                        words.add(Lyrics.Word(startMs = wStart, endMs = wEnd, text = wordText))
                     }
                 }
             }
@@ -39,7 +38,7 @@ object TtmlParser {
             }
             if (rawLineText.isNotBlank()) {
                 lines.add(
-                    LrcLine(
+                    Lyrics.Line(
                         timestampMs = lineStartMs,
                         text = rawLineText,
                         words = words.takeIf { it.isNotEmpty() }

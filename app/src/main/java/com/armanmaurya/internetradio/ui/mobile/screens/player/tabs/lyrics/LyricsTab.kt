@@ -19,7 +19,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
-import com.armanmaurya.internetradio.domain.model.sungFraction
+import com.armanmaurya.internetradio.domain.lyrics.model.sungFraction
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.clipPath
-import com.armanmaurya.internetradio.domain.model.LrcLine
+import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -83,8 +83,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.ui.platform.LocalContext
 import com.armanmaurya.internetradio.core.utils.LyricsExporter
-import com.armanmaurya.internetradio.domain.lyrics.LyricsProviderInfo
-import com.armanmaurya.internetradio.domain.model.Lyrics
+import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -92,7 +91,7 @@ private sealed interface LyricsDisplayState {
     data object Loading : LyricsDisplayState
     data object Error : LyricsDisplayState
     data object NotAvailable : LyricsDisplayState
-    data class Synced(val lines: List<LrcLine>, val lyrics: Lyrics?, val isWordSynced: Boolean) : LyricsDisplayState
+    data class Synced(val lines: List<Lyrics.Line>, val lyrics: Lyrics?, val isWordSynced: Boolean) : LyricsDisplayState
     data class Plain(val plain: String, val lyrics: Lyrics?) : LyricsDisplayState
 }
 
@@ -527,7 +526,7 @@ fun PlainLyricsView(
  * Builds an AnnotatedString highlighting words word-by-word according to song playback time.
  */
 fun buildWordSyncedAnnotatedString(
-    line: LrcLine,
+    line: Lyrics.Line,
     currentSongTime: Long,
     primaryColor: Color,
     dimColor: Color
@@ -611,7 +610,7 @@ fun buildWordSyncedAnnotatedString(
 
 @Composable
 fun SyncedLyricsView(
-    lines: List<LrcLine>,
+    lines: List<Lyrics.Line>,
     listState: LazyListState,
     trackStartTime: Long,
     syncOffsetMs: Long,
