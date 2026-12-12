@@ -228,6 +228,7 @@ fun StationPlayerContent(
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
                         layoutController = layoutController,
+                        widgetPreview = { type -> StationWidgetRegistry.RenderPreview(type) },
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
                         with(StationWidgetRegistry) {

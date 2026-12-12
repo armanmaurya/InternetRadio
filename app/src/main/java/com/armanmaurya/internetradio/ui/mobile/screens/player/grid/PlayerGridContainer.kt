@@ -42,8 +42,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -93,6 +94,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -132,6 +134,7 @@ fun <T : Enum<T>> PlayerGridContainer(
     modifier: Modifier = Modifier,
     categories: Map<T, WidgetCategory>? = null,
     layoutController: PlayerLayoutUiController<T>? = null,
+    widgetPreview: (@Composable (type: T) -> Unit)? = null,
     widgetContent: @Composable (widget: PlacedWidget<T>) -> Unit
 ) {
     BackHandler(enabled = isEditMode) {
@@ -1211,22 +1214,26 @@ fun <T : Enum<T>> PlayerGridContainer(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 152.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(allMetas, key = { it.type.toString() }) { meta ->
                         val alreadyPlaced = !meta.allowMultiple && layout.items.any { it.type == meta.type }
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = if (alreadyPlaced) {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                             } else {
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.surfaceContainerHigh
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .testTag("add_widget_card_${meta.type.name}")
                                 .clickable(enabled = !alreadyPlaced) {
                                     val updated = PlayerGridEngine.addWidget(
                                         layout = layout,
@@ -1246,46 +1253,119 @@ fun <T : Enum<T>> PlayerGridContainer(
                                     showWidgetPicker = false
                                 }
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(12.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(meta.titleRes),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (alreadyPlaced) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                        }
-                                    )
-                                    Text(
-                                        text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(meta.titleRes),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = if (alreadyPlaced) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            }
+                                        )
+                                        Text(
+                                            text = "${meta.defaultColSpan}×${meta.defaultRowSpan}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (alreadyPlaced) {
+                                        Text(
+                                            text = stringResource(R.string.player_grid_widget_added),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
-                                if (alreadyPlaced) {
-                                    Text(
-                                        text = stringResource(R.string.player_grid_widget_added),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Spacer(modifier = Modifier.height(10.dp))
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(88.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val (previewW, previewH) = widgetPreviewSize(
+                                        colSpan = meta.defaultColSpan,
+                                        rowSpan = meta.defaultRowSpan,
+                                        maxWidth = maxWidth,
+                                        maxHeight = maxHeight
                                     )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = previewW, height = previewH)
+                                            .alpha(if (alreadyPlaced) 0.5f else 1f)
+                                            .testTag("add_widget_preview_${meta.type.name}"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (widgetPreview != null) {
+                                            widgetPreview(meta.type)
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(
+                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                        shape = RoundedCornerShape(14.dp)
+                                                    )
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun widgetPreviewSize(
+    colSpan: Int,
+    rowSpan: Int,
+    maxWidth: Dp,
+    maxHeight: Dp
+): Pair<Dp, Dp> {
+    val cols = colSpan.coerceAtLeast(1)
+    val rows = rowSpan.coerceAtLeast(1)
+    return when {
+        cols == 1 && rows == 1 -> {
+            minOf(52.dp, maxWidth) to minOf(54.dp, maxHeight)
+        }
+        rows == 1 -> {
+            val width = (44.dp * cols).coerceAtMost(maxWidth)
+            width to minOf(42.dp, maxHeight)
+        }
+        cols == 1 -> {
+            val height = (42.dp * rows).coerceAtMost(maxHeight)
+            minOf(48.dp, maxWidth) to height
+        }
+        else -> {
+            val aspect = cols.toFloat() / rows.toFloat()
+            val maxAspect = maxWidth / maxHeight
+            if (aspect >= maxAspect) {
+                maxWidth to (maxWidth / aspect).coerceAtMost(maxHeight)
+            } else {
+                (maxHeight * aspect).coerceAtMost(maxWidth) to maxHeight
             }
         }
     }

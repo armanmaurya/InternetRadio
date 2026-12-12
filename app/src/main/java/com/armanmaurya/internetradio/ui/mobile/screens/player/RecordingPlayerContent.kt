@@ -189,6 +189,7 @@ fun RecordingPlayerContent(
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
                         layoutController = layoutController,
+                        widgetPreview = { type -> RecordingWidgetRegistry.RenderPreview(type) },
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->
                         with(RecordingWidgetRegistry) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -111,6 +112,14 @@ class CollapseWidget<T : Enum<T>, D>(
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.KeyboardArrowDown,
+            shape = RoundedCornerShape(12.dp)
+        )
+    }
 }
 
 class PreviousWidget<T : Enum<T>, D>(
@@ -142,6 +151,17 @@ class PreviousWidget<T : Enum<T>, D>(
                 modifier = Modifier.size(26.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.SkipPrevious,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            iconSize = 26.dp
+        )
     }
 }
 
@@ -193,6 +213,11 @@ class PlayPauseWidget<T : Enum<T>, D>(
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewPlayPauseTile()
+    }
 }
 
 class NextWidget<T : Enum<T>, D>(
@@ -224,6 +249,17 @@ class NextWidget<T : Enum<T>, D>(
                 modifier = Modifier.size(26.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.SkipNext,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            iconSize = 26.dp
+        )
     }
 }
 
@@ -341,6 +377,11 @@ class SleepTimerWidget<T : Enum<T>, D>(
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.Default.Timer)
+    }
 }
 
 class VolumeWidget<T : Enum<T>, D>(
@@ -391,6 +432,11 @@ class VolumeWidget<T : Enum<T>, D>(
             onVolumeChange = { onVolumeChange(data, it) },
             onOpenVolumeDialog = { showDialog = true }
         )
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.AutoMirrored.Filled.VolumeUp)
     }
 }
 
@@ -447,6 +493,11 @@ internal class TrackPillWidget<T : Enum<T>, D>(
             horizontalPadding = 0.dp,
             fillHeight = true
         )
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewTrackPill(sampleText = stringResource(R.string.player_widget_track))
     }
 }
 
@@ -603,6 +654,11 @@ internal class LyricsWidget<T : Enum<T>, D>(
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.LYRICS)
+    }
 }
 
 internal fun computePcmRms(samples: FloatArray): Float {
@@ -651,6 +707,11 @@ class WaveformWidget<T : Enum<T>, D>(
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewWaveformBar()
+    }
 }
 
 class BarVisualizerWidget<T : Enum<T>, D>(
@@ -688,6 +749,11 @@ class BarVisualizerWidget<T : Enum<T>, D>(
                 modifier = Modifier.fillMaxSize()
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewEqualizerBar()
     }
 }
 
@@ -729,5 +795,10 @@ class ModeSwitcherWidget<T : Enum<T>, D>(
                 }
             }
         )
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewModeSwitcherPill()
     }
 }

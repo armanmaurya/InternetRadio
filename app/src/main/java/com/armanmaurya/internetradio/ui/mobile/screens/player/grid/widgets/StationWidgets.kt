@@ -231,6 +231,14 @@ object StationTimerInfoWidget : PlayerWidget<StationWidgetType, StationPlayerDat
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewTextTile(
+            text = "128 kbps",
+            trailingArrow = true
+        )
+    }
 }
 
 object StationCastWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -315,6 +323,14 @@ object StationCastWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.Cast,
+            shape = RoundedCornerShape(12.dp)
+        )
+    }
 }
 
 object StationFavoriteWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -343,6 +359,14 @@ object StationFavoriteWidget : PlayerWidget<StationWidgetType, StationPlayerData
                 modifier = Modifier.size(24.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.BookmarkBorder,
+            shape = RoundedCornerShape(12.dp)
+        )
     }
 }
 
@@ -449,6 +473,11 @@ object StationArtworkWidget : PlayerWidget<StationWidgetType, StationPlayerData>
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewArtworkCard()
+    }
 }
 
 object StationTitleWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -488,6 +517,11 @@ object StationTitleWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewTitleBar(label = stringResource(R.string.player_widget_title))
     }
 }
 
@@ -535,6 +569,14 @@ object StationEditWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 modifier = Modifier.size(22.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.Edit,
+            iconSize = 22.dp
+        )
     }
 }
 
@@ -712,6 +754,11 @@ object StationRecordWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.Default.Mic)
+    }
 }
 
 object StationTrackHistoryWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -780,6 +827,11 @@ object StationTrackHistoryWidget : PlayerWidget<StationWidgetType, StationPlayer
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.HISTORY)
+    }
 }
 
 object StationSavedTracksWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -842,6 +894,11 @@ object StationSavedTracksWidget : PlayerWidget<StationWidgetType, StationPlayerD
             onOpenSearch = { title -> selectedTrack = title }
         )
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.SAVED_TRACKS)
+    }
 }
 
 object StationInfoWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
@@ -869,5 +926,10 @@ object StationInfoWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 nestedScrollConnection = nestedScroll
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.INFO)
     }
 }

@@ -215,4 +215,9 @@ object StationWidgetRegistry {
             Content(widget = widget, data = data)
         }
     }
+
+    @Composable
+    fun RenderPreview(type: StationWidgetType) {
+        byType[type]?.Preview()
+    }
 }

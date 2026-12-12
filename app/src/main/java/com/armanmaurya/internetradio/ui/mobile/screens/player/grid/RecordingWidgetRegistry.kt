@@ -179,4 +179,9 @@ object RecordingWidgetRegistry {
             Content(widget = widget, data = data)
         }
     }
+
+    @Composable
+    fun RenderPreview(type: RecordingWidgetType) {
+        byType[type]?.Preview()
+    }
 }

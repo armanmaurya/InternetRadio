@@ -1069,6 +1069,7 @@ class PlayerLayoutSeparationTest {
                     onResetLayout = {},
                     pagerUserScrollEnabled = true,
                     layoutController = controller,
+                    widgetPreview = { StationWidgetRegistry.RenderPreview(it) },
                     modifier = Modifier.fillMaxSize()
                 ) { widget ->
                     androidx.compose.material3.Text(widget.type.name)
@@ -1110,12 +1111,15 @@ class PlayerLayoutSeparationTest {
         compose.waitForIdle()
         org.junit.Assert.assertNull(selectedId)
 
-        // Add Widget sheet renders a flat list without category group headers
+        // Add Widget sheet renders visual preview cards without category group headers
         compose.onNodeWithText("Add Widget").performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("Playback Controls").assertCountEquals(0)
         compose.onAllNodesWithText("Media & Info").assertCountEquals(0)
         compose.onAllNodesWithText("Panels").assertCountEquals(0)
+        compose.onNodeWithTag("add_widget_card_COLLAPSE").assertIsDisplayed()
+        compose.onNodeWithTag("add_widget_preview_COLLAPSE", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("add_widget_preview_TIMER_INFO", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

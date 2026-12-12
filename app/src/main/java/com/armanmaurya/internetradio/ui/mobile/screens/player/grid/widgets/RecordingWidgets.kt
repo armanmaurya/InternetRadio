@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Repeat
@@ -144,6 +145,11 @@ object RecordingSpeedWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerD
             }
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewTextTile(text = "1.0x")
+    }
 }
 
 object RecordingGoToWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -177,6 +183,15 @@ object RecordingGoToWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerDa
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.Default.NearMe,
+            shape = RoundedCornerShape(12.dp),
+            iconSize = 20.dp
+        )
+    }
 }
 
 object RecordingArtworkWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -209,6 +224,11 @@ object RecordingArtworkWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
                 onToggleCoverArt = { showCoverArt = !showCoverArt }
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewArtworkCard()
     }
 }
 
@@ -248,6 +268,11 @@ object RecordingTitleWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerD
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewTitleBar(label = stringResource(R.string.player_widget_title))
+    }
 }
 
 object RecordingNoteWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -286,6 +311,14 @@ object RecordingNoteWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerDa
             onOpenNoteDialog = { showNoteDialog = true }
         )
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(
+            icon = Icons.AutoMirrored.Filled.Notes,
+            iconSize = 22.dp
+        )
+    }
 }
 
 object RecordingRewind5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -322,6 +355,11 @@ object RecordingRewind5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlay
                 modifier = Modifier.size(24.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.Default.Replay5)
     }
 }
 
@@ -386,6 +424,11 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
             modifier = Modifier.fillMaxSize()
         )
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewSeekBarPill()
+    }
 }
 
 object RecordingForward5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -426,6 +469,11 @@ object RecordingForward5sWidget : PlayerWidget<RecordingWidgetType, RecordingPla
                 modifier = Modifier.size(24.dp)
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.Default.Forward5)
     }
 }
 
@@ -468,6 +516,11 @@ object RecordingLoopWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerDa
             )
         }
     }
+
+    @Composable
+    override fun Preview() {
+        PreviewIconTile(icon = Icons.Default.Repeat)
+    }
 }
 
 object RecordingTracksWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
@@ -497,6 +550,11 @@ object RecordingTracksWidget : PlayerWidget<RecordingWidgetType, RecordingPlayer
                 onSeek = data.onSeek
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.HISTORY)
     }
 }
 
@@ -532,5 +590,10 @@ object RecordingInfoWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerDa
                 }
             )
         }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.INFO)
     }
 }

@@ -48,4 +48,7 @@ abstract class PlayerWidget<T : Enum<T>, in D>(
         widget: PlacedWidget<T>,
         data: D
     )
+
+    @Composable
+    open fun Preview() {}
 }
