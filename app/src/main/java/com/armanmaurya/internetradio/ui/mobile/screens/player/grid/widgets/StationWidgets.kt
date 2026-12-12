@@ -19,8 +19,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,9 +62,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
@@ -532,11 +538,40 @@ object StationEditWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
     }
 }
 
+private fun formatElapsedRecordingTimer(seconds: Long): String {
+    val safeSeconds = seconds.coerceAtLeast(0L)
+    val hours = safeSeconds / 3600
+    val minutes = (safeSeconds % 3600) / 60
+    val secs = safeSeconds % 60
+    return if (hours > 0) {
+        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, secs)
+    } else {
+        String.format(Locale.US, "%02d:%02d", minutes, secs)
+    }
+}
+
+@Composable
+private fun RecordingTimerText(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = style.copy(fontFeatureSettings = "tnum"),
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        softWrap = false,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+    )
+}
+
 object StationRecordWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
     type = StationWidgetType.RECORD,
     titleRes = R.string.player_widget_record,
     category = WidgetCategory.CONTROLS,
-    minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
+    minColSpan = 1, minRowSpan = 1, maxColSpan = 4, maxRowSpan = 2,
     defaultColSpan = 1, defaultRowSpan = 1
 ) {
     @Composable
@@ -545,6 +580,19 @@ object StationRecordWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
         data: StationPlayerData
     ) {
         val isRecording by data.isRecording.collectAsStateWithLifecycle()
+        val recordingDuration by data.recordingDuration.collectAsStateWithLifecycle()
+        val timerText = formatElapsedRecordingTimer(recordingDuration)
+        val hasHours = recordingDuration >= 3600L
+        val recordCd = stringResource(
+            if (isRecording) R.string.action_stop_recording else R.string.player_cd_record
+        )
+        val recordLabel = stringResource(R.string.player_widget_record)
+        val compactTimerStyle = if (hasHours) {
+            MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+        } else {
+            MaterialTheme.typography.labelMedium
+        }
+
         FilledTonalIconToggleButton(
             checked = isRecording,
             onCheckedChange = { data.onToggleRecording() },
@@ -559,13 +607,109 @@ object StationRecordWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 checkedContainerColor = MaterialTheme.colorScheme.error,
                 checkedContentColor = MaterialTheme.colorScheme.onError
             ),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics { contentDescription = recordCd }
         ) {
-            Icon(
-                imageVector = Icons.Default.Mic,
-                contentDescription = stringResource(R.string.player_cd_record),
-                modifier = Modifier.size(24.dp)
-            )
+            when {
+                // 1x1: swap icon for centered timer while recording
+                widget.colSpan == 1 && widget.rowSpan == 1 -> {
+                    AnimatedContent(
+                        targetState = isRecording,
+                        label = "RecordButton1x1Transition"
+                    ) { recording ->
+                        if (recording) {
+                            RecordingTimerText(
+                                text = timerText,
+                                style = compactTimerStyle,
+                                modifier = Modifier.padding(horizontal = 2.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Wide single-row (2x1, 3x1, 4x1)
+                widget.colSpan >= 2 && widget.rowSpan == 1 -> {
+                    val isExtraWide = widget.colSpan >= 3
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (isExtraWide) 8.dp else 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = null,
+                            modifier = Modifier.size(if (isExtraWide) 22.dp else if (isRecording) 18.dp else 24.dp)
+                        )
+                        AnimatedVisibility(visible = isRecording || isExtraWide) {
+                            val labelStyle = if (isExtraWide) {
+                                MaterialTheme.typography.labelLarge
+                            } else {
+                                MaterialTheme.typography.labelMedium
+                            }
+                            RecordingTimerText(
+                                text = if (isRecording) timerText else recordLabel,
+                                style = labelStyle
+                            )
+                        }
+                    }
+                }
+
+                // Tall single-column (1x2)
+                widget.colSpan == 1 && widget.rowSpan >= 2 -> {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = null,
+                            modifier = Modifier.size(if (isRecording) 22.dp else 28.dp)
+                        )
+                        AnimatedVisibility(visible = isRecording) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                RecordingTimerText(
+                                    text = timerText,
+                                    style = compactTimerStyle
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Large (2x2+)
+                else -> {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val largeStyle = if (isRecording) {
+                            MaterialTheme.typography.titleMedium
+                        } else {
+                            MaterialTheme.typography.labelLarge
+                        }
+                        RecordingTimerText(
+                            text = if (isRecording) timerText else recordLabel,
+                            style = largeStyle
+                        )
+                    }
+                }
+            }
         }
     }
 }

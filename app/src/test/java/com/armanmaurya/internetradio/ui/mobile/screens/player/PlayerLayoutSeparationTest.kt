@@ -1268,4 +1268,112 @@ class PlayerLayoutSeparationTest {
         compose.waitForIdle()
         org.junit.Assert.assertEquals(ActivePlaybackMode.STATION, activeMode)
     }
+
+    @Test
+    fun `recording timer is isolated to record widget and adapts across button sizes`() {
+        val station = testStation()
+        val isRecordingFlow = MutableStateFlow(false)
+        val recordingDurationFlow = MutableStateFlow(75L)
+        var gridLayout by mutableStateOf(
+            PlayerGridLayout(
+                pageCount = 1,
+                items = listOf(
+                    PlacedWidget("wave", StationWidgetType.WAVEFORM, page = 0, col = 0, row = 0, colSpan = 6, rowSpan = 1),
+                    PlacedWidget("rec", StationWidgetType.RECORD, page = 0, col = 0, row = 1, colSpan = 1, rowSpan = 1)
+                )
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(station, overlayHost) {
+                    StationPlayerData(
+                        session = MutableStateFlow(
+                            PlaybackSession(
+                                currentStation = station,
+                                currentPlaylist = listOf(station),
+                                currentPlaylistIndex = 0,
+                                isPlaying = true
+                            )
+                        ),
+                        isRecording = isRecordingFlow,
+                        recordingDuration = recordingDurationFlow,
+                        overlayHost = overlayHost
+                    )
+                }
+                StationPlayerContent(
+                    isWidescreen = false,
+                    data = data,
+                    progress = 1f,
+                    onExpand = {},
+                    gridLayout = gridLayout
+                )
+            }
+        }
+
+        // Idle 1x1: no timer displayed
+        compose.waitForIdle()
+        compose.onAllNodesWithText("01:15").assertCountEquals(0)
+
+        // Recording 1x1 (Option A): timer appears inside record widget only (single occurrence, not in waveform)
+        isRecordingFlow.value = true
+        compose.waitForIdle()
+        compose.onAllNodesWithText("01:15").assertCountEquals(1)
+        compose.onNodeWithText("01:15").assertIsDisplayed()
+
+        // Hour-long formatting on 1x1
+        recordingDurationFlow.value = 3665L
+        compose.waitForIdle()
+        compose.onNodeWithText("1:01:05").assertIsDisplayed()
+
+        // 2x1 wide
+        recordingDurationFlow.value = 75L
+        gridLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("wave", StationWidgetType.WAVEFORM, page = 0, col = 0, row = 0, colSpan = 6, rowSpan = 1),
+                PlacedWidget("rec", StationWidgetType.RECORD, page = 0, col = 0, row = 1, colSpan = 2, rowSpan = 1)
+            )
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("01:15").assertIsDisplayed()
+
+        // 3x1 idle shows "Record" label, recording shows timer
+        isRecordingFlow.value = false
+        gridLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("rec", StationWidgetType.RECORD, page = 0, col = 0, row = 1, colSpan = 3, rowSpan = 1)
+            )
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("Record").assertIsDisplayed()
+
+        // 1x2 tall
+        isRecordingFlow.value = true
+        gridLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("rec", StationWidgetType.RECORD, page = 0, col = 0, row = 1, colSpan = 1, rowSpan = 2)
+            )
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("01:15").assertIsDisplayed()
+
+        // 2x2 large: idle shows "Record", recording shows timer
+        isRecordingFlow.value = false
+        gridLayout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("rec", StationWidgetType.RECORD, page = 0, col = 0, row = 1, colSpan = 2, rowSpan = 2)
+            )
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("Record").assertIsDisplayed()
+
+        isRecordingFlow.value = true
+        compose.waitForIdle()
+        compose.onNodeWithText("01:15").assertIsDisplayed()
+    }
 }

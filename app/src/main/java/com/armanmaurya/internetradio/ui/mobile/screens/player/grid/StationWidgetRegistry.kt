@@ -107,9 +107,7 @@ object StationWidgetRegistry {
         WaveformWidget(
             type = StationWidgetType.WAVEFORM,
             audioFrameFlow = { it.audioFrame },
-            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
-            isRecordingFlow = { it.isRecording },
-            recordingDurationFlow = { it.recordingDuration }
+            isPlayingFlow = ::stationEffectiveIsPlayingFlow
         ),
         BarVisualizerWidget(
             type = StationWidgetType.BAR_VISUALIZER,

@@ -7,20 +7,14 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,7 +82,6 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.Lyrics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.sqrt
 
 class CollapseWidget<T : Enum<T>, D>(
@@ -624,9 +617,7 @@ internal fun computePcmRms(samples: FloatArray): Float {
 class WaveformWidget<T : Enum<T>, D>(
     type: T,
     private val audioFrameFlow: (D) -> Flow<AudioSampleFrame>,
-    private val isPlayingFlow: (D) -> Flow<Boolean>,
-    private val isRecordingFlow: ((D) -> Flow<Boolean>)? = null,
-    private val recordingDurationFlow: ((D) -> Flow<Long>)? = null
+    private val isPlayingFlow: (D) -> Flow<Boolean>
 ) : PlayerWidget<T, D>(
     type = type,
     titleRes = R.string.player_widget_waveform,
@@ -639,62 +630,25 @@ class WaveformWidget<T : Enum<T>, D>(
         val audioFrame by remember(data) { audioFrameFlow(data) }
             .collectAsStateWithLifecycle(initialValue = AudioSampleFrame.EMPTY)
         val isPlaying by remember(data) { isPlayingFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
-        val isRecording = isRecordingFlow?.let { provider ->
-            remember(data) { provider(data) }.collectAsStateWithLifecycle(initialValue = false).value
-        } ?: false
-        val recordingDuration = recordingDurationFlow?.let { provider ->
-            remember(data) { provider(data) }.collectAsStateWithLifecycle(initialValue = 0L).value
-        } ?: 0L
 
         val activeAmplitude = remember(audioFrame, isPlaying) {
             if (!isPlaying || audioFrame.isEmpty) 0f else computePcmRms(audioFrame.samples)
         }
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    color = if (isRecording) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     shape = RoundedCornerShape(16.dp)
                 )
                 .clip(RoundedCornerShape(16.dp))
-                .padding(
-                    start = 0.dp,
-                    end = if (isRecording) 14.dp else 0.dp,
-                    top = 4.dp,
-                    bottom = 4.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(vertical = 4.dp),
+            contentAlignment = Alignment.Center
         ) {
             ScrollingWaveform(
                 amplitude = activeAmplitude,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                barColor = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                emptyColor = if (isRecording) MaterialTheme.colorScheme.error.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                modifier = Modifier.fillMaxSize()
             )
-            AnimatedVisibility(
-                visible = isRecording,
-                enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-                exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(modifier = Modifier.width(16.dp))
-                    val formattedDuration = String.format(
-                        Locale.getDefault(),
-                        "%02d:%02d",
-                        recordingDuration / 60,
-                        recordingDuration % 60
-                    )
-                    Text(
-                        text = formattedDuration,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
         }
     }
 }
