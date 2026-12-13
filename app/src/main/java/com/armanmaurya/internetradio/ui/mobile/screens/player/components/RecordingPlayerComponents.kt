@@ -741,10 +741,11 @@ internal fun WaterWaveProgressPill(
     onScrubEnd: () -> Unit,
     onScrubCancel: () -> Unit,
     onTapSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animateWave: Boolean = true
 ) {
     val waveAmplitudeState = animateFloatAsState(
-        targetValue = if (isPlaying || isScrubbing) 1f else 0f,
+        targetValue = if (animateWave && (isPlaying || isScrubbing)) 1f else 0f,
         label = "waterWaveAmplitude"
     )
     val latestIsPlaying by rememberUpdatedState(isPlaying)

@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clipToBounds
@@ -22,6 +23,8 @@ import androidx.compose.ui.draw.clipToBounds
 fun ScrollingWaveform(
     amplitude: Float,
     modifier: Modifier = Modifier,
+    barWidth: Dp = 3.dp,
+    spacing: Dp = 3.dp,
     barColor: Color = MaterialTheme.colorScheme.primary,
     emptyColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
 ) {
@@ -38,8 +41,6 @@ fun ScrollingWaveform(
             .clipToBounds(),
         contentAlignment = Alignment.CenterStart
     ) {
-        val barWidth = 3.dp
-        val spacing = 3.dp
         val barWithSpacing = barWidth + spacing
         
         // Calculate exactly how many bars can fit in the available width, plus one to cover fractional edge space

@@ -73,6 +73,28 @@ private class FakePlayerLayoutDao : PlayerLayoutDao {
 class PlayerLayoutPersistenceTest {
 
     @Test
+    fun `widget settings survive encode and decode`() {
+        val layout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget(
+                    id = "viz",
+                    type = StationWidgetType.BAR_VISUALIZER,
+                    page = 0, col = 0, row = 0, colSpan = 4, rowSpan = 1,
+                    settings = mapOf("background" to "false")
+                ),
+                PlacedWidget("play", StationWidgetType.PLAY_PAUSE, 0, 0, 1, 2, 1)
+            )
+        )
+
+        val decoded = PlayerLayoutBackupCodec.decodeStationLayout(PlayerLayoutBackupCodec.encodeLayout(layout))
+
+        assertNotNull(decoded)
+        assertEquals(layout.items[0].settings, decoded!!.items.first { it.id == "viz" }.settings)
+        assertTrue(decoded.items.first { it.id == "play" }.settings.isEmpty())
+    }
+
+    @Test
     fun `persists multiple layouts, switches active, duplicates, renames, and resets to default`() = runTest {
         val dao = FakePlayerLayoutDao()
         val repo = PlayerLayoutRepositoryImpl(dao)

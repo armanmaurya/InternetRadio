@@ -15,16 +15,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -45,9 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
@@ -64,6 +71,12 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.components.formatP
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.rememberSmoothRecordingFraction
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.AdaptiveNoteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BindWidgetOverlay
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.CommonWidgetSettings
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.titleTextStyle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.SeekBarStyle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.SeekBarTime
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.SkipInterval
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.setting
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridCardFrame
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerWidget
@@ -199,7 +212,8 @@ object RecordingArtworkWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
     titleRes = R.string.player_widget_artwork,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 10,
-    defaultColSpan = 4, defaultRowSpan = 5
+    defaultColSpan = 4, defaultRowSpan = 5,
+    settings = listOf(CommonWidgetSettings.artworkCorner, CommonWidgetSettings.artworkShowsTrackCover)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -209,12 +223,13 @@ object RecordingArtworkWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
         val folderArtworkUri by data.folderArtworkUri.collectAsStateWithLifecycle()
         val activeTrack by data.activeTrack.collectAsStateWithLifecycle()
         val showStationThumbnails = LocalAppPreferences.current.showStationThumbnails
-        var showCoverArt by rememberSaveable { mutableStateOf(false) }
+        val trackCoverByDefault = widget.setting(CommonWidgetSettings.artworkShowsTrackCover)
+        var showCoverArt by rememberSaveable(trackCoverByDefault) { mutableStateOf(trackCoverByDefault) }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(widget.setting(CommonWidgetSettings.artworkCorner).shape)
         ) {
             RecordingArtworkContent(
                 folderArtworkUri = folderArtworkUri,
@@ -237,7 +252,8 @@ object RecordingTitleWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerD
     titleRes = R.string.player_widget_title,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-    defaultColSpan = 5, defaultRowSpan = 1
+    defaultColSpan = 5, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.titleTextSize, CommonWidgetSettings.textAlign, CommonWidgetSettings.marquee)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -257,14 +273,18 @@ object RecordingTitleWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerD
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.CenterStart
         ) {
+            val marquee = widget.setting(CommonWidgetSettings.marquee)
             Text(
                 text = fileName,
-                style = if (widget.rowSpan >= 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                style = titleTextStyle(widget.setting(CommonWidgetSettings.titleTextSize), widget.rowSpan),
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
+                textAlign = widget.setting(CommonWidgetSettings.textAlign).textAlign,
                 maxLines = 1,
+                overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (marquee) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
             )
         }
     }
@@ -321,12 +341,27 @@ object RecordingNoteWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerDa
     }
 }
 
-object RecordingRewind5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
-    type = RecordingWidgetType.REWIND_5S,
-    titleRes = R.string.player_widget_rewind_5s,
+private val SkipInterval.rewindIcon: ImageVector
+    get() = when (this) {
+        SkipInterval.SECONDS_5 -> Icons.Default.Replay5
+        SkipInterval.SECONDS_10 -> Icons.Default.Replay10
+        SkipInterval.SECONDS_30 -> Icons.Default.Replay30
+    }
+
+private val SkipInterval.forwardIcon: ImageVector
+    get() = when (this) {
+        SkipInterval.SECONDS_5 -> Icons.Default.Forward5
+        SkipInterval.SECONDS_10 -> Icons.Default.Forward10
+        SkipInterval.SECONDS_30 -> Icons.Default.Forward30
+    }
+
+object RecordingRewindWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
+    type = RecordingWidgetType.REWIND,
+    titleRes = R.string.player_widget_rewind,
     category = WidgetCategory.CONTROLS,
     minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-    defaultColSpan = 1, defaultRowSpan = 1
+    defaultColSpan = 1, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.skipInterval)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -334,10 +369,11 @@ object RecordingRewind5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlay
         data: RecordingPlayerData
     ) {
         val currentPositionMs by data.currentPositionMs.collectAsStateWithLifecycle()
+        val interval = widget.setting(CommonWidgetSettings.skipInterval)
         FilledTonalIconButton(
             onClick = {
                 val basePos = data.getPositionRealtime?.invoke() ?: currentPositionMs
-                data.onSeek((basePos - 5_000L).coerceAtLeast(0L))
+                data.onSeek((basePos - interval.millis).coerceAtLeast(0L))
             },
             shapes = IconButtonShapes(
                 shape = RoundedCornerShape(16.dp),
@@ -350,8 +386,8 @@ object RecordingRewind5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlay
             modifier = Modifier.fillMaxSize()
         ) {
             Icon(
-                imageVector = Icons.Default.Replay5,
-                contentDescription = stringResource(R.string.recording_cd_rewind_5s),
+                imageVector = interval.rewindIcon,
+                contentDescription = stringResource(R.string.recording_cd_rewind_seconds, interval.seconds),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -368,7 +404,8 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
     titleRes = R.string.player_widget_seek_bar,
     category = WidgetCategory.CONTROLS,
     minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-    defaultColSpan = 4, defaultRowSpan = 1
+    defaultColSpan = 4, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.seekBarStyle, CommonWidgetSettings.seekBarTime)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -399,7 +436,14 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
             currentPositionMs
         }
         val elapsedText = DateUtils.formatElapsedTime((displayPosMs / 1000L).coerceAtLeast(0L))
-        val totalText = if (effectiveDuration > 1L) DateUtils.formatElapsedTime(effectiveDuration / 1000L) else "00:00"
+        val totalText = when {
+            effectiveDuration <= 1L -> "00:00"
+            widget.setting(CommonWidgetSettings.seekBarTime) == SeekBarTime.REMAINING -> {
+                val remainingSec = ((effectiveDuration - displayPosMs) / 1000L).coerceAtLeast(0L)
+                "-" + DateUtils.formatElapsedTime(remainingSec)
+            }
+            else -> DateUtils.formatElapsedTime(effectiveDuration / 1000L)
+        }
 
         WaterWaveProgressPill(
             recordingUri = target.uri,
@@ -421,7 +465,8 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
             },
             onScrubCancel = { isScrubbing = false },
             onTapSeek = { frac -> data.onSeek((frac * effectiveDuration).toLong()) },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            animateWave = widget.setting(CommonWidgetSettings.seekBarStyle) == SeekBarStyle.WAVE
         )
     }
 
@@ -431,12 +476,13 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
     }
 }
 
-object RecordingForward5sWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
-    type = RecordingWidgetType.FORWARD_5S,
-    titleRes = R.string.player_widget_forward_5s,
+object RecordingForwardWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerData>(
+    type = RecordingWidgetType.FORWARD,
+    titleRes = R.string.player_widget_forward,
     category = WidgetCategory.CONTROLS,
     minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-    defaultColSpan = 1, defaultRowSpan = 1
+    defaultColSpan = 1, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.skipInterval)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -447,11 +493,12 @@ object RecordingForward5sWidget : PlayerWidget<RecordingWidgetType, RecordingPla
         val currentPositionMs by data.currentPositionMs.collectAsStateWithLifecycle()
         val durationMs by data.durationMs.collectAsStateWithLifecycle()
         val effectiveDuration = effectiveRecordingDuration(recording, durationMs)
+        val interval = widget.setting(CommonWidgetSettings.skipInterval)
 
         FilledTonalIconButton(
             onClick = {
                 val basePos = data.getPositionRealtime?.invoke() ?: currentPositionMs
-                data.onSeek((basePos + 5_000L).coerceAtMost(effectiveDuration))
+                data.onSeek((basePos + interval.millis).coerceAtMost(effectiveDuration))
             },
             shapes = IconButtonShapes(
                 shape = RoundedCornerShape(16.dp),
@@ -464,8 +511,8 @@ object RecordingForward5sWidget : PlayerWidget<RecordingWidgetType, RecordingPla
             modifier = Modifier.fillMaxSize()
         ) {
             Icon(
-                imageVector = Icons.Default.Forward5,
-                contentDescription = stringResource(R.string.recording_cd_forward_5s),
+                imageVector = interval.forwardIcon,
+                contentDescription = stringResource(R.string.recording_cd_forward_seconds, interval.seconds),
                 modifier = Modifier.size(24.dp)
             )
         }

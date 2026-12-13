@@ -16,12 +16,12 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.NextW
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.PlayPauseWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.PreviousWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingArtworkWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingForward5sWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingForwardWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingGoToWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingInfoWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingLoopWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingNoteWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingRewind5sWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingRewindWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingSeekBarWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingSpeedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingTitleWidget
@@ -66,9 +66,9 @@ object RecordingWidgetRegistry {
                 canSearch = activeTrackText != null
             )
         },
-        RecordingRewind5sWidget,
+        RecordingRewindWidget,
         RecordingSeekBarWidget,
-        RecordingForward5sWidget,
+        RecordingForwardWidget,
         WaveformWidget(
             type = RecordingWidgetType.WAVEFORM,
             audioFrameFlow = { it.audioFrame },

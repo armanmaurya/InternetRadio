@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -176,6 +177,7 @@ fun <T : Enum<T>> PlayerGridContainer(
     var resizeDelta by remember { mutableStateOf(Offset.Zero) }
     var showWidgetPicker by remember { mutableStateOf(false) }
     var showLayoutsSheet by remember { mutableStateOf(false) }
+    var settingsWidgetId by remember { mutableStateOf<String?>(null) }
 
     val pendingDropOffsets = remember { mutableStateMapOf<String, Offset>() }
     var pendingCommittedLayout by remember { mutableStateOf<PlayerGridLayout<T>?>(null) }
@@ -191,6 +193,7 @@ fun <T : Enum<T>> PlayerGridContainer(
     LaunchedEffect(isEditMode) {
         if (!isEditMode) {
             selectedWidgetId = null
+            settingsWidgetId = null
             draggingWidgetId = null
             dragOriginPage = null
             dragStartFingerXInPage = null
@@ -956,6 +959,29 @@ fun <T : Enum<T>> PlayerGridContainer(
                                             )
                                         }
                                     }
+
+                                    // Drawn after the resize handles so it stays tappable where it meets the top handle
+                                    if (catalog[widget.type]?.settings?.isNotEmpty() == true) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = (-24).dp, y = (-4).dp)
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                                .border(1.dp, MaterialTheme.colorScheme.secondary, CircleShape)
+                                                .clickable { settingsWidgetId = widget.id }
+                                                .testTag("player_grid_widget_settings_${widget.id}")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Tune,
+                                                contentDescription = stringResource(R.string.player_grid_cd_widget_settings),
+                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1170,6 +1196,22 @@ fun <T : Enum<T>> PlayerGridContainer(
                 }
             }
         }
+    }
+
+    val settingsWidget = settingsWidgetId?.let { id -> layout.items.firstOrNull { it.id == id } }
+    val settingsMeta = settingsWidget?.let { catalog[it.type] }
+    if (settingsWidget != null && settingsMeta != null && settingsMeta.settings.isNotEmpty()) {
+        WidgetSettingsBottomSheet(
+            title = stringResource(settingsMeta.titleRes),
+            settings = settingsMeta.settings,
+            values = settingsWidget.settings,
+            onValuesChange = { updated ->
+                onLayoutChange(PlayerGridEngine.updateWidgetSettings(currentLayout, settingsWidget.id, updated))
+            },
+            onDismiss = { settingsWidgetId = null }
+        )
+    } else if (settingsWidgetId != null && settingsWidget == null) {
+        LaunchedEffect(settingsWidgetId) { settingsWidgetId = null }
     }
 
     if (showLayoutsSheet && layoutController != null) {

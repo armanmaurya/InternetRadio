@@ -30,6 +30,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
@@ -70,6 +72,11 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.components.VolumeD
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.AdaptiveModeSwitcherWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.AdaptiveVolumeWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BindWidgetOverlay
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.CommonWidgetSettings
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayButtonShape
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayButtonStyle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.SkipButtonStyle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.setting
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridCardFrame
@@ -122,6 +129,46 @@ class CollapseWidget<T : Enum<T>, D>(
     }
 }
 
+/** Expressive icon button of the chosen variant; all variants share the same morphing shapes. */
+@Composable
+private fun SkipIconButton(
+    style: SkipButtonStyle,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val shapes = IconButtonDefaults.shapes(
+        shape = IconButtonDefaults.mediumRoundShape,
+        pressedShape = IconButtonDefaults.mediumPressedShape
+    )
+    when (style) {
+        SkipButtonStyle.FILLED -> FilledIconButton(
+            onClick = onClick, enabled = enabled, shapes = shapes, modifier = modifier, content = content
+        )
+        SkipButtonStyle.TONAL -> FilledTonalIconButton(
+            onClick = onClick, enabled = enabled, shapes = shapes, modifier = modifier, content = content
+        )
+        SkipButtonStyle.STANDARD -> IconButton(
+            onClick = onClick, enabled = enabled, shapes = shapes, modifier = modifier, content = content
+        )
+    }
+}
+
+@Composable
+private fun PlayButtonShape.toggleShapes(): IconToggleButtonShapes = when (this) {
+    PlayButtonShape.ROUND -> IconButtonDefaults.toggleableShapes(
+        shape = IconButtonDefaults.mediumRoundShape,
+        pressedShape = IconButtonDefaults.mediumPressedShape,
+        checkedShape = IconButtonDefaults.mediumSelectedRoundShape
+    )
+    PlayButtonShape.SQUARE -> IconButtonDefaults.toggleableShapes(
+        shape = IconButtonDefaults.mediumSquareShape,
+        pressedShape = IconButtonDefaults.mediumPressedShape,
+        checkedShape = IconButtonDefaults.mediumSelectedSquareShape
+    )
+}
+
 class PreviousWidget<T : Enum<T>, D>(
     type: T,
     private val hasPreviousFlow: (D) -> Flow<Boolean>,
@@ -131,18 +178,16 @@ class PreviousWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_previous,
     category = WidgetCategory.CONTROLS,
     minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-    defaultColSpan = 1, defaultRowSpan = 1
+    defaultColSpan = 1, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.skipButtonStyle)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
         val enabled by remember(data) { hasPreviousFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
-        FilledIconButton(
+        SkipIconButton(
+            style = widget.setting(CommonWidgetSettings.skipButtonStyle),
             onClick = { onPrevious(data) },
             enabled = enabled,
-            shapes = IconButtonShapes(
-                shape = CircleShape,
-                pressedShape = RoundedCornerShape(12.dp)
-            ),
             modifier = Modifier.fillMaxSize()
         ) {
             Icon(
@@ -175,7 +220,8 @@ class PlayPauseWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_play_pause,
     category = WidgetCategory.CONTROLS,
     minColSpan = 1, minRowSpan = 1, maxColSpan = 4, maxRowSpan = 2,
-    defaultColSpan = 2, defaultRowSpan = 1
+    defaultColSpan = 2, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.playButtonShape, CommonWidgetSettings.playButtonStyle)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
@@ -183,26 +229,12 @@ class PlayPauseWidget<T : Enum<T>, D>(
         val isLoading by remember(data) { isLoadingFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
         val iconSize = if (widget.rowSpan >= 2) 36.dp else 28.dp
 
-        FilledIconToggleButton(
-            checked = isPlaying,
-            onCheckedChange = { onTogglePlayPause(data) },
-            shapes = IconToggleButtonShapes(
-                shape = CircleShape,
-                pressedShape = RoundedCornerShape(8.dp),
-                checkedShape = RoundedCornerShape(16.dp)
-            ),
-            colors = IconButtonDefaults.filledIconToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                checkedContainerColor = MaterialTheme.colorScheme.primary,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier.fillMaxSize()
-        ) {
+        val shapes = widget.setting(CommonWidgetSettings.playButtonShape).toggleShapes()
+        val icon: @Composable () -> Unit = {
             if (isLoading) {
                 LoadingIndicator(
                     modifier = Modifier.size(if (widget.rowSpan >= 2) 32.dp else 24.dp),
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = LocalContentColor.current
                 )
             } else {
                 Icon(
@@ -211,6 +243,35 @@ class PlayPauseWidget<T : Enum<T>, D>(
                     modifier = Modifier.size(iconSize)
                 )
             }
+        }
+        // Playing keeps the resting colors so the expressive shape morph alone signals state.
+        when (widget.setting(CommonWidgetSettings.playButtonStyle)) {
+            PlayButtonStyle.FILLED -> FilledIconToggleButton(
+                checked = isPlaying,
+                onCheckedChange = { onTogglePlayPause(data) },
+                shapes = shapes,
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.fillMaxSize(),
+                content = icon
+            )
+            PlayButtonStyle.TONAL -> FilledTonalIconToggleButton(
+                checked = isPlaying,
+                onCheckedChange = { onTogglePlayPause(data) },
+                shapes = shapes,
+                colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                modifier = Modifier.fillMaxSize(),
+                content = icon
+            )
         }
     }
 
@@ -229,18 +290,16 @@ class NextWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_next,
     category = WidgetCategory.CONTROLS,
     minColSpan = 1, minRowSpan = 1, maxColSpan = 2, maxRowSpan = 2,
-    defaultColSpan = 1, defaultRowSpan = 1
+    defaultColSpan = 1, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.skipButtonStyle)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
         val enabled by remember(data) { hasNextFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
-        FilledIconButton(
+        SkipIconButton(
+            style = widget.setting(CommonWidgetSettings.skipButtonStyle),
             onClick = { onNext(data) },
             enabled = enabled,
-            shapes = IconButtonShapes(
-                shape = CircleShape,
-                pressedShape = RoundedCornerShape(12.dp)
-            ),
             modifier = Modifier.fillMaxSize()
         ) {
             Icon(
@@ -535,7 +594,8 @@ internal class LyricsWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_lyrics,
     category = WidgetCategory.PANELS,
     minColSpan = 3, minRowSpan = 3, maxColSpan = Int.MAX_VALUE, maxRowSpan = Int.MAX_VALUE,
-    defaultColSpan = 6, defaultRowSpan = defaultRowSpan
+    defaultColSpan = 6, defaultRowSpan = defaultRowSpan,
+    settings = listOf(CommonWidgetSettings.lyricsTextSize, CommonWidgetSettings.lyricsAlign)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
@@ -650,7 +710,9 @@ internal class LyricsWidget<T : Enum<T>, D>(
                 onResetQuery = {
                     customQuery = null
                     selectedProviderId = null
-                }
+                },
+                lineStyle = widget.setting(CommonWidgetSettings.lyricsTextSize).lyricsStyle,
+                lineAlign = widget.setting(CommonWidgetSettings.lyricsAlign).textAlign
             )
         }
     }
@@ -670,6 +732,17 @@ internal fun computePcmRms(samples: FloatArray): Float {
     return sqrt(sumSquares / samples.size).toFloat().coerceIn(0f, 1f)
 }
 
+@Composable
+private fun Modifier.visualizerBackground(show: Boolean): Modifier =
+    if (show) {
+        background(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            shape = RoundedCornerShape(16.dp)
+        ).clip(RoundedCornerShape(16.dp))
+    } else {
+        clip(RoundedCornerShape(16.dp))
+    }
+
 class WaveformWidget<T : Enum<T>, D>(
     type: T,
     private val audioFrameFlow: (D) -> Flow<AudioSampleFrame>,
@@ -679,7 +752,8 @@ class WaveformWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_waveform,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 3,
-    defaultColSpan = 5, defaultRowSpan = 1
+    defaultColSpan = 5, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.lineThickness, CommonWidgetSettings.showBackground)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
@@ -693,17 +767,16 @@ class WaveformWidget<T : Enum<T>, D>(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .clip(RoundedCornerShape(16.dp))
+                .visualizerBackground(widget.setting(CommonWidgetSettings.showBackground))
                 .padding(vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
+            val thickness = widget.setting(CommonWidgetSettings.lineThickness)
             ScrollingWaveform(
                 amplitude = activeAmplitude,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                barWidth = thickness.barWidth,
+                spacing = thickness.spacing
             )
         }
     }
@@ -723,7 +796,13 @@ class BarVisualizerWidget<T : Enum<T>, D>(
     titleRes = R.string.player_widget_bar_visualizer,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 3,
-    defaultColSpan = 5, defaultRowSpan = 1
+    defaultColSpan = 5, defaultRowSpan = 1,
+    settings = listOf(
+        CommonWidgetSettings.equalizerStyle,
+        CommonWidgetSettings.equalizerMirrored,
+        CommonWidgetSettings.barCount,
+        CommonWidgetSettings.showBackground
+    )
 ) {
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
@@ -735,18 +814,17 @@ class BarVisualizerWidget<T : Enum<T>, D>(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .clip(RoundedCornerShape(16.dp))
+                .visualizerBackground(widget.setting(CommonWidgetSettings.showBackground))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             FloatingPillEqualizer(
                 audioFrame = audioFrame,
                 isPlaying = isPlaying,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                style = widget.setting(CommonWidgetSettings.equalizerStyle),
+                mirrored = widget.setting(CommonWidgetSettings.equalizerMirrored),
+                fixedBandCount = widget.setting(CommonWidgetSettings.barCount)
             )
         }
     }

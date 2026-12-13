@@ -27,7 +27,8 @@ abstract class PlayerWidget<T : Enum<T>, in D>(
     val maxRowSpan: Int = Int.MAX_VALUE,
     val defaultColSpan: Int = 1,
     val defaultRowSpan: Int = 1,
-    val allowMultiple: Boolean = false
+    val allowMultiple: Boolean = false,
+    val settings: List<WidgetSetting> = emptyList()
 ) {
     val meta: WidgetMeta<T> by lazy {
         WidgetMeta(
@@ -39,7 +40,8 @@ abstract class PlayerWidget<T : Enum<T>, in D>(
             maxRowSpan = maxRowSpan,
             defaultColSpan = defaultColSpan,
             defaultRowSpan = defaultRowSpan,
-            allowMultiple = allowMultiple
+            allowMultiple = allowMultiple,
+            settings = settings
         )
     }
 

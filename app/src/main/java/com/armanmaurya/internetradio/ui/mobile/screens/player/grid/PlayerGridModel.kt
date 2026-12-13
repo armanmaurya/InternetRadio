@@ -21,7 +21,8 @@ data class PlacedWidget<T>(
     val col: Int,
     val row: Int,
     val colSpan: Int,
-    val rowSpan: Int
+    val rowSpan: Int,
+    val settings: Map<String, String> = emptyMap()
 )
 
 data class WidgetMeta<T>(
@@ -33,7 +34,8 @@ data class WidgetMeta<T>(
     val maxRowSpan: Int = Int.MAX_VALUE,
     val defaultColSpan: Int = 1,
     val defaultRowSpan: Int = 1,
-    val allowMultiple: Boolean = false
+    val allowMultiple: Boolean = false,
+    val settings: List<WidgetSetting> = emptyList()
 )
 
 data class PlayerGridLayout<T>(
@@ -74,9 +76,9 @@ enum class RecordingWidgetType {
     TITLE,
     NOTE,
     TRACK_PILL,
-    REWIND_5S,
+    REWIND,
     SEEK_BAR,
-    FORWARD_5S,
+    FORWARD,
     WAVEFORM,
     BAR_VISUALIZER,
     VOLUME,
@@ -370,9 +372,9 @@ object PlayerGridDefaults {
             list += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, 2, 2, cols - 2, 1)
 
             if (rows >= 6) {
-                list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, 0, 3, 1, 1)
+                list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, 0, 3, 1, 1)
                 list += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, 1, 3, cols - 2, 1)
-                list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, 3, 1, 1)
+                list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, 3, 1, 1)
             }
             if (rows >= 7) {
                 list += PlacedWidget("rec_wave", RecordingWidgetType.WAVEFORM, 0, 0, 4, cols - 1, 1)
@@ -390,9 +392,9 @@ object PlayerGridDefaults {
                     list += PlacedWidget("rec_info", RecordingWidgetType.INFO, 3, 0, 0, cols, rows)
                 }
                 else -> {
-                    list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 1, 0, 0, 1, 1)
+                    list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 1, 0, 0, 1, 1)
                     list += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 1, 1, 0, cols - 2, 1)
-                    list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 1, cols - 1, 0, 1, 1)
+                    list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 1, cols - 1, 0, 1, 1)
                     list += PlacedWidget("rec_wave", RecordingWidgetType.WAVEFORM, 1, 0, 1, cols - 1, 1)
                     list += PlacedWidget("rec_vol", RecordingWidgetType.VOLUME, 1, cols - 1, 1, 1, 1)
                     list += PlacedWidget("rec_lyrics", RecordingWidgetType.LYRICS, 1, 0, 2, cols, rows - 2)
@@ -420,8 +422,8 @@ object PlayerGridDefaults {
             }
             list.addRecordingTransportRow(page = 0, startCol = 0, widthCols = cols, row = ctrlRow)
             list += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 1, 0, 0, cols, 1)
-            list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 1, 0, 1, 1, 1)
-            list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 1, 1, 1, 1, 1)
+            list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 1, 0, 1, 1, 1)
+            list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 1, 1, 1, 1, 1)
             list += PlacedWidget("rec_sleep", RecordingWidgetType.SLEEP_TIMER, 1, 2.coerceAtMost(cols - 1), 1, 1, 1)
             list += PlacedWidget("rec_loop", RecordingWidgetType.LOOP, 1, 3.coerceAtMost(cols - 1), 1, 1, 1)
             list += PlacedWidget("rec_note", RecordingWidgetType.NOTE, 1, 0, 2, cols, (rows - 2).coerceAtLeast(2))
@@ -446,8 +448,8 @@ object PlayerGridDefaults {
             list += PlacedWidget("rec_loop", RecordingWidgetType.LOOP, 1, cols - 1, artRows, 1, 1)
 
             list += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 2, 0, 0, cols, 1)
-            list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 2, 0, 1, 1, 1)
-            list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 2, 1, 1, 1, 1)
+            list += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 2, 0, 1, 1, 1)
+            list += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 2, 1, 1, 1, 1)
             list += PlacedWidget("rec_sleep", RecordingWidgetType.SLEEP_TIMER, 2, 2.coerceAtMost(cols - 1), 1, minOf(2, cols - 2).coerceAtLeast(1), 1)
             list += PlacedWidget("rec_note", RecordingWidgetType.NOTE, 2, 0, 2, cols, (rows - 2).coerceAtLeast(2))
 
@@ -547,9 +549,9 @@ object PlayerGridDefaults {
             PlacedWidget("rec_title", RecordingWidgetType.TITLE, 0, 0, titleRow, cols - 1, 1),
             PlacedWidget("rec_note", RecordingWidgetType.NOTE, 0, cols - 1, titleRow, 1, 1),
             PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, 0, trackRow, cols, 1),
-            PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, 0, seekRow, 1, 1),
+            PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, 0, seekRow, 1, 1),
             PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, 1, seekRow, cols - 2, 1),
-            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, seekRow, 1, 1)
+            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, seekRow, 1, 1)
         )
 
         if (includeVolumeRow) {
@@ -633,9 +635,9 @@ object PlayerGridDefaults {
             PlacedWidget("rec_title", RecordingWidgetType.TITLE, 0, rightCol, 1, rightCols - 1, 1),
             PlacedWidget("rec_note", RecordingWidgetType.NOTE, 0, cols - 1, 1, 1, 1),
             PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, rightCol, 2, rightCols, 1),
-            PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, rightCol, 3, 1, 1),
+            PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, rightCol, 3, 1, 1),
             PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, rightCol + 1, 3, rightCols - 2, 1),
-            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, 3, 1, 1)
+            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, 3, 1, 1)
         )
         if (includeVolRow) {
             widgets += PlacedWidget("rec_wave", RecordingWidgetType.WAVEFORM, 0, rightCol, 4, rightCols, 1)
@@ -744,14 +746,14 @@ object PlayerGridDefaults {
 
         if (rows >= 5) {
             widgets += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, rightCol, 2, rightCols, 1)
-            widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, rightCol, 3, 1, 1)
+            widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, rightCol, 3, 1, 1)
             widgets += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, rightCol + 1, 3, rightCols - 2, 1)
-            widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, 3, 1, 1)
+            widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, 3, 1, 1)
         } else {
             widgets += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 1, 0, 0, cols, 1)
-            widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 1, 0, 1, 1, 1)
+            widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 1, 0, 1, 1, 1)
             widgets += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 1, 1, 1, cols - 2, 1)
-            widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 1, cols - 1, 1, 1, 1)
+            widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 1, cols - 1, 1, 1, 1)
         }
 
         when {
@@ -866,9 +868,9 @@ object PlayerGridDefaults {
             PlacedWidget("rec_goto", RecordingWidgetType.GO_TO_RECORDING, 0, rightCol - 1, 0, 1, 1),
             PlacedWidget("rec_title", RecordingWidgetType.TITLE, 0, centerCol, 1, centerCols, titleRows),
             PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, centerCol, trackRow, centerCols, 1),
-            PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, centerCol, seekRow, 1, 1),
+            PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, centerCol, seekRow, 1, 1),
             PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, centerCol + 1, seekRow, centerCols - 2, 1),
-            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, rightCol - 1, seekRow, 1, 1),
+            PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, rightCol - 1, seekRow, 1, 1),
             PlacedWidget("rec_wave", RecordingWidgetType.WAVEFORM, 0, centerCol, waveStartRow, centerCols, waveRows),
             PlacedWidget("rec_vol", RecordingWidgetType.VOLUME, 0, centerCol, volRow, centerCols, 1),
             PlacedWidget("rec_mode", RecordingWidgetType.MODE_SWITCHER, 0, centerCol, rows - 1, centerCols, 1),

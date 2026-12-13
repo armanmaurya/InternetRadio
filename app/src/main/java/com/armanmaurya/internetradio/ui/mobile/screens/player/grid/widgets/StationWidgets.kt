@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +78,9 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.StationExpandedArt
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.HeaderPairButton
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.TrackDialog
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BindWidgetOverlay
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.CommonWidgetSettings
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.titleTextStyle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.setting
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridCardFrame
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerWidget
@@ -375,7 +380,8 @@ object StationArtworkWidget : PlayerWidget<StationWidgetType, StationPlayerData>
     titleRes = R.string.player_widget_artwork,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 2, maxColSpan = Int.MAX_VALUE, maxRowSpan = 10,
-    defaultColSpan = 4, defaultRowSpan = 5
+    defaultColSpan = 4, defaultRowSpan = 5,
+    settings = listOf(CommonWidgetSettings.artworkCorner, CommonWidgetSettings.artworkShowsTrackCover)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -453,12 +459,13 @@ object StationArtworkWidget : PlayerWidget<StationWidgetType, StationPlayerData>
             }
         }
 
-        var showCoverArt by rememberSaveable { mutableStateOf(false) }
+        val trackCoverByDefault = widget.setting(CommonWidgetSettings.artworkShowsTrackCover)
+        var showCoverArt by rememberSaveable(trackCoverByDefault) { mutableStateOf(trackCoverByDefault) }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(widget.setting(CommonWidgetSettings.artworkCorner).shape)
         ) {
             StationExpandedArtworkPager(
                 pagerState = artworkPagerState,
@@ -485,7 +492,8 @@ object StationTitleWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
     titleRes = R.string.player_widget_title,
     category = WidgetCategory.MEDIA,
     minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 2,
-    defaultColSpan = 5, defaultRowSpan = 1
+    defaultColSpan = 5, defaultRowSpan = 1,
+    settings = listOf(CommonWidgetSettings.titleTextSize, CommonWidgetSettings.textAlign, CommonWidgetSettings.marquee)
 ) {
     @Composable
     override fun SharedTransitionScope.Content(
@@ -507,14 +515,18 @@ object StationTitleWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.CenterStart
         ) {
+            val marquee = widget.setting(CommonWidgetSettings.marquee)
             Text(
                 text = stationName,
-                style = if (widget.rowSpan >= 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                style = titleTextStyle(widget.setting(CommonWidgetSettings.titleTextSize), widget.rowSpan),
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
+                textAlign = widget.setting(CommonWidgetSettings.textAlign).textAlign,
                 maxLines = 1,
+                overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (marquee) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
             )
         }
     }

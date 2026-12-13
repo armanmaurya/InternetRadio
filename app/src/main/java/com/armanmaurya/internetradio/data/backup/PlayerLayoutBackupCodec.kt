@@ -27,7 +27,8 @@ data class SerializedPlacedWidget(
     val col: Int,
     val row: Int,
     val colSpan: Int,
-    val rowSpan: Int
+    val rowSpan: Int,
+    val settings: Map<String, String>? = null
 )
 
 data class SerializedGridLayout(
@@ -180,7 +181,8 @@ object PlayerLayoutBackupCodec {
                     col = item.col,
                     row = item.row,
                     colSpan = item.colSpan,
-                    rowSpan = item.rowSpan
+                    rowSpan = item.rowSpan,
+                    settings = item.settings.takeIf { it.isNotEmpty() }
                 )
             }
         )
@@ -208,7 +210,8 @@ object PlayerLayoutBackupCodec {
                 col = w.col.coerceAtLeast(0),
                 row = w.row.coerceAtLeast(0),
                 colSpan = w.colSpan.coerceAtLeast(1),
-                rowSpan = w.rowSpan.coerceAtLeast(1)
+                rowSpan = w.rowSpan.coerceAtLeast(1),
+                settings = w.settings.orEmpty()
             )
         }
         val minPagesForItems = (decodedItems.maxOfOrNull { it.page } ?: 0) + 1

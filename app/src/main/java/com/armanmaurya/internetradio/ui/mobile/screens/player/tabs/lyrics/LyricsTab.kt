@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -65,7 +66,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -114,7 +115,9 @@ fun LyricsTab(
     selectedProviderId: String? = null,
     onSearchLyrics: ((String, String?) -> Unit)? = null,
     onSelectProvider: ((String?) -> Unit)? = null,
-    onResetQuery: (() -> Unit)? = null
+    onResetQuery: (() -> Unit)? = null,
+    lineStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    lineAlign: TextAlign = TextAlign.Start
 ) {
     var isSyncEnabled by rememberSaveable { mutableStateOf(true) }
     var showLyricsOptionsSheet by rememberSaveable { mutableStateOf(false) }
@@ -290,7 +293,9 @@ fun LyricsTab(
                             getCurrentPosition = getCurrentPosition,
                             providerInfo = state.lyrics?.providerInfo,
                             hasWordSync = state.isWordSynced,
-                            onOpenOptions = { showLyricsOptionsSheet = true }
+                            onOpenOptions = { showLyricsOptionsSheet = true },
+                            lineStyle = lineStyle,
+                            lineAlign = lineAlign
                         )
                     }
                     is LyricsDisplayState.Plain -> {
@@ -298,7 +303,9 @@ fun LyricsTab(
                             lyrics = state.plain,
                             listState = listState,
                             providerInfo = state.lyrics?.providerInfo,
-                            onOpenOptions = { showLyricsOptionsSheet = true }
+                            onOpenOptions = { showLyricsOptionsSheet = true },
+                            lineStyle = lineStyle,
+                            lineAlign = lineAlign
                         )
                     }
                 }
@@ -469,7 +476,9 @@ fun PlainLyricsView(
     lyrics: String,
     listState: LazyListState,
     providerInfo: LyricsProviderInfo? = null,
-    onOpenOptions: (() -> Unit)? = null
+    onOpenOptions: (() -> Unit)? = null,
+    lineStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    lineAlign: TextAlign = TextAlign.Start
 ) {
     LazyColumn(
         state = listState,
@@ -479,10 +488,10 @@ fun PlainLyricsView(
         item {
             Text(
                 text = lyrics,
-                style = MaterialTheme.typography.headlineMedium, // match synced lyrics
+                style = lineStyle, // match synced lyrics
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start, // left aligned
+                textAlign = lineAlign,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -619,7 +628,9 @@ fun SyncedLyricsView(
     hasWordSync: Boolean = false,
     isPlaying: Boolean = true,
     playbackSpeed: Float = 1.0f,
-    onOpenOptions: (() -> Unit)? = null
+    onOpenOptions: (() -> Unit)? = null,
+    lineStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    lineAlign: TextAlign = TextAlign.Start
 ) {
     val currentTimeMsState = remember { mutableLongStateOf(0L) }
     var activeIndex by remember(trackStartTime) { mutableIntStateOf(0) }
@@ -726,9 +737,9 @@ fun SyncedLyricsView(
                 )
                 Text(
                     text = annotatedString,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = lineStyle,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Start,
+                    textAlign = lineAlign,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 12.dp)
@@ -739,10 +750,10 @@ fun SyncedLyricsView(
 
                 Text(
                     text = line.text.ifBlank { "♪" },
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = lineStyle,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black, // Fully opaque mask so SrcIn preserves the primary color's alpha!
-                    textAlign = TextAlign.Start,
+                    textAlign = lineAlign,
                     onTextLayout = { textLayoutResult = it },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -839,10 +850,10 @@ fun SyncedLyricsView(
             } else {
                 Text(
                     text = line.text.ifBlank { "♪" },
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = lineStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = dimColor,
-                    textAlign = TextAlign.Start,
+                    textAlign = lineAlign,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 12.dp)
@@ -1026,10 +1037,12 @@ fun LyricsOptionsBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                FilledTonalButton(
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         trackTitleInput = streamTrackTitle.orEmpty()
                         artistInput = streamArtistName.orEmpty()
@@ -1043,7 +1056,9 @@ fun LyricsOptionsBottomSheet(
                     Text(stringResource(R.string.lyrics_reset_action))
                 }
 
-                FilledTonalButton(
+                Button(
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         if (trackTitleInput.isNotBlank()) {
                             dismissWithAction {

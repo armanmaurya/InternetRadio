@@ -148,14 +148,14 @@ object PlayerGridPresets {
                 widgets += PlacedWidget("rec_title", RecordingWidgetType.TITLE, 0, rightCol, 1, rightCols, 1)
                 if (rows >= 5) {
                     widgets += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, rightCol, 2, rightCols, 1)
-                    widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, rightCol, 3, 1, 1)
+                    widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, rightCol, 3, 1, 1)
                     widgets += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, rightCol + 1, 3, (rightCols - 2).coerceAtLeast(2), 1)
-                    widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, 3, 1, 1)
+                    widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, 3, 1, 1)
                 } else {
                     widgets += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 1, 0, 0, cols, 1)
-                    widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 1, 0, 1, 1, 1)
+                    widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 1, 0, 1, 1, 1)
                     widgets += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 1, 1, 1, (cols - 2).coerceAtLeast(2), 1)
-                    widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 1, cols - 1, 1, 1, 1)
+                    widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 1, cols - 1, 1, 1, 1)
                 }
                 widgets.addMinimalTransport(
                     page = 0,
@@ -183,9 +183,9 @@ object PlayerGridPresets {
                 widgets += PlacedWidget("rec_artwork", RecordingWidgetType.ARTWORK, 0, artCol, 1, artCols, artRows)
                 widgets += PlacedWidget("rec_title", RecordingWidgetType.TITLE, 0, 0, titleRow, cols, 1)
                 widgets += PlacedWidget("rec_track", RecordingWidgetType.TRACK_PILL, 0, 0, titleRow + 1, cols, 1)
-                widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND_5S, 0, 0, seekRow, 1, 1)
+                widgets += PlacedWidget("rec_r5", RecordingWidgetType.REWIND, 0, 0, seekRow, 1, 1)
                 widgets += PlacedWidget("rec_seek", RecordingWidgetType.SEEK_BAR, 0, 1, seekRow, (cols - 2).coerceAtLeast(2), 1)
-                widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD_5S, 0, cols - 1, seekRow, 1, 1)
+                widgets += PlacedWidget("rec_f5", RecordingWidgetType.FORWARD, 0, cols - 1, seekRow, 1, 1)
                 widgets.addMinimalTransport(
                     page = 0,
                     startCol = 0,

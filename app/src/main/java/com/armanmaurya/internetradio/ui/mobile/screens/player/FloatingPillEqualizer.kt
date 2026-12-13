@@ -34,11 +34,23 @@ import kotlin.math.exp
  * Smoothly animates pills toward the latest spectral targets and stops requesting frames automatically
  * once settled at rest or on pause.
  */
+enum class EqualizerStyle {
+    /** Solid pills. */
+    BARS,
+    /** Stacked dots; unlit dots stay faintly visible. */
+    DOTS
+}
+
 @Composable
 fun FloatingPillEqualizer(
     audioFrame: AudioSampleFrame,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    style: EqualizerStyle = EqualizerStyle.BARS,
+    /** Grow bars up and down equally from the vertical center instead of up from the bottom. */
+    mirrored: Boolean = false,
+    /** Fixed number of bands (clamped to what fits), or null to fit as many as the width allows. */
+    fixedBandCount: Int? = null,
     restingColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
     activeColor: Color = MaterialTheme.colorScheme.primary,
     peakColor: Color = MaterialTheme.colorScheme.tertiary
@@ -55,7 +67,9 @@ fun FloatingPillEqualizer(
         val spacing = 6.dp
         val targetPillWidth = 10.dp
         val targetPitch = targetPillWidth + spacing
-        val bandCount = ((maxWidth + spacing) / targetPitch).toInt().coerceAtLeast(4)
+        val maxFittingBands = (maxWidth / MIN_BAND_PITCH).toInt().coerceAtLeast(2)
+        val bandCount = fixedBandCount?.coerceIn(2, maxFittingBands)
+            ?: ((maxWidth + spacing) / targetPitch).toInt().coerceAtLeast(4)
 
         val targetBands = remember(bandCount) { FloatArray(bandCount) }
         val displayBands = remember(bandCount) {
@@ -114,7 +128,8 @@ fun FloatingPillEqualizer(
         }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val spacingPx = with(density) { spacing.toPx() }
+            // Many fixed bands in a narrow widget shrink the gaps instead of overflowing
+            val spacingPx = minOf(with(density) { spacing.toPx() }, size.width / bandCount * 0.4f)
             val maxHeightPx = size.height.coerceAtLeast(1f)
             val totalGapWidth = spacingPx * (bandCount - 1)
             val fittedWidth = ((size.width - totalGapWidth) / bandCount).coerceAtLeast(with(density) { 4.dp.toPx() })
@@ -124,24 +139,51 @@ fun FloatingPillEqualizer(
             val minPillHeightPx = pillWidthPx.coerceAtMost(maxHeightPx)
             val cornerRadius = CornerRadius(pillWidthPx / 2f)
 
+            fun levelColor(level: Float): Color = when {
+                level <= 0.02f -> restingColor
+                level < 0.65f -> lerp(restingColor, activeColor, (level / 0.65f).coerceIn(0f, 1f))
+                else -> lerp(activeColor, peakColor, ((level - 0.65f) / 0.35f).coerceIn(0f, 1f))
+            }
+
             for (i in 0 until bandCount) {
                 val level = displayBands.getOrElse(i) { 0f }.coerceIn(0f, 1f)
-                val pillHeight = minPillHeightPx + level * (maxHeightPx - minPillHeightPx)
                 val x = startX + i * (pillWidthPx + spacingPx)
-                val top = size.height - pillHeight
 
-                val pillColor = when {
-                    level <= 0.02f -> restingColor
-                    level < 0.65f -> lerp(restingColor, activeColor, (level / 0.65f).coerceIn(0f, 1f))
-                    else -> lerp(activeColor, peakColor, ((level - 0.65f) / 0.35f).coerceIn(0f, 1f))
+                when (style) {
+                    EqualizerStyle.BARS -> {
+                        val pillHeight = minPillHeightPx + level * (maxHeightPx - minPillHeightPx)
+                        val top = if (mirrored) (size.height - pillHeight) / 2f else size.height - pillHeight
+                        drawRoundRect(
+                            color = levelColor(level),
+                            topLeft = Offset(x, top),
+                            size = Size(pillWidthPx, pillHeight),
+                            cornerRadius = cornerRadius
+                        )
+                    }
+                    EqualizerStyle.DOTS -> {
+                        val dotGap = (spacingPx * 0.5f).coerceAtLeast(1f)
+                        val dotCount = ((maxHeightPx + dotGap) / (pillWidthPx + dotGap)).toInt().coerceAtLeast(1)
+                        val stackHeight = dotCount * pillWidthPx + (dotCount - 1) * dotGap
+                        val stackBottom = size.height - (maxHeightPx - stackHeight) / 2f
+                        val minLit = 1f / dotCount
+                        for (d in 0 until dotCount) {
+                            // d = 0 is the bottom-most dot; reach is how far it sits from where bars grow (0..1]
+                            val reach = if (mirrored) {
+                                abs((d + 0.5f) - dotCount / 2f) / (dotCount / 2f)
+                            } else {
+                                (d + 1f) / dotCount
+                            }
+                            val lit = reach <= maxOf(level, minLit)
+                            val dotTop = stackBottom - (d + 1) * pillWidthPx - d * dotGap
+                            drawRoundRect(
+                                color = if (lit) levelColor(maxOf(reach, 0.03f)) else restingColor.copy(alpha = restingColor.alpha * 0.5f),
+                                topLeft = Offset(x, dotTop),
+                                size = Size(pillWidthPx, pillWidthPx),
+                                cornerRadius = cornerRadius
+                            )
+                        }
+                    }
                 }
-
-                drawRoundRect(
-                    color = pillColor,
-                    topLeft = Offset(x, top),
-                    size = Size(pillWidthPx, pillHeight),
-                    cornerRadius = cornerRadius
-                )
             }
         }
     }
@@ -150,3 +192,5 @@ fun FloatingPillEqualizer(
 private const val ATTACK_RATE = 24f
 private const val DECAY_RATE = 8.5f
 private const val SETTLE_THRESHOLD = 0.002f
+/** Narrowest pill (4dp) plus a 1dp gap: the most bands a fixed count can squeeze in. */
+private val MIN_BAND_PITCH = 5.dp

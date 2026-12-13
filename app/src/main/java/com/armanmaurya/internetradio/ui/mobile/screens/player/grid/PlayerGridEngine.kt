@@ -339,6 +339,14 @@ object PlayerGridEngine {
         return layout.copy(items = layout.items.filterNot { it.id == widgetId })
     }
 
+    fun <T> updateWidgetSettings(
+        layout: PlayerGridLayout<T>,
+        widgetId: String,
+        settings: Map<String, String>
+    ): PlayerGridLayout<T> {
+        return layout.copy(items = layout.items.map { if (it.id == widgetId) it.copy(settings = settings) else it })
+    }
+
     fun <T> addPage(layout: PlayerGridLayout<T>): PlayerGridLayout<T> {
         return layout.copy(pageCount = layout.pageCount + 1)
     }
