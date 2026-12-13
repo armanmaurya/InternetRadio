@@ -724,4 +724,21 @@
     <string name="player_widget_cat_controls">Sterowanie odtwarzaniem</string>
     <string name="player_widget_cat_media">Multimedia i informacje</string>
     <string name="player_widget_cat_panels">Panele</string>
+    <string name="player_grid_cd_widget_settings">Ustawienia widżetu</string>
+    <string name="player_widget_setting_reset">Resetuj</string>
+    <string name="player_widget_setting_background">Pokaż tło</string>
+    <string name="player_widget_setting_alignment">Wyrównanie</string>
+    <string name="player_widget_setting_align_start">Do początku</string>
+    <string name="player_widget_setting_align_center">Do środka</string>
+    <string name="player_widget_setting_align_end">Do końca</string>
+    <string name="player_widget_setting_marquee">Przewijaj długi tekst</string>
+    <string name="player_widget_setting_text_size">Rozmiar tekstu</string>
+    <string name="player_widget_setting_size_small">Mały</string>
+    <string name="player_widget_setting_size_medium">Średni</string>
+    <string name="player_widget_setting_size_large">Duży</string>
+    <string name="player_widget_setting_skip_interval">Interwał przewijania</string>
+    <string name="player_widget_setting_skip_5">5 s</string>
+    <string name="player_widget_setting_skip_10">10 s</string>
+    <string name="player_widget_setting_skip_30">30 s</string>
+    <string name="player_widget_setting_track_cover">Domyślnie pokazuj okładkę utworu</string>
 </resources>
