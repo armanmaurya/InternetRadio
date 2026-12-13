@@ -707,6 +707,13 @@
     <string name="player_widget_setting_style_bars">Bars</string>
     <string name="player_widget_setting_style_dots">Dots</string>
     <string name="player_widget_setting_mirrored">Mirrored</string>
+    <string name="player_widget_setting_orientation">Orientation</string>
+    <string name="player_widget_setting_orientation_bottom">Bottom</string>
+    <string name="player_widget_setting_orientation_top">Top</string>
+    <string name="player_widget_setting_orientation_left">Left</string>
+    <string name="player_widget_setting_orientation_right">Right</string>
+    <string name="player_widget_setting_orientation_vertical">Vertical</string>
+    <string name="player_widget_setting_orientation_horizontal">Horizontal</string>
     <string name="player_widget_setting_bar_count">Bar count</string>
     <string name="player_widget_setting_count_auto">Auto</string>
     <string name="player_widget_setting_thickness">Line thickness</string>

@@ -10,6 +10,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.ui.mobile.screens.player.EqualizerStyle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.UnfoldMore
+import com.armanmaurya.internetradio.ui.mobile.screens.player.EqualizerOrientation
 import com.armanmaurya.internetradio.R
 
 /**
@@ -37,7 +45,9 @@ sealed class WidgetSetting(
         @StringRes titleRes: Int,
         val options: List<E>,
         val default: E,
-        val labelRes: (E) -> Int
+        val labelRes: (E) -> Int,
+        /** When set, options render as icon-only buttons with the label as content description. */
+        val icon: ((E) -> ChoiceIcon)? = null
     ) : WidgetSetting(key, titleRes) {
         fun read(settings: Map<String, String>): E =
             settings[key]?.let { name -> options.firstOrNull { it.name == name } } ?: default
@@ -54,6 +64,8 @@ sealed class WidgetSetting(
 
         @StringRes
         fun labelResAt(index: Int): Int = labelRes(options[index])
+
+        fun iconAt(index: Int): ChoiceIcon? = icon?.invoke(options[index])
     }
 
     /**
@@ -76,6 +88,8 @@ sealed class WidgetSetting(
             if (value == null) settings - key else settings + (key to value.coerceIn(range).toString())
     }
 }
+
+class ChoiceIcon(val vector: ImageVector, val rotationDegrees: Float = 0f)
 
 fun <T> PlacedWidget<T>.setting(setting: WidgetSetting.Toggle): Boolean = setting.read(settings)
 
@@ -267,6 +281,34 @@ object CommonWidgetSettings {
             when (it) {
                 EqualizerStyle.BARS -> R.string.player_widget_setting_style_bars
                 EqualizerStyle.DOTS -> R.string.player_widget_setting_style_dots
+            }
+        }
+    )
+
+    val equalizerOrientation = WidgetSetting.Choice(
+        key = "orientation",
+        titleRes = R.string.player_widget_setting_orientation,
+        options = EqualizerOrientation.entries,
+        default = EqualizerOrientation.BOTTOM,
+        labelRes = {
+            when (it) {
+                EqualizerOrientation.BOTTOM -> R.string.player_widget_setting_orientation_bottom
+                EqualizerOrientation.TOP -> R.string.player_widget_setting_orientation_top
+                EqualizerOrientation.LEFT -> R.string.player_widget_setting_orientation_left
+                EqualizerOrientation.RIGHT -> R.string.player_widget_setting_orientation_right
+                EqualizerOrientation.VERTICAL -> R.string.player_widget_setting_orientation_vertical
+                EqualizerOrientation.HORIZONTAL -> R.string.player_widget_setting_orientation_horizontal
+            }
+        },
+        // Arrows show the direction bars grow in
+        icon = {
+            when (it) {
+                EqualizerOrientation.BOTTOM -> ChoiceIcon(Icons.Default.ArrowUpward)
+                EqualizerOrientation.TOP -> ChoiceIcon(Icons.Default.ArrowDownward)
+                EqualizerOrientation.LEFT -> ChoiceIcon(Icons.AutoMirrored.Filled.ArrowForward)
+                EqualizerOrientation.RIGHT -> ChoiceIcon(Icons.AutoMirrored.Filled.ArrowBack)
+                EqualizerOrientation.VERTICAL -> ChoiceIcon(Icons.Default.UnfoldMore)
+                EqualizerOrientation.HORIZONTAL -> ChoiceIcon(Icons.Default.UnfoldMore, rotationDegrees = 90f)
             }
         }
     )

@@ -29,6 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.rotate
 import com.armanmaurya.internetradio.R
 import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableFloatStateOf
@@ -140,11 +143,23 @@ private fun ChoiceSettingRow(
                         .weight(1f)
                         .semantics { role = Role.RadioButton }
                 ) {
-                    Text(
-                        text = stringResource(setting.labelResAt(index)),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val label = stringResource(setting.labelResAt(index))
+                    val icon = setting.iconAt(index)
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon.vector,
+                            contentDescription = label,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .rotate(icon.rotationDegrees)
+                        )
+                    } else {
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

@@ -795,10 +795,11 @@ class BarVisualizerWidget<T : Enum<T>, D>(
     type = type,
     titleRes = R.string.player_widget_bar_visualizer,
     category = WidgetCategory.MEDIA,
-    minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 3,
+    minColSpan = 2, minRowSpan = 1, maxColSpan = Int.MAX_VALUE, maxRowSpan = 8,
     defaultColSpan = 5, defaultRowSpan = 1,
     settings = listOf(
         CommonWidgetSettings.equalizerStyle,
+        CommonWidgetSettings.equalizerOrientation,
         CommonWidgetSettings.equalizerMirrored,
         CommonWidgetSettings.barCount,
         CommonWidgetSettings.showBackground
@@ -823,6 +824,7 @@ class BarVisualizerWidget<T : Enum<T>, D>(
                 isPlaying = isPlaying,
                 modifier = Modifier.fillMaxSize(),
                 style = widget.setting(CommonWidgetSettings.equalizerStyle),
+                orientation = widget.setting(CommonWidgetSettings.equalizerOrientation),
                 mirrored = widget.setting(CommonWidgetSettings.equalizerMirrored),
                 fixedBandCount = widget.setting(CommonWidgetSettings.barCount)
             )

@@ -34,6 +34,16 @@ import kotlin.math.exp
  * Smoothly animates pills toward the latest spectral targets and stops requesting frames automatically
  * once settled at rest or on pause.
  */
+/** Edge the bars grow from; VERTICAL / HORIZONTAL grow both ways from the middle line. */
+enum class EqualizerOrientation(val growsVertically: Boolean) {
+    BOTTOM(true),
+    TOP(true),
+    LEFT(false),
+    RIGHT(false),
+    VERTICAL(true),
+    HORIZONTAL(false)
+}
+
 enum class EqualizerStyle {
     /** Solid pills. */
     BARS,
@@ -47,7 +57,8 @@ fun FloatingPillEqualizer(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
     style: EqualizerStyle = EqualizerStyle.BARS,
-    /** Grow bars up and down equally from the vertical center instead of up from the bottom. */
+    orientation: EqualizerOrientation = EqualizerOrientation.BOTTOM,
+    /** Reflect the spectrum along the bar row: lows in the middle, highs out to both ends. */
     mirrored: Boolean = false,
     /** Fixed number of bands (clamped to what fits), or null to fit as many as the width allows. */
     fixedBandCount: Int? = null,
@@ -67,9 +78,13 @@ fun FloatingPillEqualizer(
         val spacing = 6.dp
         val targetPillWidth = 10.dp
         val targetPitch = targetPillWidth + spacing
-        val maxFittingBands = (maxWidth / MIN_BAND_PITCH).toInt().coerceAtLeast(2)
-        val bandCount = fixedBandCount?.coerceIn(2, maxFittingBands)
-            ?: ((maxWidth + spacing) / targetPitch).toInt().coerceAtLeast(4)
+        // Bars are laid out across the axis they don't grow along
+        val rowLength = if (orientation.growsVertically) maxWidth else maxHeight
+        val maxFittingBands = (rowLength / MIN_BAND_PITCH).toInt().coerceAtLeast(2)
+        val pillCount = fixedBandCount?.coerceIn(2, maxFittingBands)
+            ?: ((rowLength + spacing) / targetPitch).toInt().coerceAtLeast(4)
+        // Mirrored analyzes half as many bands and reflects them around the center pill(s)
+        val bandCount = if (mirrored) (pillCount + 1) / 2 else pillCount
 
         val targetBands = remember(bandCount) { FloatArray(bandCount) }
         val displayBands = remember(bandCount) {
@@ -128,16 +143,20 @@ fun FloatingPillEqualizer(
         }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Many fixed bands in a narrow widget shrink the gaps instead of overflowing
-            val spacingPx = minOf(with(density) { spacing.toPx() }, size.width / bandCount * 0.4f)
-            val maxHeightPx = size.height.coerceAtLeast(1f)
-            val totalGapWidth = spacingPx * (bandCount - 1)
-            val fittedWidth = ((size.width - totalGapWidth) / bandCount).coerceAtLeast(with(density) { 4.dp.toPx() })
-            val pillWidthPx = minOf(fittedWidth, maxHeightPx * 0.72f)
-            val contentWidth = bandCount * pillWidthPx + totalGapWidth
-            val startX = ((size.width - contentWidth) / 2f).coerceAtLeast(0f)
-            val minPillHeightPx = pillWidthPx.coerceAtMost(maxHeightPx)
-            val cornerRadius = CornerRadius(pillWidthPx / 2f)
+            val vertical = orientation.growsVertically
+            // "row" = axis the bars are laid out along, "grow" = axis each bar extends along
+            val rowPx = if (vertical) size.width else size.height
+            val growPx = (if (vertical) size.height else size.width).coerceAtLeast(1f)
+
+            // Many fixed bands in a small widget shrink the gaps instead of overflowing
+            val spacingPx = minOf(with(density) { spacing.toPx() }, rowPx / pillCount * 0.4f)
+            val totalGap = spacingPx * (pillCount - 1)
+            val fittedThickness = ((rowPx - totalGap) / pillCount).coerceAtLeast(with(density) { 4.dp.toPx() })
+            val thicknessPx = minOf(fittedThickness, growPx * 0.72f)
+            val contentLength = pillCount * thicknessPx + totalGap
+            val rowStart = ((rowPx - contentLength) / 2f).coerceAtLeast(0f)
+            val minLengthPx = thicknessPx.coerceAtMost(growPx)
+            val cornerRadius = CornerRadius(thicknessPx / 2f)
 
             fun levelColor(level: Float): Color = when {
                 level <= 0.02f -> restingColor
@@ -145,41 +164,53 @@ fun FloatingPillEqualizer(
                 else -> lerp(activeColor, peakColor, ((level - 0.65f) / 0.35f).coerceIn(0f, 1f))
             }
 
-            for (i in 0 until bandCount) {
-                val level = displayBands.getOrElse(i) { 0f }.coerceIn(0f, 1f)
-                val x = startX + i * (pillWidthPx + spacingPx)
+            /** Start offset along the grow axis for a segment of [length]. */
+            fun growStart(length: Float): Float = when (orientation) {
+                EqualizerOrientation.BOTTOM, EqualizerOrientation.RIGHT -> growPx - length
+                EqualizerOrientation.TOP, EqualizerOrientation.LEFT -> 0f
+                EqualizerOrientation.VERTICAL, EqualizerOrientation.HORIZONTAL -> (growPx - length) / 2f
+            }
+
+            fun drawSegment(color: Color, rowPos: Float, growPos: Float, length: Float) {
+                drawRoundRect(
+                    color = color,
+                    topLeft = if (vertical) Offset(rowPos, growPos) else Offset(growPos, rowPos),
+                    size = if (vertical) Size(thicknessPx, length) else Size(length, thicknessPx),
+                    cornerRadius = cornerRadius
+                )
+            }
+
+            val centerIndex = (pillCount - 1) / 2f
+            for (i in 0 until pillCount) {
+                val band = if (mirrored) abs(i - centerIndex).toInt() else i
+                val level = displayBands.getOrElse(band) { 0f }.coerceIn(0f, 1f)
+                val rowPos = rowStart + i * (thicknessPx + spacingPx)
 
                 when (style) {
                     EqualizerStyle.BARS -> {
-                        val pillHeight = minPillHeightPx + level * (maxHeightPx - minPillHeightPx)
-                        val top = if (mirrored) (size.height - pillHeight) / 2f else size.height - pillHeight
-                        drawRoundRect(
-                            color = levelColor(level),
-                            topLeft = Offset(x, top),
-                            size = Size(pillWidthPx, pillHeight),
-                            cornerRadius = cornerRadius
-                        )
+                        val length = minLengthPx + level * (growPx - minLengthPx)
+                        drawSegment(levelColor(level), rowPos, growStart(length), length)
                     }
                     EqualizerStyle.DOTS -> {
                         val dotGap = (spacingPx * 0.5f).coerceAtLeast(1f)
-                        val dotCount = ((maxHeightPx + dotGap) / (pillWidthPx + dotGap)).toInt().coerceAtLeast(1)
-                        val stackHeight = dotCount * pillWidthPx + (dotCount - 1) * dotGap
-                        val stackBottom = size.height - (maxHeightPx - stackHeight) / 2f
+                        val dotCount = ((growPx + dotGap) / (thicknessPx + dotGap)).toInt().coerceAtLeast(1)
+                        val stackLength = dotCount * thicknessPx + (dotCount - 1) * dotGap
+                        val stackStart = (growPx - stackLength) / 2f
                         val minLit = 1f / dotCount
                         for (d in 0 until dotCount) {
-                            // d = 0 is the bottom-most dot; reach is how far it sits from where bars grow (0..1]
-                            val reach = if (mirrored) {
-                                abs((d + 0.5f) - dotCount / 2f) / (dotCount / 2f)
-                            } else {
-                                (d + 1f) / dotCount
+                            // d = 0 is the dot nearest the top/left; reach is its distance from where bars grow (0..1]
+                            val reach = when (orientation) {
+                                EqualizerOrientation.BOTTOM, EqualizerOrientation.RIGHT -> (dotCount - d).toFloat() / dotCount
+                                EqualizerOrientation.TOP, EqualizerOrientation.LEFT -> (d + 1f) / dotCount
+                                EqualizerOrientation.VERTICAL, EqualizerOrientation.HORIZONTAL ->
+                                    abs((d + 0.5f) - dotCount / 2f) / (dotCount / 2f)
                             }
                             val lit = reach <= maxOf(level, minLit)
-                            val dotTop = stackBottom - (d + 1) * pillWidthPx - d * dotGap
-                            drawRoundRect(
+                            drawSegment(
                                 color = if (lit) levelColor(maxOf(reach, 0.03f)) else restingColor.copy(alpha = restingColor.alpha * 0.5f),
-                                topLeft = Offset(x, dotTop),
-                                size = Size(pillWidthPx, pillWidthPx),
-                                cornerRadius = cornerRadius
+                                rowPos = rowPos,
+                                growPos = stackStart + d * (thicknessPx + dotGap),
+                                length = thicknessPx
                             )
                         }
                     }
