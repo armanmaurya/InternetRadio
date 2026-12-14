@@ -1393,4 +1393,65 @@ class PlayerLayoutSeparationTest {
         compose.waitForIdle()
         compose.onNodeWithText("01:15").assertIsDisplayed()
     }
+
+    @Test
+    fun `page indicator animates smoothly instead of snapping when toggling edit mode`() {
+        val spec = PlayerGridDefaults.compactSpec()
+        val layout = PlayerGridLayout(
+            pageCount = 2,
+            items = listOf(
+                PlacedWidget("w1", StationWidgetType.ARTWORK, page = 0, col = 0, row = 0, colSpan = 2, rowSpan = 2)
+            )
+        )
+        var isEditMode by mutableStateOf(false)
+
+        compose.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.requiredSize(width = 360.dp, height = 640.dp)) {
+                    PlayerGridContainer(
+                        layout = layout,
+                        spec = spec,
+                        catalog = PlayerGridDefaults.stationCatalog,
+                        isEditMode = isEditMode,
+                        onEnterEditMode = { isEditMode = true },
+                        onExitEditMode = { isEditMode = false },
+                        onLayoutChange = {},
+                        onResetLayout = {},
+                        pagerUserScrollEnabled = true,
+                        modifier = Modifier.fillMaxSize()
+                    ) { widget ->
+                        Text(text = widget.id, modifier = Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        val initialTop = compose.onNodeWithTag("player_grid_page_indicator").getUnclippedBoundsInRoot().top
+
+        compose.mainClock.autoAdvance = false
+        try {
+            isEditMode = true
+            compose.waitForIdle()
+            repeat(10) {
+                compose.mainClock.advanceTimeByFrame()
+            }
+            val midTop = compose.onNodeWithTag("player_grid_page_indicator").getUnclippedBoundsInRoot().top
+
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+            val finalTop = compose.onNodeWithTag("player_grid_page_indicator").getUnclippedBoundsInRoot().top
+
+            org.junit.Assert.assertTrue(
+                "Indicator should move upward in edit mode ($finalTop < $initialTop)",
+                finalTop < initialTop
+            )
+            org.junit.Assert.assertTrue(
+                "Indicator should be mid-transition rather than snapping ($finalTop < $midTop < $initialTop)",
+                midTop > finalTop && midTop < initialTop
+            )
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
 }
