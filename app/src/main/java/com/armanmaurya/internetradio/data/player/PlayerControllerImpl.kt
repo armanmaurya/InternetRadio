@@ -37,8 +37,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -55,7 +58,8 @@ class PlayerControllerImpl @Inject constructor(
     private val libraryRepository: com.armanmaurya.internetradio.domain.repository.LibraryRepository,
     private val castController: CastController,
     private val audioAmplitudeManager: AudioAmplitudeManager,
-    private val activePlaybackCoordinator: ActivePlaybackCoordinator
+    private val activePlaybackCoordinator: ActivePlaybackCoordinator,
+    artworkFetchStatus: com.armanmaurya.internetradio.service.playback.ArtworkFetchStatus
 ) : PlayerController {
     private var controllerFuture = MediaController.Builder(
         context,
@@ -76,13 +80,20 @@ class PlayerControllerImpl @Inject constructor(
     private val _isError = MutableStateFlow(false)
     override val isError: StateFlow<Boolean> = _isError.asStateFlow()
 
-    private val _isFetchingArtwork = MutableStateFlow(false)
-    override val isFetchingArtwork: StateFlow<Boolean> = _isFetchingArtwork.asStateFlow()
+    /** Whether the current metadata is a real song (not empty or the station name) that may get artwork. */
+    private val _hasTrack = MutableStateFlow(false)
 
     override val amplitude: StateFlow<Float> get() = audioAmplitudeManager.amplitude
     override val audioFrame: StateFlow<AudioSampleFrame> get() = audioAmplitudeManager.audioFrame
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    // Read from ArtworkFetchStatus, not metadata extras: Media3 ignores extras when comparing
+    // metadata, so a "done" update that changed nothing else was never delivered.
+    override val isFetchingArtwork: StateFlow<Boolean> =
+        combine(artworkFetchStatus.fetchingTrack, _hasTrack) { fetching, hasTrack ->
+            fetching != null && hasTrack
+        }.stateIn(scope, SharingStarted.Eagerly, false)
 
     private var activeStation: RadioStation? = null
     private var currentPlaylist: List<RadioStation> = emptyList()
@@ -217,7 +228,7 @@ class PlayerControllerImpl @Inject constructor(
                     flushPendingVolumeSave()
                 }
                 activeStation = tagStation
-                _isFetchingArtwork.value = false
+                _hasTrack.value = false
                 _playbackSession.update { 
                     it.copy(
                         currentStation = activeStation, 
@@ -323,8 +334,7 @@ class PlayerControllerImpl @Inject constructor(
             // Read the exact start time recorded by the background service. 
             // If it's -1, it means it's the tune-in track and we don't know the position.
             val exactStartTime = mediaMetadata.extras?.getLong(com.armanmaurya.internetradio.service.playback.TrackObserver.EXTRA_TRACK_START_TIME)?.takeIf { it > 0L }
-            val isFetching = mediaMetadata.extras?.getString("is_fetching_artwork") == "true"
-            _isFetchingArtwork.value = isFetching
+            _hasTrack.value = true
             
             _playbackSession.update { it.copy(
                 currentTrack = trackInfo, 
@@ -335,7 +345,7 @@ class PlayerControllerImpl @Inject constructor(
                 rawTrackName = rawTrackName
             ) }
         } else {
-            _isFetchingArtwork.value = false
+            _hasTrack.value = false
             _playbackSession.update { it.copy(
                 currentTrack = null, 
                 trackStartTime = null, 

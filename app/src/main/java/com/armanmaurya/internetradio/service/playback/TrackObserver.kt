@@ -43,7 +43,8 @@ class TrackObserver @Inject constructor(
     private val trackHistoryRepository: TrackHistoryRepository,
     private val coverArtRepository: CoverArtRepository,
     private val settingsRepository: SettingsRepository,
-    private val widgetUpdater: WidgetUpdater
+    private val widgetUpdater: WidgetUpdater,
+    private val artworkFetchStatus: ArtworkFetchStatus
 ) : Player.Listener {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -97,6 +98,7 @@ class TrackObserver @Inject constructor(
         attachedPlayer = null
         activeFetchJob?.cancel()
         activeFetchJob = null
+        artworkFetchStatus.clear()
         resumeJob?.cancel()
         resumeJob = null
         lastTrack = null
@@ -114,6 +116,7 @@ class TrackObserver @Inject constructor(
         stopProgressHeartbeat()
         activeFetchJob?.cancel()
         activeFetchJob = null
+        artworkFetchStatus.clear()
         resumeJob?.cancel()
         resumeJob = null
         lastTrack = null
@@ -241,7 +244,6 @@ class TrackObserver @Inject constructor(
         val baseExtras = currentMediaItem.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
         baseExtras.remove("track_cover_art_url")
         baseExtras.putString("raw_track_name", rawTrack)
-        baseExtras.putString("is_fetching_artwork", "true")
         baseExtras.putLong(EXTRA_TRACK_START_TIME, trackStartTime)
         if (parsed.title.isNotBlank()) {
             baseExtras.putString("clean_track_name", parsed.title)
@@ -263,6 +265,7 @@ class TrackObserver @Inject constructor(
         )
         widgetUpdater.updateWidget(currentPlayer)
 
+        artworkFetchStatus.start(rawTrack)
         activeFetchJob?.cancel()
         activeFetchJob = scope.launch {
             try {
@@ -313,7 +316,6 @@ class TrackObserver @Inject constructor(
                     finalExtras.remove("track_cover_art_url")
                 }
                 finalExtras.putString("raw_track_name", rawTrack)
-                finalExtras.putString("is_fetching_artwork", "false")
                 finalExtras.putLong(EXTRA_TRACK_START_TIME, trackStartTime)
                 if (trackName.isNotBlank()) {
                     finalExtras.putString("clean_track_name", trackName)
@@ -344,18 +346,9 @@ class TrackObserver @Inject constructor(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.e("TrackObserver", "Error during cover art fetching", e)
-                try {
-                    val errExtras = currentMediaItem.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
-                    errExtras.putString("is_fetching_artwork", "false")
-                    errExtras.putLong(EXTRA_TRACK_START_TIME, trackStartTime)
-                    val errMetadata = currentMediaItem.mediaMetadata.buildUpon()
-                        .setExtras(errExtras)
-                        .build()
-                    currentPlayer.replaceMediaItem(
-                        currentPlayer.currentMediaItemIndex,
-                        currentMediaItem.buildUpon().setMediaMetadata(errMetadata).build()
-                    )
-                } catch (_: Exception) {}
+            } finally {
+                // Runs on every exit (found, not found, timeout, error, cancelled)
+                artworkFetchStatus.finish(rawTrack)
             }
         }
     }
