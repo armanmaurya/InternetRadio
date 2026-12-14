@@ -501,6 +501,8 @@ class VolumeWidget<T : Enum<T>, D>(
 
 internal data class TrackPillDataSnapshot(
     val displayTrack: String,
+    val trackTitle: String? = null,
+    val artistName: String? = null,
     val rawTrackName: String?,
     val coverArtUri: String?,
     val isFetchingArtwork: Boolean,
@@ -532,6 +534,8 @@ internal class TrackPillWidget<T : Enum<T>, D>(
         ) {
             TrackDialog(
                 searchDialogTrack = searchDialogTrack,
+                trackTitle = snap.trackTitle,
+                artistName = snap.artistName,
                 rawTrackName = snap.rawTrackName,
                 trackCoverArtUri = snap.coverArtUri,
                 isFetchingArtwork = snap.isFetchingArtwork,

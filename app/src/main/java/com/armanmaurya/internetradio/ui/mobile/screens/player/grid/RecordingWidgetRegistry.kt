@@ -60,6 +60,8 @@ object RecordingWidgetRegistry {
 
             TrackPillDataSnapshot(
                 displayTrack = displayTrack,
+                trackTitle = activeTrack?.title,
+                artistName = activeTrack?.artist,
                 rawTrackName = activeTrack?.rawTitle,
                 coverArtUri = activeTrack?.coverArtUrl,
                 isFetchingArtwork = false,

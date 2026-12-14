@@ -72,7 +72,7 @@ object StationWidgetRegistry {
 
             val bufferingText = stringResource(R.string.player_buffering)
             val noTrackDataText = stringResource(R.string.player_no_track_data)
-            val preferredTrack = session.cleanTrackName ?: session.currentTrack
+            val preferredTrack = session.displayTrackName
             val displayTrack = when {
                 retryCountdown != null -> stringResource(R.string.player_retrying_in, retryCountdown!!)
                 preferredTrack != null -> preferredTrack
@@ -90,6 +90,8 @@ object StationWidgetRegistry {
 
             TrackPillDataSnapshot(
                 displayTrack = displayTrack,
+                trackTitle = if (canSearch) session.cleanTrackName else null,
+                artistName = if (canSearch) session.cleanArtistName else null,
                 rawTrackName = session.rawTrackName,
                 coverArtUri = if (canSearch) session.trackCoverArtUri else null,
                 isFetchingArtwork = if (canSearch) isFetchingArtwork else false,

@@ -472,7 +472,7 @@ class PlayerViewModel @Inject constructor(
         val hasPrevious = session.currentPlaylist.size > 1
 
         val isCurrentTrackStarred = extra.historyUi.saved.any { saved ->
-            val trackName = session.cleanTrackName ?: session.currentTrack
+            val trackName = session.displayTrackName
             !trackName.isNullOrBlank() && (
                 saved.trackTitle.trim().equals(trackName.trim(), ignoreCase = true) ||
                 (saved.rawTrackTitle.isNotBlank() && session.rawTrackName != null && saved.rawTrackTitle.trim().equals(session.rawTrackName.trim(), ignoreCase = true))

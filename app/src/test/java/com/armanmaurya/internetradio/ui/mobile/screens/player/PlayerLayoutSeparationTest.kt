@@ -32,6 +32,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -1199,7 +1200,7 @@ class PlayerLayoutSeparationTest {
 
         compose.waitForIdle()
         compose.onAllNodesWithText("RAW_ICY_STRING").assertCountEquals(0)
-        val cleanTrackNodes = compose.onAllNodesWithText("Cleaned Song Name")
+        val cleanTrackNodes = compose.onAllNodesWithText("Cleaned Song Name - Cleaned Artist")
         cleanTrackNodes.assertCountEquals(2)
         cleanTrackNodes[1].assertIsDisplayed()
 
@@ -1453,5 +1454,63 @@ class PlayerLayoutSeparationTest {
         } finally {
             compose.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun `station track pill shows artist without search icons and dialog keeps search icons`() {
+        val station = testStation()
+        val sessionFlow = MutableStateFlow(
+            com.armanmaurya.internetradio.domain.model.PlaybackSession(
+                currentStation = station,
+                currentTrack = "Blinding Lights - The Weeknd",
+                cleanTrackName = "Blinding Lights",
+                cleanArtistName = "The Weeknd",
+                isPlaying = true
+            )
+        )
+        val layout = PlayerGridLayout(
+            pageCount = 1,
+            items = listOf(
+                PlacedWidget("track", StationWidgetType.TRACK_PILL, page = 0, col = 0, row = 0, colSpan = 6, rowSpan = 1)
+            )
+        )
+
+        compose.setContent {
+            MaterialTheme {
+                val overlayHost = rememberPlayerOverlayHost()
+                val data = remember(overlayHost) {
+                    StationPlayerData(
+                        session = sessionFlow,
+                        overlayHost = overlayHost
+                    )
+                }
+                StationPlayerContent(
+                    isWidescreen = false,
+                    data = data,
+                    progress = 1f,
+                    onExpand = {},
+                    gridLayout = layout
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        // Pill shows both track and artist (index 0 is invisible placeholder, index 1 is visible pill)
+        val pillNodes = compose.onAllNodesWithText("Blinding Lights - The Weeknd")
+        pillNodes.assertCountEquals(2)
+        pillNodes[1].assertIsDisplayed()
+        // Search icons are not present in the pill
+        compose.onAllNodesWithContentDescription("Search on YouTube").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Search on Spotify").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Search on Google").assertCountEquals(0)
+
+        // Opening the dialog shows title + artist separately and keeps the 3 search buttons
+        pillNodes[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Blinding Lights").assertIsDisplayed()
+        compose.onNodeWithText("The Weeknd").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Search on YouTube").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Search on Spotify").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Search on Google").assertIsDisplayed()
     }
 }

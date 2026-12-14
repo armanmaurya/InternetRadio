@@ -20,4 +20,13 @@ data class PlaybackSession(
     val playbackSource: PlaybackSource = PlaybackSource.None,
     val streamCodec: String? = null,
     val streamBitrate: Int? = null
-)
+) {
+    /** Formatted track title and artist for display, starring, and track search. */
+    val displayTrackName: String?
+        get() = when {
+            !cleanTrackName.isNullOrBlank() && !cleanArtistName.isNullOrBlank() ->
+                "$cleanTrackName - $cleanArtistName"
+            !cleanTrackName.isNullOrBlank() -> cleanTrackName
+            else -> currentTrack
+        }
+}

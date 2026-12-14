@@ -159,7 +159,7 @@ internal fun PreviewTrackPill(sampleText: String) {
                 shape = pillShape
             )
             .clip(pillShape)
-            .padding(start = 10.dp, end = 6.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -170,19 +170,6 @@ internal fun PreviewTrackPill(sampleText: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        listOf(R.drawable.ic_youtube, R.drawable.ic_spotify, R.drawable.ic_google).forEach { iconRes ->
-            Box(
-                modifier = Modifier.size(22.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
     }
 }
 

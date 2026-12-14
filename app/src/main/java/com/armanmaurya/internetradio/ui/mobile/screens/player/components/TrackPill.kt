@@ -1,7 +1,6 @@
 package com.armanmaurya.internetradio.ui.mobile.screens.player.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +27,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.crossfade
-import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -63,7 +59,7 @@ fun SharedTransitionScope.TrackPill(
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(0f)
-                .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -72,8 +68,7 @@ fun SharedTransitionScope.TrackPill(
                 maxLines = 1,
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp)
             )
-            Spacer(modifier = Modifier.size(30.dp))
-            Spacer(modifier = Modifier.size(30.dp))
+            Spacer(modifier = Modifier.size(width = 0.dp, height = 30.dp))
         }
 
         // PILL: visible when dialog is closed
@@ -105,7 +100,7 @@ fun SharedTransitionScope.TrackPill(
                             onOpenSearch(displayTrack)
                         }
                     }
-                    .padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isFetchingArtwork) {
@@ -164,58 +159,6 @@ fun SharedTransitionScope.TrackPill(
                         .padding(vertical = 4.dp)
                         .basicMarquee(iterations = Int.MAX_VALUE)
                 )
-                // Decorative icons — no click, the whole pill row handles tap
-                Box(
-                    modifier = Modifier.size(30.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_youtube),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .sharedElement(
-                                sharedContentState = rememberSharedContentState(key = "youtube_icon"),
-                                animatedVisibilityScope = this@AnimatedVisibility,
-                                boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                            )
-                            .size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Box(
-                    modifier = Modifier.size(30.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_spotify),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .sharedElement(
-                                sharedContentState = rememberSharedContentState(key = "spotify_icon"),
-                                animatedVisibilityScope = this@AnimatedVisibility,
-                                boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                            )
-                            .size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Box(
-                    modifier = Modifier.size(30.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_google),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .sharedElement(
-                                sharedContentState = rememberSharedContentState(key = "google_icon"),
-                                animatedVisibilityScope = this@AnimatedVisibility,
-                                boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                            )
-                            .size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
         }
     }

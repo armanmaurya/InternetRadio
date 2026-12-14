@@ -63,6 +63,8 @@ fun SharedTransitionScope.TrackDialog(
     rawTrackName: String?,
     trackCoverArtUri: String?,
     isFetchingArtwork: Boolean,
+    trackTitle: String? = null,
+    artistName: String? = null,
     isStarred: Boolean = false,
     onToggleStar: (() -> Unit)? = null,
     onDismissRequest: () -> Unit
@@ -171,27 +173,31 @@ fun SharedTransitionScope.TrackDialog(
                             )
                             .weight(1f)
                     ) {
-                        val trackParts = trackToSearch.split(" - ", limit = 2)
-                        
+                        val (resolvedTitle, resolvedArtist) = if (!trackTitle.isNullOrBlank()) {
+                            trackTitle.trim() to artistName?.trim().orEmpty()
+                        } else {
+                            val trackParts = trackToSearch.split(" - ", limit = 2)
+                            trackParts[0].trim() to trackParts.getOrNull(1)?.trim().orEmpty()
+                        }
+
                         Text(
-                            text = trackParts[0].trim(),
+                            text = resolvedTitle,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                         )
-                        
-                        if (trackParts.size > 1) {
+
+                        if (resolvedArtist.isNotEmpty()) {
                             Text(
-                                text = trackParts[1].trim(),
+                                text = resolvedArtist,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                             )
                         }
-
                     }
                     if (onToggleStar != null) {
                         IconButton(
@@ -283,13 +289,7 @@ fun SharedTransitionScope.TrackDialog(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_youtube),
                             contentDescription = stringResource(R.string.player_cd_search_youtube),
-                            modifier = Modifier
-                                .sharedElement(
-                                    sharedContentState = rememberSharedContentState(key = "youtube_icon"),
-                                    animatedVisibilityScope = this@AnimatedVisibility,
-                                    boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                                )
-                                .size(56.dp),
+                            modifier = Modifier.size(56.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -311,13 +311,7 @@ fun SharedTransitionScope.TrackDialog(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_spotify),
                             contentDescription = stringResource(R.string.player_cd_search_spotify),
-                            modifier = Modifier
-                                .sharedElement(
-                                    sharedContentState = rememberSharedContentState(key = "spotify_icon"),
-                                    animatedVisibilityScope = this@AnimatedVisibility,
-                                    boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                                )
-                                .size(56.dp),
+                            modifier = Modifier.size(56.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -334,13 +328,7 @@ fun SharedTransitionScope.TrackDialog(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_google),
                             contentDescription = stringResource(R.string.player_cd_search_google),
-                            modifier = Modifier
-                                .sharedElement(
-                                    sharedContentState = rememberSharedContentState(key = "google_icon"),
-                                    animatedVisibilityScope = this@AnimatedVisibility,
-                                    boundsTransform = { _, _ -> tween(durationMillis = 350) }
-                                )
-                                .size(56.dp),
+                            modifier = Modifier.size(56.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
