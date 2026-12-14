@@ -61,6 +61,7 @@ class TrackObserver @Inject constructor(
     private var stationArtworkUri: Uri? = null
     private var showCoverArtInNotification: Boolean = true
     private var autoSwitchOnStreamEnd: Boolean = false
+    private var showStationNameInMediaTitle: Boolean = false
 
     /** The track currently credited in history, kept across pauses so resuming can continue it. */
     private data class HistoryTrack(
@@ -74,8 +75,13 @@ class TrackObserver @Inject constructor(
     init {
         scope.launch {
             settingsRepository.appPreferencesFlow.collect { prefs ->
+                val prevShowStationName = showStationNameInMediaTitle
                 showCoverArtInNotification = prefs.showCoverArtInNotification
                 autoSwitchOnStreamEnd = prefs.autoSwitchOnStreamEnd
+                showStationNameInMediaTitle = prefs.showStationNameInMediaTitle
+                if (prevShowStationName != showStationNameInMediaTitle) {
+                    refreshCurrentMediaTitle()
+                }
             }
         }
     }
@@ -241,19 +247,22 @@ class TrackObserver @Inject constructor(
 
         val fallbackArtUri = stationArtworkUri ?: currentMediaItem.mediaMetadata.artworkUri
 
+        val stationName = currentMediaItem.mediaMetadata.extras?.getString("stationName")?.takeIf { it.isNotBlank() }
+        val baseTrackTitle = if (!parsed.artist.isNullOrBlank()) parsed.title else track
+
         val baseExtras = currentMediaItem.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
         baseExtras.remove("track_cover_art_url")
         baseExtras.putString("raw_track_name", rawTrack)
         baseExtras.putLong(EXTRA_TRACK_START_TIME, trackStartTime)
-        if (parsed.title.isNotBlank()) {
-            baseExtras.putString("clean_track_name", parsed.title)
+        if (baseTrackTitle.isNotBlank()) {
+            baseExtras.putString("clean_track_name", baseTrackTitle)
         }
         if (!parsed.artist.isNullOrBlank()) {
             baseExtras.putString("clean_artist_name", parsed.artist)
         }
 
         val baseMetadata = currentMediaItem.mediaMetadata.buildUpon()
-            .setTitle(if (!parsed.artist.isNullOrBlank()) parsed.title else track)
+            .setTitle(formatMediaTitle(baseTrackTitle, stationName))
             .setArtist(parsed.artist)
             .setArtworkUri(fallbackArtUri)
             .setExtras(baseExtras)
@@ -325,22 +334,14 @@ class TrackObserver @Inject constructor(
                 }
 
                 val finalMetadata = currentMediaItem.mediaMetadata.buildUpon()
-                    .setTitle(trackName)
+                    .setTitle(formatMediaTitle(trackName, stationName))
                     .setArtist(artistName)
                     .setArtworkUri(finalArtworkUri)
                     .setExtras(finalExtras)
                     .build()
 
                 currentPlayer.let { p ->
-                    for (i in 0 until p.mediaItemCount) {
-                        if (p.getMediaItemAt(i).mediaId == stationUuid) {
-                            val itemAtI = p.getMediaItemAt(i)
-                            p.replaceMediaItem(
-                                i,
-                                itemAtI.buildUpon().setMediaMetadata(finalMetadata).build()
-                            )
-                        }
-                    }
+                    replaceStationMetadata(p, stationUuid, finalMetadata)
                     widgetUpdater.updateWidget(p)
                 }
             } catch (e: Exception) {
@@ -349,6 +350,43 @@ class TrackObserver @Inject constructor(
             } finally {
                 // Runs on every exit (found, not found, timeout, error, cancelled)
                 artworkFetchStatus.finish(rawTrack)
+            }
+        }
+    }
+
+    private fun formatMediaTitle(trackTitle: String, stationName: String?): String {
+        if (!showStationNameInMediaTitle || stationName.isNullOrBlank()) return trackTitle
+        if (trackTitle.equals(stationName, ignoreCase = true)) return trackTitle
+        return "$trackTitle • $stationName"
+    }
+
+    private fun refreshCurrentMediaTitle() {
+        val player = attachedPlayer ?: return
+        val currentItem = player.currentMediaItem ?: return
+        val metadata = currentItem.mediaMetadata
+        val cleanTitle = metadata.extras?.getString("clean_track_name")?.takeIf { it.isNotBlank() } ?: return
+        val stationName = metadata.extras?.getString("stationName")?.takeIf { it.isNotBlank() }
+        val updatedTitle = formatMediaTitle(cleanTitle, stationName)
+        if (metadata.title?.toString() == updatedTitle) return
+
+        val updatedMetadata = metadata.buildUpon()
+            .setTitle(updatedTitle)
+            .build()
+        replaceStationMetadata(player, currentItem.mediaId, updatedMetadata)
+    }
+
+    private fun replaceStationMetadata(
+        player: Player,
+        stationUuid: String,
+        metadata: androidx.media3.common.MediaMetadata
+    ) {
+        for (i in 0 until player.mediaItemCount) {
+            val itemAtI = player.getMediaItemAt(i)
+            if (itemAtI.mediaId == stationUuid) {
+                player.replaceMediaItem(
+                    i,
+                    itemAtI.buildUpon().setMediaMetadata(metadata).build()
+                )
             }
         }
     }

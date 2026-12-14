@@ -482,6 +482,7 @@ class RecordingPlaybackControllerTest {
         override suspend fun setStartOfWeek(startOfWeek: com.armanmaurya.internetradio.domain.model.StartOfWeek) {}
         override suspend fun setRecordingTimeFormat(format: com.armanmaurya.internetradio.domain.model.RecordingTimeFormat) {}
         override suspend fun setShowCoverArtInNotification(enabled: Boolean) {}
+        override suspend fun setShowStationNameInMediaTitle(enabled: Boolean) {}
         override suspend fun setAlarmVolumeTransitionSeconds(seconds: Int) {}
         override suspend fun setAlarmVolumeTransitionEnabled(enabled: Boolean) {}
         override suspend fun setKeepScreenOn(enabled: Boolean) {}

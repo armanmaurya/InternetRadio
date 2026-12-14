@@ -45,6 +45,7 @@ data class AppPreferences(
     val startOfWeek: StartOfWeek = StartOfWeek.SUNDAY,
     val recordingTimeFormat: RecordingTimeFormat = RecordingTimeFormat.SYSTEM,
     val showCoverArtInNotification: Boolean = true,
+    val showStationNameInMediaTitle: Boolean = false,
     val enableVolumeBoost: Boolean = false,
     val isAlarmVolumeTransitionEnabled: Boolean = false,
     val alarmVolumeTransitionSeconds: Int = 15,

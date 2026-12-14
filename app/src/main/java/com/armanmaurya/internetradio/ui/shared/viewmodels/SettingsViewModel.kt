@@ -199,6 +199,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setShowStationNameInMediaTitle(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setShowStationNameInMediaTitle(enabled)
+        }
+    }
+
     fun setAlarmVolumeTransitionSeconds(seconds: Int) {
         viewModelScope.launch {
             settingsRepository.setAlarmVolumeTransitionSeconds(seconds)

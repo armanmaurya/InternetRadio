@@ -102,6 +102,8 @@
     <string name="settings_keep_screen_on_desc">Keep display awake while the player is expanded</string>
     <string name="settings_show_cover_art">Cover Art in Notification</string>
     <string name="settings_show_cover_art_desc">Show track cover art instead of station thumbnail in lock screen and notifications</string>
+    <string name="settings_show_station_name_in_title">Station Name in Media Title</string>
+    <string name="settings_show_station_name_in_title_desc">Append the station name to the track title in Android Auto, lock screen, and notifications</string>
     <string name="settings_max_retry_duration">Maximum retry duration</string>
     <string name="settings_retry_1_min">1 minute</string>
     <string name="settings_retry_5_min">5 minutes</string>

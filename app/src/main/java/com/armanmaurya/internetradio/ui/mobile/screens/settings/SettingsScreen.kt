@@ -66,6 +66,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.History
@@ -264,6 +265,7 @@ fun SettingsScreen(
                 onSetEnableVolumeBoost = viewModel::setEnableVolumeBoost,
                 onSetKeepScreenOn = viewModel::setKeepScreenOn,
                 onSetShowCoverArtInNotification = viewModel::setShowCoverArtInNotification,
+                onSetShowStationNameInMediaTitle = viewModel::setShowStationNameInMediaTitle,
                 showHistoryLimitDialog = showHistoryLimitDialog,
                 onToggleHistoryLimitDialog = { showHistoryLimitDialog = !showHistoryLimitDialog },
                 onSetHistoryLimit = viewModel::setTrackHistoryLimit,
@@ -739,6 +741,7 @@ private fun PlayerSection(
     onSetEnableVolumeBoost: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetShowCoverArtInNotification: (Boolean) -> Unit,
+    onSetShowStationNameInMediaTitle: (Boolean) -> Unit,
     showHistoryLimitDialog: Boolean,
     onToggleHistoryLimitDialog: () -> Unit,
     onSetHistoryLimit: (Int) -> Unit,
@@ -837,6 +840,17 @@ private fun PlayerSection(
             isEnabled = uiState.showCoverArtInNotification,
             onToggle = onSetShowCoverArtInNotification,
             icon = Icons.Default.Image,
+            shape = middleShape
+        )
+
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(2.dp))
+
+        ToggleItem(
+            title = stringResource(R.string.settings_show_station_name_in_title),
+            subtitle = stringResource(R.string.settings_show_station_name_in_title_desc),
+            isEnabled = uiState.showStationNameInMediaTitle,
+            onToggle = onSetShowStationNameInMediaTitle,
+            icon = Icons.Default.Radio,
             shape = middleShape
         )
 

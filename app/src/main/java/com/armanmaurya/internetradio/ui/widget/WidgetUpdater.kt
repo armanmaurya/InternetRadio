@@ -103,7 +103,8 @@ class WidgetUpdater @Inject constructor(
             stationFavicon
         } else null
 
-        val title = metadata?.title?.toString()?.takeIf { it.isNotBlank() }
+        val title = metadata?.extras?.getString("clean_track_name")?.takeIf { it.isNotBlank() }
+            ?: metadata?.title?.toString()?.takeIf { it.isNotBlank() }
             ?: stationName
             ?: context.getString(R.string.widget_nothing_playing)
 

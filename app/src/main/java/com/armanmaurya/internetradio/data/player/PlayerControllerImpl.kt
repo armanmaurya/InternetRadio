@@ -316,13 +316,15 @@ class PlayerControllerImpl @Inject constructor(
         
         val stationName = activeStation?.name ?: mediaMetadata.extras?.getString("stationName")
 
+        val effectiveTitle = cleanTrackName ?: title
+        val effectiveArtist = cleanArtistName ?: artist
         val trackInfo = mediaMetadata.extras?.getString("icy_title")
-            ?: if (!title.isNullOrBlank() && !artist.isNullOrBlank()) {
-                "$title - $artist"
-            } else if (!title.isNullOrBlank()) {
-                title
-            } else if (!artist.isNullOrBlank()) {
-                artist
+            ?: if (!effectiveTitle.isNullOrBlank() && !effectiveArtist.isNullOrBlank()) {
+                "$effectiveTitle - $effectiveArtist"
+            } else if (!effectiveTitle.isNullOrBlank()) {
+                effectiveTitle
+            } else if (!effectiveArtist.isNullOrBlank()) {
+                effectiveArtist
             } else {
                 null
             }
