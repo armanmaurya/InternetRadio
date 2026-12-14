@@ -1,13 +1,25 @@
 package com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertFalse
 import com.armanmaurya.internetradio.domain.lyrics.model.LyricsProviderInfo
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
@@ -240,5 +252,133 @@ class LyricsTabTest {
 
         compose.onNodeWithText("Search or Edit Query").assertIsDisplayed().performClick()
         compose.onNodeWithText("Providers").assertIsDisplayed()
+    }
+
+    @Test
+    fun `narrow widget lays out synced controls without overlapping`() {
+        val testLyrics = Lyrics(
+            plainLyrics = null,
+            syncedLyrics = listOf(
+                Lyrics.Line(timestampMs = 0L, text = "First line of song")
+            ),
+            providerInfo = LyricsProviderInfo("lrclib", "LRCLIB", "https://lrclib.net")
+        )
+
+        compose.setContent {
+            Box(modifier = Modifier.size(width = 180.dp, height = 240.dp)) {
+                LyricsTab(
+                    listState = rememberLazyListState(),
+                    nestedScrollConnection = object : NestedScrollConnection {},
+                    lyricsUiState = LyricsUiState.Success(testLyrics),
+                    trackStartTime = 1000L,
+                    syncOffsetMs = 0L,
+                    isPlaying = true,
+                    getCurrentPosition = { 2000L },
+                    onSyncOffsetChange = {}
+                )
+            }
+        }
+
+        val bounds = listOf(
+            compose.onNodeWithContentDescription("Lyrics options and search").assertIsDisplayed().fetchSemanticsNode().boundsInRoot,
+            compose.onNodeWithContentDescription("Delay Lyrics").assertIsDisplayed().fetchSemanticsNode().boundsInRoot,
+            compose.onAllNodesWithText("Line")[0].assertIsDisplayed().fetchSemanticsNode().boundsInRoot,
+            compose.onNodeWithContentDescription("Fast Forward Lyrics").assertIsDisplayed().fetchSemanticsNode().boundsInRoot,
+            compose.onNodeWithContentDescription("Download Lyrics").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        )
+
+        for (i in bounds.indices) {
+            for (j in (i + 1) until bounds.size) {
+                assertFalse(
+                    "Control bounds $i (${bounds[i]}) overlapped with $j (${bounds[j]})",
+                    rectsOverlap(bounds[i], bounds[j])
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `controls auto-hide after delay and reappear when lyrics are tapped`() {
+        val testLyrics = Lyrics(
+            plainLyrics = "First line\nSecond line",
+            syncedLyrics = null,
+            providerInfo = LyricsProviderInfo("lrclib", "LRCLIB", "https://lrclib.net")
+        )
+        var longPressed = false
+
+        compose.setContent {
+            // Simulate PlayerGridContainer's outer long-press + tap gesture wrapper
+            Box(
+                modifier = Modifier
+                    .size(320.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = { longPressed = true },
+                            onTap = {}
+                        )
+                    }
+            ) {
+                LyricsTab(
+                    listState = rememberLazyListState(),
+                    nestedScrollConnection = object : NestedScrollConnection {},
+                    lyricsUiState = LyricsUiState.Success(testLyrics),
+                    trackStartTime = null,
+                    syncOffsetMs = 0L,
+                    isPlaying = true,
+                    getCurrentPosition = { 0L },
+                    onSyncOffsetChange = {}
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Lyrics options and search").assertIsDisplayed()
+
+        // Advance past the 3500ms auto-hide delay + exit animation
+        compose.mainClock.advanceTimeBy(4000L)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Lyrics options and search").assertDoesNotExist()
+
+        // Tapping the lyrics view reveals controls again even inside PlayerGridContainer's gesture parent
+        compose.onNodeWithText("First line\nSecond line").performTouchInput { click() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Lyrics options and search").assertIsDisplayed()
+
+        // Long-pressing still reaches the parent grid container
+        compose.onNodeWithText("First line\nSecond line").performTouchInput { longClick() }
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(longPressed)
+    }
+
+    @Test
+    fun `provider footer omits sync type and is not clickable`() {
+        val testLyrics = Lyrics(
+            plainLyrics = null,
+            syncedLyrics = listOf(
+                Lyrics.Line(timestampMs = 0L, text = "First line")
+            ),
+            providerInfo = LyricsProviderInfo("kugou", "KuGou", "https://kugou.com")
+        )
+
+        compose.setContent {
+            LyricsTab(
+                listState = rememberLazyListState(),
+                nestedScrollConnection = object : NestedScrollConnection {},
+                lyricsUiState = LyricsUiState.Success(testLyrics),
+                trackStartTime = 1000L,
+                syncOffsetMs = 0L,
+                isPlaying = true,
+                getCurrentPosition = { 1500L },
+                onSyncOffsetChange = {}
+            )
+        }
+
+        compose.onNodeWithText("Powered by KuGou").assertIsDisplayed().assertHasNoClickAction()
+        compose.onAllNodesWithText("•", substring = true).fetchSemanticsNodes().let {
+            org.junit.Assert.assertTrue(it.isEmpty())
+        }
+    }
+
+    private fun rectsOverlap(a: Rect, b: Rect): Boolean {
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
     }
 }

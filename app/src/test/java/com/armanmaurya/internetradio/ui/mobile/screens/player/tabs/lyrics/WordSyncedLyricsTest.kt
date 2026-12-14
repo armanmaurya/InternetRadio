@@ -68,4 +68,40 @@ class WordSyncedLyricsTest {
         assertEquals(Color.Blue, result.spanStyles[1].item.color)
         assertEquals(Color.Gray, result.spanStyles[2].item.color)
     }
+
+    @Test
+    fun `resolveWordRanges maps words, syllables, and fallback endMs accurately`() {
+        val line = Lyrics.Line(
+            timestampMs = 1000L,
+            text = "everything gonna give",
+            words = listOf(
+                Lyrics.Word(startMs = 1000L, endMs = null, text = "ev"),
+                Lyrics.Word(startMs = 1200L, endMs = 1400L, text = "ery"),
+                Lyrics.Word(startMs = 1400L, endMs = null, text = "thing "),
+                Lyrics.Word(startMs = 1800L, endMs = null, text = "gonna"),
+                Lyrics.Word(startMs = 2200L, endMs = null, text = "give")
+            )
+        )
+
+        val ranges = resolveWordRanges(line, nextLineStartMs = 3000L)
+        assertEquals(5, ranges.size)
+        assertEquals(TimedWordRange(0, 2, 1000L, 1200L), ranges[0])
+        assertEquals(TimedWordRange(2, 5, 1200L, 1400L), ranges[1])
+        assertEquals(TimedWordRange(5, 10, 1400L, 1800L), ranges[2])
+        assertEquals(TimedWordRange(11, 16, 1800L, 2200L), ranges[3])
+        assertEquals(TimedWordRange(17, 21, 2200L, 3000L), ranges[4])
+    }
+
+    @Test
+    fun `resolveWordRanges returns empty when line has no words or mismatch`() {
+        val noWords = Lyrics.Line(timestampMs = 0L, text = "Plain line", words = null)
+        assertEquals(emptyList<TimedWordRange>(), resolveWordRanges(noWords, nextLineStartMs = 2000L))
+
+        val mismatched = Lyrics.Line(
+            timestampMs = 0L,
+            text = "Actual lyric text",
+            words = listOf(Lyrics.Word(startMs = 0L, endMs = 500L, text = "Different"))
+        )
+        assertEquals(emptyList<TimedWordRange>(), resolveWordRanges(mismatched, nextLineStartMs = 2000L))
+    }
 }

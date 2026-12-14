@@ -815,8 +815,7 @@ class BarVisualizerWidget<T : Enum<T>, D>(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .visualizerBackground(widget.setting(CommonWidgetSettings.showBackground))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .visualizerBackground(widget.setting(CommonWidgetSettings.showBackground)),
             contentAlignment = Alignment.Center
         ) {
             FloatingPillEqualizer(

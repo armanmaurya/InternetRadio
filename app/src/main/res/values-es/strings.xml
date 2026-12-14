@@ -639,11 +639,6 @@
     <string name="player_widget_track_history">Historial de pistas</string>
     <string name="player_widget_saved_tracks">Pistas guardadas</string>
     <string name="player_widget_info">Información</string>
-    <string name="player_widget_vu_meter">Medidor VU</string>
-    <string name="player_widget_wave_ribbon">Cinta de ondas</string>
-    <string name="player_widget_oscilloscope">Osciloscopio</string>
-    <string name="player_widget_dot_matrix">Matriz de puntos</string>
-    <string name="player_widget_radial_pulse">Pulso radial</string>
     <string name="player_widget_mode_switcher">Selector de modo</string>
     <string name="player_grid_no_saved_tracks">Aún no hay pistas guardadas</string>
     <string name="player_widget_bar_visualizer">Visualizador de barras</string>

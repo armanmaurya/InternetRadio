@@ -639,11 +639,6 @@
     <string name="player_widget_track_history">Istoric melodii</string>
     <string name="player_widget_saved_tracks">Melodii salvate</string>
     <string name="player_widget_info">Informații</string>
-    <string name="player_widget_vu_meter">VU Meter</string>
-    <string name="player_widget_wave_ribbon">Panglică ondulată</string>
-    <string name="player_widget_oscilloscope">Osciloscop</string>
-    <string name="player_widget_dot_matrix">Matrice de puncte</string>
-    <string name="player_widget_radial_pulse">Impuls radial</string>
     <string name="player_widget_mode_switcher">Comutator de moduri</string>
     <string name="player_grid_no_saved_tracks">Nu există încă melodii salvate</string>
     <string name="player_widget_bar_visualizer">Vizualizator de bare</string>

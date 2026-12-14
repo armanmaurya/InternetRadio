@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.armanmaurya.internetradio.domain.lyrics.model.sungFraction
@@ -27,10 +28,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Brush
@@ -44,7 +56,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -73,8 +84,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.*
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -121,6 +130,8 @@ fun LyricsTab(
 ) {
     var isSyncEnabled by rememberSaveable { mutableStateOf(true) }
     var showLyricsOptionsSheet by rememberSaveable { mutableStateOf(false) }
+    var showControls by rememberSaveable { mutableStateOf(true) }
+    var controlInteractionTick by remember { mutableIntStateOf(0) }
     var lastKnownCandidates by remember { mutableStateOf<List<Lyrics>>(emptyList()) }
     var lastKnownLyrics by remember { mutableStateOf<Lyrics?>(null) }
 
@@ -147,8 +158,65 @@ fun LyricsTab(
         pendingExportPayload = null
     }
 
+    val successState = lyricsUiState as? LyricsUiState.Success
+    val currentLyrics = successState?.lyrics
+    val synced = successState?.syncedLyrics
+    val plain = successState?.plainLyrics?.takeIf { it.isNotBlank() }
+        ?: synced?.joinToString("\n") { it.text }?.takeIf { it.isNotBlank() }
+    val canSync = !synced.isNullOrEmpty() && trackStartTime != null
+    val isCurrentlySynced = canSync && isSyncEnabled
+    val isWordSynced = currentLyrics?.hasWordSync == true ||
+        synced?.any { !it.words.isNullOrEmpty() } == true
+    val hasLyrics = successState != null && (!synced.isNullOrEmpty() || !plain.isNullOrEmpty())
+    val controlsVisible = showControls || !hasLyrics
+
+    LaunchedEffect(showControls, hasLyrics, showLyricsOptionsSheet, controlInteractionTick) {
+        if (showControls && hasLyrics && !showLyricsOptionsSheet) {
+            delay(3500L)
+            showControls = false
+        }
+    }
+
+    val bottomFadeStop by animateFloatAsState(
+        targetValue = if (controlsVisible && hasLyrics) 0.85f else 0.95f,
+        animationSpec = tween(300),
+        label = "lyricsBottomFadeStop"
+    )
+    val contentBottomPadding by animateDpAsState(
+        targetValue = if (controlsVisible && hasLyrics) 128.dp else 24.dp,
+        animationSpec = tween(300),
+        label = "lyricsBottomPadding"
+    )
+
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(hasLyrics) {
+                if (!hasLyrics) return@pointerInput
+                val touchSlop = viewConfiguration.touchSlop
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var moved = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            val heldMs = change.uptimeMillis - down.uptimeMillis
+                            if (!moved && !change.isConsumed && heldMs < viewConfiguration.longPressTimeoutMillis) {
+                                change.consume()
+                                showControls = !showControls
+                                if (showControls) controlInteractionTick++
+                            }
+                            break
+                        }
+                        if (abs(change.position.x - down.position.x) > touchSlop ||
+                            abs(change.position.y - down.position.y) > touchSlop
+                        ) {
+                            moved = true
+                        }
+                    }
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         // Inner box with the gradient blur mask
@@ -162,8 +230,8 @@ fun LyricsTab(
                     drawRect(
                         brush = Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.15f to Color.Black,
-                            0.85f to Color.Black,
+                            0.08f to Color.Black,
+                            bottomFadeStop to Color.Black,
                             1f to Color.Transparent
                         ),
                         blendMode = BlendMode.DstIn
@@ -295,7 +363,8 @@ fun LyricsTab(
                             hasWordSync = state.isWordSynced,
                             onOpenOptions = { showLyricsOptionsSheet = true },
                             lineStyle = lineStyle,
-                            lineAlign = lineAlign
+                            lineAlign = lineAlign,
+                            bottomPadding = contentBottomPadding
                         )
                     }
                     is LyricsDisplayState.Plain -> {
@@ -305,121 +374,48 @@ fun LyricsTab(
                             providerInfo = state.lyrics?.providerInfo,
                             onOpenOptions = { showLyricsOptionsSheet = true },
                             lineStyle = lineStyle,
-                            lineAlign = lineAlign
+                            lineAlign = lineAlign,
+                            bottomPadding = contentBottomPadding
                         )
                     }
                 }
             }
         }
 
-        // Overlay Action Bar / Buttons
-        val successState = lyricsUiState as? LyricsUiState.Success
-        val currentLyrics = successState?.lyrics
-        val synced = successState?.syncedLyrics
-        val plain = successState?.plainLyrics?.takeIf { it.isNotBlank() }
-            ?: synced?.joinToString("\n") { it.text }?.takeIf { it.isNotBlank() }
-        val canSync = !synced.isNullOrEmpty() && trackStartTime != null
-        val isCurrentlySynced = canSync && isSyncEnabled
-        val isWordSynced = currentLyrics?.hasWordSync == true ||
-            synced?.any { !it.words.isNullOrEmpty() } == true
-        val hasLyrics = successState != null && (!synced.isNullOrEmpty() || !plain.isNullOrEmpty())
-
-        val cornerRadius by androidx.compose.animation.core.animateDpAsState(
-            targetValue = if (isCurrentlySynced) 12.dp else 50.dp,
-            animationSpec = androidx.compose.animation.core.tween(300),
-            label = "lyricsCornerRadius"
-        )
-        val sideRotation by androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (isCurrentlySynced) 0f else 90f,
-            animationSpec = androidx.compose.animation.core.tween(300),
-            label = "lyricsSideRotation"
-        )
-
-        Box(
+        // Overlay Action Bar / Buttons (tap lyrics to show/hide, auto-hides when lyrics are shown)
+        AnimatedVisibility(
+            visible = controlsVisible,
+            enter = fadeIn(animationSpec = tween(220)) + slideInVertically(animationSpec = tween(220)) { it / 3 },
+            exit = fadeOut(animationSpec = tween(220)) + slideOutVertically(animationSpec = tween(220)) { it / 3 },
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            // Left: Options & Search (always accessible, including while searching/loading)
-            androidx.compose.material3.FilledTonalIconButton(
-                onClick = { showLyricsOptionsSheet = true },
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.CenterStart)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Tune,
-                    contentDescription = stringResource(R.string.lyrics_cd_options)
-                )
-            }
-
-            // Center: Sync Offset (-) + Sync/Plain Toggle + Sync Offset (+)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isCurrentlySynced,
-                    enter = androidx.compose.animation.slideInHorizontally(initialOffsetX = { it * 2 }),
-                    exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it * 2 })
-                ) {
-                    androidx.compose.material3.FilledTonalIconButton(
-                        onClick = { onSyncOffsetChange(syncOffsetMs - 500L) },
-                    ) {
-                        Icon(
-                            Icons.Default.Remove, 
-                            contentDescription = stringResource(R.string.player_cd_delay_lyrics),
-                            modifier = Modifier.graphicsLayer { rotationZ = -sideRotation }
-                        )
-                    }
-                }
-
-                FilledTonalButton(
-                    onClick = {
-                        if (canSync) {
-                            isSyncEnabled = !isSyncEnabled
-                        }
-                    },
-                    enabled = canSync && hasLyrics,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(cornerRadius),
-                    modifier = Modifier.height(48.dp).zIndex(1f)
-                ) {
-                    val buttonText = when {
-                        !hasLyrics || !isCurrentlySynced -> stringResource(R.string.lyrics_plain)
-                        syncOffsetMs != 0L -> "${if (syncOffsetMs > 0) "+" else ""}${syncOffsetMs / 1000f}s"
-                        isWordSynced -> stringResource(R.string.lyrics_word_synced)
-                        else -> stringResource(R.string.lyrics_line_synced)
-                    }
-                    Text(
-                        text = buttonText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.animateContentSize()
-                    )
-                }
-
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isCurrentlySynced,
-                    enter = androidx.compose.animation.slideInHorizontally(initialOffsetX = { -it * 2 }),
-                    exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { -it * 2 })
-                ) {
-                    androidx.compose.material3.FilledTonalIconButton(
-                        onClick = { onSyncOffsetChange(syncOffsetMs + 500L) },
-                    ) {
-                        Icon(
-                            Icons.Default.Add, 
-                            contentDescription = stringResource(R.string.player_cd_fast_forward_lyrics),
-                            modifier = Modifier.graphicsLayer { rotationZ = sideRotation }
-                        )
-                    }
-                }
-            }
-
-            // Right: Download Button
-            androidx.compose.material3.FilledTonalIconButton(
-                onClick = {
+            LyricsControlsBar(
+                canSync = canSync,
+                hasLyrics = hasLyrics,
+                isCurrentlySynced = isCurrentlySynced,
+                isWordSynced = isWordSynced,
+                syncOffsetMs = syncOffsetMs,
+                canDownload = hasLyrics && currentLyrics != null,
+                onOpenOptions = {
+                    controlInteractionTick++
+                    showLyricsOptionsSheet = true
+                },
+                onToggleSync = {
+                    controlInteractionTick++
+                    if (canSync) isSyncEnabled = !isSyncEnabled
+                },
+                onDelaySync = {
+                    controlInteractionTick++
+                    onSyncOffsetChange(syncOffsetMs - 500L)
+                },
+                onAdvanceSync = {
+                    controlInteractionTick++
+                    onSyncOffsetChange(syncOffsetMs + 500L)
+                },
+                onDownload = {
+                    controlInteractionTick++
                     if (currentLyrics != null) {
                         if (onDownloadLyrics != null) {
                             onDownloadLyrics(currentLyrics)
@@ -429,17 +425,8 @@ fun LyricsTab(
                             downloadLauncher.launch(payload.defaultFileName)
                         }
                     }
-                },
-                enabled = hasLyrics && currentLyrics != null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.CenterEnd)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FileDownload,
-                    contentDescription = stringResource(R.string.lyrics_download)
-                )
-            }
+                }
+            )
         }
 
         if (showLyricsOptionsSheet) {
@@ -472,18 +459,195 @@ fun LyricsTab(
 }
 
 @Composable
+private fun LyricsControlsBar(
+    canSync: Boolean,
+    hasLyrics: Boolean,
+    isCurrentlySynced: Boolean,
+    isWordSynced: Boolean,
+    syncOffsetMs: Long,
+    canDownload: Boolean,
+    onOpenOptions: () -> Unit,
+    onToggleSync: () -> Unit,
+    onDelaySync: () -> Unit,
+    onAdvanceSync: () -> Unit,
+    onDownload: () -> Unit
+) {
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isCurrentlySynced) 12.dp else 50.dp,
+        animationSpec = tween(300),
+        label = "lyricsCornerRadius"
+    )
+    val sideRotation by animateFloatAsState(
+        targetValue = if (isCurrentlySynced) 0f else 90f,
+        animationSpec = tween(300),
+        label = "lyricsSideRotation"
+    )
+    val buttonText = when {
+        !hasLyrics || !isCurrentlySynced -> stringResource(R.string.lyrics_plain)
+        syncOffsetMs != 0L -> "${if (syncOffsetMs > 0) "+" else ""}${syncOffsetMs / 1000f}s"
+        isWordSynced -> stringResource(R.string.lyrics_word_synced)
+        else -> stringResource(R.string.lyrics_line_synced)
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isWide = maxWidth >= 340.dp
+        val canFitThreeButtonsOnOneRow = maxWidth >= 230.dp
+        val iconSize = if (isWide) 48.dp else 40.dp
+        val pillHeight = if (isWide) 48.dp else 40.dp
+        val pillContentPadding = if (isWide) {
+            ButtonDefaults.ContentPadding
+        } else {
+            PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+        }
+        val pillTextStyle = if (isWide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+
+        @Composable
+        fun OptionsButton() {
+            FilledTonalIconButton(
+                onClick = onOpenOptions,
+                modifier = Modifier.size(iconSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = stringResource(R.string.lyrics_cd_options)
+                )
+            }
+        }
+
+        @Composable
+        fun DownloadButton() {
+            FilledTonalIconButton(
+                onClick = onDownload,
+                enabled = canDownload,
+                modifier = Modifier.size(iconSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = stringResource(R.string.lyrics_download)
+                )
+            }
+        }
+
+        @Composable
+        fun SyncGroup(spacing: Dp) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing)
+            ) {
+                AnimatedVisibility(
+                    visible = isCurrentlySynced,
+                    enter = fadeIn() + expandHorizontally(),
+                    exit = fadeOut() + shrinkHorizontally()
+                ) {
+                    FilledTonalIconButton(
+                        onClick = onDelaySync,
+                        modifier = Modifier.size(iconSize)
+                    ) {
+                        Icon(
+                            Icons.Default.Remove,
+                            contentDescription = stringResource(R.string.player_cd_delay_lyrics),
+                            modifier = Modifier.graphicsLayer { rotationZ = -sideRotation }
+                        )
+                    }
+                }
+
+                FilledTonalButton(
+                    onClick = onToggleSync,
+                    enabled = canSync && hasLyrics,
+                    shape = RoundedCornerShape(cornerRadius),
+                    contentPadding = pillContentPadding,
+                    modifier = Modifier
+                        .height(pillHeight)
+                        .weight(1f, fill = false)
+                        .zIndex(1f)
+                ) {
+                    Text(
+                        text = buttonText,
+                        style = pillTextStyle,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.animateContentSize()
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = isCurrentlySynced,
+                    enter = fadeIn() + expandHorizontally(),
+                    exit = fadeOut() + shrinkHorizontally()
+                ) {
+                    FilledTonalIconButton(
+                        onClick = onAdvanceSync,
+                        modifier = Modifier.size(iconSize)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = stringResource(R.string.player_cd_fast_forward_lyrics),
+                            modifier = Modifier.graphicsLayer { rotationZ = sideRotation }
+                        )
+                    }
+                }
+            }
+        }
+
+        val useSingleRow = isWide || (!isCurrentlySynced && canFitThreeButtonsOnOneRow)
+        if (useSingleRow) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (isWide) 20.dp else 12.dp,
+                        vertical = if (isWide) 16.dp else 12.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OptionsButton()
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SyncGroup(spacing = if (isWide) 12.dp else 8.dp)
+                }
+                DownloadButton()
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SyncGroup(spacing = 8.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OptionsButton()
+                    DownloadButton()
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun PlainLyricsView(
     lyrics: String,
     listState: LazyListState,
     providerInfo: LyricsProviderInfo? = null,
     onOpenOptions: (() -> Unit)? = null,
     lineStyle: TextStyle = MaterialTheme.typography.headlineMedium,
-    lineAlign: TextAlign = TextAlign.Start
+    lineAlign: TextAlign = TextAlign.Start,
+    bottomPadding: Dp = 120.dp
 ) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        contentPadding = PaddingValues(top = 84.dp, bottom = 120.dp)
+        contentPadding = PaddingValues(top = 48.dp, bottom = bottomPadding)
     ) {
         item {
             Text(
@@ -496,39 +660,173 @@ fun PlainLyricsView(
             )
         }
         item {
-            val uriHandler = LocalUriHandler.current
-            val providerName = providerInfo?.displayName ?: stringResource(R.string.lyrics_provider_lrclib)
-            val providerUrl = providerInfo?.websiteUrl ?: "https://lrclib.net/"
-            Row(
+            LyricsProviderFooter(
+                providerInfo = providerInfo,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 32.dp),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.lyrics_powered_by) + " ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "$providerName ▾",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable {
-                        if (onOpenOptions != null) onOpenOptions()
-                        else uriHandler.openUri(providerUrl)
-                    }
-                )
-                Text(
-                    text = " • " + stringResource(R.string.lyrics_plain),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+                    .padding(top = 32.dp)
+            )
         }
     }
+}
+
+@Composable
+private fun LyricsProviderFooter(
+    providerInfo: LyricsProviderInfo?,
+    modifier: Modifier = Modifier
+) {
+    val providerName = providerInfo?.displayName ?: stringResource(R.string.lyrics_provider_lrclib)
+    val poweredByPrefix = stringResource(R.string.lyrics_powered_by).trimEnd()
+    Text(
+        text = "$poweredByPrefix $providerName",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
+}
+
+internal data class TimedWordRange(
+    val startOffset: Int,
+    val endOffset: Int,
+    val startMs: Long,
+    val endMs: Long
+)
+
+private const val DEFAULT_FALLBACK_LINE_MS = 5_000L
+private const val DEFAULT_FALLBACK_WORD_MS = 500L
+
+/**
+ * Maps a line's timed [Lyrics.Word] entries onto character ranges within [Lyrics.Line.text].
+ * Returns an empty list if the line has no word timings or cannot be matched to [Lyrics.Line.text].
+ */
+internal fun resolveWordRanges(
+    line: Lyrics.Line,
+    nextLineStartMs: Long?
+): List<TimedWordRange> {
+    val words = line.words
+    if (words.isNullOrEmpty() || line.text.isBlank()) return emptyList()
+
+    val lineEndMs = line.endMs ?: nextLineStartMs ?: (line.timestampMs + DEFAULT_FALLBACK_LINE_MS)
+    val ranges = ArrayList<TimedWordRange>(words.size)
+    var cursor = 0
+
+    for (i in words.indices) {
+        val word = words[i]
+        val token = word.text.trim()
+        if (token.isEmpty()) continue
+
+        val matchIdx = line.text.indexOf(token, startIndex = cursor, ignoreCase = true)
+        if (matchIdx < 0) return emptyList()
+
+        val endOffset = matchIdx + token.length
+        val rawEndMs = word.endMs
+            ?: words.getOrNull(i + 1)?.startMs
+            ?: lineEndMs.takeIf { it > word.startMs }
+            ?: (word.startMs + DEFAULT_FALLBACK_WORD_MS)
+        val endMs = rawEndMs.coerceAtLeast(word.startMs + 1L)
+
+        ranges.add(
+            TimedWordRange(
+                startOffset = matchIdx,
+                endOffset = endOffset,
+                startMs = word.startMs,
+                endMs = endMs
+            )
+        )
+        cursor = endOffset
+    }
+
+    return ranges
+}
+
+private data class WipeSplit(
+    val lineIndex: Int,
+    val splitX: Float,
+    val isRtl: Boolean
+)
+
+private fun resolveWordWipeSplit(
+    ranges: List<TimedWordRange>,
+    timeMs: Long,
+    layoutResult: TextLayoutResult,
+    textLength: Int
+): WipeSplit? {
+    if (ranges.isEmpty() || textLength <= 0) return null
+
+    val activeIdx = ranges.indexOfLast { timeMs >= it.startMs }.coerceAtLeast(0)
+    val active = ranges[activeIdx]
+    val duration = (active.endMs - active.startMs).coerceAtLeast(1L)
+    val wordProgress = ((timeMs - active.startMs).toFloat() / duration).coerceIn(0f, 1f)
+
+    val startChar = active.startOffset.coerceIn(0, textLength - 1)
+    val endChar = (active.endOffset - 1).coerceIn(startChar, textLength - 1)
+    val startLine = layoutResult.getLineForOffset(startChar)
+    val endLine = layoutResult.getLineForOffset(endChar)
+    val isRtl = layoutResult.getParagraphDirection(startLine) == ResolvedTextDirection.Rtl
+
+    if (startLine == endLine) {
+        val startBox = layoutResult.getBoundingBox(startChar)
+        val endBox = layoutResult.getBoundingBox(endChar)
+        val splitX = if (isRtl) {
+            startBox.right - (startBox.right - endBox.left) * wordProgress
+        } else {
+            startBox.left + (endBox.right - startBox.left) * wordProgress
+        }
+        return WipeSplit(lineIndex = startLine, splitX = splitX, isRtl = isRtl)
+    }
+
+    val charSpan = (active.endOffset - active.startOffset).coerceAtLeast(1)
+    val charPos = active.startOffset + charSpan * wordProgress
+    val charIdx = charPos.toInt().coerceIn(startChar, endChar)
+    val charFrac = (charPos - charIdx).coerceIn(0f, 1f)
+    val charBox = layoutResult.getBoundingBox(charIdx)
+    val charLine = layoutResult.getLineForOffset(charIdx)
+    val charIsRtl = layoutResult.getParagraphDirection(charLine) == ResolvedTextDirection.Rtl
+    val splitX = if (charIsRtl) {
+        charBox.right - (charBox.right - charBox.left) * charFrac
+    } else {
+        charBox.left + (charBox.right - charBox.left) * charFrac
+    }
+    return WipeSplit(lineIndex = charLine, splitX = splitX, isRtl = charIsRtl)
+}
+
+private fun resolveLineWipeSplit(
+    progress: Float,
+    layoutResult: TextLayoutResult
+): WipeSplit {
+    val lineCount = layoutResult.lineCount
+    var totalWidth = 0f
+    val lineWidths = FloatArray(lineCount)
+    for (i in 0 until lineCount) {
+        val w = abs(layoutResult.getLineRight(i) - layoutResult.getLineLeft(i))
+        lineWidths[i] = w
+        totalWidth += w
+    }
+
+    val targetWidth = progress * totalWidth
+    var accumulatedWidth = 0f
+    var currentLine = (lineCount - 1).coerceAtLeast(0)
+    var lineProgress = 1f
+
+    for (i in 0 until lineCount) {
+        val w = lineWidths[i]
+        if (accumulatedWidth + w >= targetWidth || i == lineCount - 1) {
+            currentLine = i
+            lineProgress = if (w > 0f) ((targetWidth - accumulatedWidth) / w).coerceIn(0f, 1f) else 1f
+            break
+        }
+        accumulatedWidth += w
+    }
+
+    val isRtl = layoutResult.getParagraphDirection(currentLine) == ResolvedTextDirection.Rtl
+    val currentLeft = layoutResult.getLineLeft(currentLine)
+    val currentRight = layoutResult.getLineRight(currentLine)
+    val splitX = if (isRtl) {
+        currentRight - (currentRight - currentLeft) * lineProgress
+    } else {
+        currentLeft + (currentRight - currentLeft) * lineProgress
+    }
+    return WipeSplit(lineIndex = currentLine, splitX = splitX, isRtl = isRtl)
 }
 
 /**
@@ -630,7 +928,8 @@ fun SyncedLyricsView(
     playbackSpeed: Float = 1.0f,
     onOpenOptions: (() -> Unit)? = null,
     lineStyle: TextStyle = MaterialTheme.typography.headlineMedium,
-    lineAlign: TextAlign = TextAlign.Start
+    lineAlign: TextAlign = TextAlign.Start,
+    bottomPadding: Dp = 160.dp
 ) {
     val currentTimeMsState = remember { mutableLongStateOf(0L) }
     var activeIndex by remember(trackStartTime) { mutableIntStateOf(0) }
@@ -718,7 +1017,7 @@ fun SyncedLyricsView(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        contentPadding = PaddingValues(top = 72.dp, bottom = 160.dp)
+        contentPadding = PaddingValues(top = 48.dp, bottom = bottomPadding)
     ) {
         items(count = lines.size, key = { index -> "${lines[index].timestampMs}_$index" }) { index ->
             val isActive = index == activeIndex
@@ -727,29 +1026,16 @@ fun SyncedLyricsView(
             val primaryColor = MaterialTheme.colorScheme.primary
             val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
 
-            if (isActive && !line.words.isNullOrEmpty()) {
-                val currentSongTime = currentTimeMsState.longValue + syncOffsetMs
-                val annotatedString = buildWordSyncedAnnotatedString(
-                    line = line,
-                    currentSongTime = currentSongTime,
-                    primaryColor = primaryColor,
-                    dimColor = dimColor
-                )
-                Text(
-                    text = annotatedString,
-                    style = lineStyle,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = lineAlign,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                )
-            } else if (isActive) {
+            if (isActive) {
                 var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
                 val nextTimestampMs = lines.getOrNull(index + 1)?.timestampMs
+                val displayText = line.text.ifBlank { "♪" }
+                val wordRanges = remember(line, nextTimestampMs) {
+                    resolveWordRanges(line, nextTimestampMs)
+                }
 
                 Text(
-                    text = line.text.ifBlank { "♪" },
+                    text = displayText,
                     style = lineStyle,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black, // Fully opaque mask so SrcIn preserves the primary color's alpha!
@@ -763,84 +1049,90 @@ fun SyncedLyricsView(
                         }
                         .drawWithContent {
                             drawContent() // Draw the opaque black text mask
-                            val progress = line.sungFraction(currentTimeMsState.longValue + syncOffsetMs, nextTimestampMs)
+                            val currentSongTime = currentTimeMsState.longValue + syncOffsetMs
+                            val hasWords = wordRanges.isNotEmpty()
+                            val isBeforeStart = if (hasWords) {
+                                currentSongTime < wordRanges.first().startMs
+                            } else {
+                                line.sungFraction(currentSongTime, nextTimestampMs) <= 0f
+                            }
 
-                            if (progress <= 0f) {
+                            if (isBeforeStart) {
                                 drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
+                            } else if (hasWords && currentSongTime >= wordRanges.last().endMs) {
+                                drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
                             } else {
                                 val layoutResult = textLayoutResult ?: return@drawWithContent
                                 val lineCount = layoutResult.lineCount
-                                
-                                var totalWidth = 0f
-                                val lineWidths = FloatArray(lineCount)
-                                for (i in 0 until lineCount) {
-                                    val w = java.lang.Math.abs(layoutResult.getLineRight(i) - layoutResult.getLineLeft(i))
-                                    lineWidths[i] = w
-                                    totalWidth += w
-                                }
-                                
-                                val targetWidth = progress * totalWidth
-                                var accumulatedWidth = 0f
-                                var currentLine = lineCount - 1
-                                var lineProgress = 1f
-                                
-                                for (i in 0 until lineCount) {
-                                    val w = lineWidths[i]
-                                    if (accumulatedWidth + w >= targetWidth || i == lineCount - 1) {
-                                        currentLine = i
-                                        lineProgress = if (w > 0f) (targetWidth - accumulatedWidth) / w else 1f
-                                        lineProgress = lineProgress.coerceIn(0f, 1f)
-                                        break
-                                    }
-                                    accumulatedWidth += w
-                                }
-                                
-                                // Path for the FILLED portion (Primary Color)
+                                val split = if (hasWords) {
+                                    resolveWordWipeSplit(wordRanges, currentSongTime, layoutResult, displayText.length)
+                                } else {
+                                    null
+                                } ?: resolveLineWipeSplit(
+                                    progress = line.sungFraction(currentSongTime, nextTimestampMs),
+                                    layoutResult = layoutResult
+                                )
+
+                                val currentLine = split.lineIndex.coerceIn(0, lineCount - 1)
+                                val currentLeft = layoutResult.getLineLeft(currentLine)
+                                val currentRight = layoutResult.getLineRight(currentLine)
+                                val clampedSplitX = split.splitX.coerceIn(currentLeft, currentRight)
+
                                 val filledPath = Path().apply {
                                     for (i in 0 until currentLine) {
-                                        addRect(Rect(
-                                            layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
-                                            layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
-                                        ))
+                                        addRect(
+                                            Rect(
+                                                layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
+                                                layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
+                                            )
+                                        )
                                     }
-                                    
-                                    val currentLeft = layoutResult.getLineLeft(currentLine)
-                                    val currentRight = layoutResult.getLineRight(currentLine)
-                                    val currentWidth = currentRight - currentLeft
-                                    val splitX = currentLeft + (currentWidth * lineProgress)
-                                    
-                                    addRect(Rect(
-                                        currentLeft, layoutResult.getLineTop(currentLine),
-                                        splitX, layoutResult.getLineBottom(currentLine)
-                                    ))
+                                    if (split.isRtl) {
+                                        addRect(
+                                            Rect(
+                                                clampedSplitX, layoutResult.getLineTop(currentLine),
+                                                currentRight, layoutResult.getLineBottom(currentLine)
+                                            )
+                                        )
+                                    } else {
+                                        addRect(
+                                            Rect(
+                                                currentLeft, layoutResult.getLineTop(currentLine),
+                                                clampedSplitX, layoutResult.getLineBottom(currentLine)
+                                            )
+                                        )
+                                    }
                                 }
 
-                                // Path for the UNFILLED portion (Dim Color)
                                 val unfilledPath = Path().apply {
-                                    val currentLeft = layoutResult.getLineLeft(currentLine)
-                                    val currentRight = layoutResult.getLineRight(currentLine)
-                                    val currentWidth = currentRight - currentLeft
-                                    val splitX = currentLeft + (currentWidth * lineProgress)
-                                    
-                                    addRect(Rect(
-                                        splitX, layoutResult.getLineTop(currentLine),
-                                        currentRight, layoutResult.getLineBottom(currentLine)
-                                    ))
-                                    
+                                    if (split.isRtl) {
+                                        addRect(
+                                            Rect(
+                                                currentLeft, layoutResult.getLineTop(currentLine),
+                                                clampedSplitX, layoutResult.getLineBottom(currentLine)
+                                            )
+                                        )
+                                    } else {
+                                        addRect(
+                                            Rect(
+                                                clampedSplitX, layoutResult.getLineTop(currentLine),
+                                                currentRight, layoutResult.getLineBottom(currentLine)
+                                            )
+                                        )
+                                    }
                                     for (i in (currentLine + 1) until lineCount) {
-                                        addRect(Rect(
-                                            layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
-                                            layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
-                                        ))
+                                        addRect(
+                                            Rect(
+                                                layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
+                                                layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
+                                            )
+                                        )
                                     }
                                 }
-                                
-                                // Color the filled part (100% vibrant primary)
+
                                 clipPath(filledPath) {
                                     drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
                                 }
-                                
-                                // Color the unfilled part (dim)
                                 clipPath(unfilledPath) {
                                     drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
                                 }
@@ -861,38 +1153,12 @@ fun SyncedLyricsView(
             }
         }
         item {
-            val uriHandler = LocalUriHandler.current
-            val providerName = providerInfo?.displayName ?: stringResource(R.string.lyrics_provider_lrclib)
-            val providerUrl = providerInfo?.websiteUrl ?: "https://lrclib.net/"
-            Row(
+            LyricsProviderFooter(
+                providerInfo = providerInfo,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 32.dp, bottom = 16.dp),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.lyrics_powered_by) + " ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "$providerName ▾",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable {
-                        if (onOpenOptions != null) onOpenOptions()
-                        else uriHandler.openUri(providerUrl)
-                    }
-                )
-                val typeStr = if (hasWordSync) stringResource(R.string.lyrics_word_synced) else stringResource(R.string.lyrics_line_synced)
-                Text(
-                    text = " • $typeStr",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+                    .padding(top = 32.dp, bottom = 16.dp)
+            )
         }
     }
 }
