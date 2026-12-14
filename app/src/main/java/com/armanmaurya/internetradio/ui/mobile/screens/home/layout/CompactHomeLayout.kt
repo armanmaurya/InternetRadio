@@ -60,7 +60,6 @@ internal fun CompactHomeLayout(
     coroutineScope: kotlinx.coroutines.CoroutineScope,
     isPlayingRecording: Boolean = false,
     tabRowModifier: Modifier = Modifier,
-    showTabRow: Boolean = true,
     pagerContent: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
@@ -69,7 +68,7 @@ internal fun CompactHomeLayout(
             .fillMaxSize()
             .padding(innerPadding)
     ) {
-        if (showTabRow) ScrollableTabRow(
+        ScrollableTabRow(
             selectedTabIndex = pagerState.currentPage,
             edgePadding = 8.dp,
             modifier = tabRowModifier.padding(horizontal = 4.dp),

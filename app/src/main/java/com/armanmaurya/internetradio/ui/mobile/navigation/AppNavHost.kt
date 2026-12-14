@@ -38,14 +38,7 @@ fun AppNavHost(
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onCheckUpdates: () -> Unit = {},
-    /** See HomeScreen's showTabRow. */
-    showHomeTabs: Boolean = true,
-    /**
-     * Wraps the home screen, for the car layout, which shows its own Library page in place of
-     * the home screen on that tab. Gets the home screen to place.
-     */
-    homeDecorator: (@Composable (home: @Composable () -> Unit) -> Unit)? = null
+    onCheckUpdates: () -> Unit = {}
 ) {
     val discoverViewModel: HomeViewModel = hiltViewModel()
     val playerViewModel: PlayerViewModel = hiltViewModel()
@@ -64,8 +57,7 @@ fun AppNavHost(
         popExitTransition = { MaterialSharedAxis.exit(sharedAxisSlidePx, forward = false) }
     ) {
         composable(AppDestination.Discover.route) {
-            val home: @Composable () -> Unit = { HomeScreen(
-                showTabRow = showHomeTabs,
+            HomeScreen(
                 widthSizeClass = widthSizeClass,
                 viewModel = discoverViewModel,
                 onSettingsClick = { navController.navigate(AppDestination.Settings.route) },
@@ -85,8 +77,7 @@ fun AppNavHost(
                 onEditStation = { stationUuid -> navController.navigate(AppDestination.EditStation.createRoute(stationUuid)) },
                 contentPadding = contentPadding,
                 playerViewModel = playerViewModel
-            ) }
-            if (homeDecorator != null) homeDecorator(home) else home()
+            )
         }
         composable(AppDestination.Settings.route) {
             SettingsScreen(

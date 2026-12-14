@@ -3,20 +3,6 @@ package com.armanmaurya.internetradio.ui.mobile
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalView
-import androidx.navigation.compose.currentBackStackEntryAsState
-import com.armanmaurya.internetradio.ui.car.CarBottomBar
-import com.armanmaurya.internetradio.ui.car.CarHome
-import com.armanmaurya.internetradio.ui.car.CarHomeTabs
-import com.armanmaurya.internetradio.ui.shared.theme.AppTheme
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -68,11 +54,6 @@ import kotlinx.coroutines.flow.Flow
 fun MobileApp(
     intentFlow: Flow<Intent>,
     widthSizeClass: WindowWidthSizeClass,
-    /**
-     * The layout for car head units: big tabs along the bottom, a preset grid on the Library tab
-     * (the tab it opens on), and always dark. Everything else is the app as on a phone.
-     */
-    carMode: Boolean = false,
     mainViewModel: MainViewModel = hiltViewModel(),
     homeViewModel: HomeViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = hiltViewModel(),
@@ -81,33 +62,12 @@ fun MobileApp(
     val appPreferences by mainViewModel.appPreferences.collectAsStateWithLifecycle(initialValue = AppPreferences())
     val hasActiveStation by playerViewModel.hasActiveStation.collectAsStateWithLifecycle()
     val hasActiveRecording by recordingPlayerViewModel.hasActiveRecording.collectAsStateWithLifecycle()
-    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    // The car look is always dark, whatever the phone theme is.
-    val themePreferences = if (carMode) appPreferences.copy(themeMode = AppTheme.DARK) else appPreferences
-
-    if (carMode) {
-        // Car mode always opens on the Library presets. Wait for the home screen's saved tab to
-        // load first, or it would replace this choice.
-        var hasOpenedLibrary by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
-            if (hasOpenedLibrary) return@LaunchedEffect
-            homeViewModel.uiState.first { it.isPreferencesLoaded }
-            homeViewModel.onTabSelected(CarHomeTabs.LIBRARY)
-            hasOpenedLibrary = true
-        }
-        // A head unit is a display to glance at while driving: don't let it dim mid-route.
-        val view = LocalView.current
-        DisposableEffect(view) {
-            view.keepScreenOn = true
-            onDispose { view.keepScreenOn = false }
-        }
-    }
 
     CompositionLocalProvider(
-        LocalAppPreferences provides themePreferences,
+        LocalAppPreferences provides appPreferences,
         LocalShortcutController provides mainViewModel.shortcutController
     ) {
-        InternetRadioTheme(appPreferences = themePreferences) {
+        InternetRadioTheme(appPreferences = appPreferences) {
         AppOverlays(
             mainViewModel = mainViewModel
         )
@@ -120,25 +80,13 @@ fun MobileApp(
             )
         )
 
-        val carIntentScope = rememberCoroutineScope()
         AppIntentHandler(
             intentFlow = intentFlow,
             navController = navController,
             scaffoldState = scaffoldState,
             playerViewModel = playerViewModel,
             recordingPlayerViewModel = recordingPlayerViewModel,
-            homeViewModel = homeViewModel,
-            onShowNowPlaying = if (carMode) {
-                {
-                    navController.popBackStack(AppDestination.Discover.route, inclusive = false)
-                    homeViewModel.onTabSelected(CarHomeTabs.LIBRARY)
-                    if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                        carIntentScope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                    }
-                }
-            } else {
-                null
-            }
+            homeViewModel = homeViewModel
         )
 
         val localContext = LocalContext.current
@@ -162,16 +110,10 @@ fun MobileApp(
 
         val onCheckUpdates = rememberManualUpdateChecker(mainViewModel)
 
-        // In car mode the car's tab bar sits below everything and takes the navigation bar inset.
-        val bottomInset = if (carMode) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val hasActiveMedia = hasActiveStation || hasActiveRecording
         val extraMiniHeight = if (hasActiveStation && hasActiveRecording) MINI_MODE_BAR_HEIGHT else 0.dp
-        val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-        val isOnHome = currentRoute == null || currentRoute == AppDestination.Discover.route
-        // The car Library page shows what's playing in its own header, so no mini player there.
-        val isOnCarLibrary = carMode && isOnHome && homeUiState.selectedTab == CarHomeTabs.LIBRARY
-        val sheetPeekHeight = if (hasActiveMedia && !isOnCarLibrary) 72.dp + extraMiniHeight + bottomInset else 0.dp
-        val sheetScope = rememberCoroutineScope()
+        val sheetPeekHeight = if (hasActiveMedia) 72.dp + extraMiniHeight + bottomInset else 0.dp
         val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
 
         val progress by rememberPlayerSheetProgress(
@@ -184,16 +126,8 @@ fun MobileApp(
         var isPlayerEditMode by remember { mutableStateOf(false) }
         val cornerRadius = lerp(28.dp, 0.dp, progress)
 
-        Column(modifier = Modifier.fillMaxSize()) {
         BottomSheetScaffold(
-            modifier = if (carMode) {
-                Modifier
-                    .weight(1f)
-                    .consumeWindowInsets(WindowInsets.navigationBars)
-                    .imePadding()
-            } else {
-                Modifier.weight(1f).imePadding()
-            },
+            modifier = Modifier.imePadding(),
             scaffoldState = scaffoldState,
             sheetPeekHeight = sheetPeekHeight,
             sheetMaxWidth = Dp.Unspecified,
@@ -224,50 +158,11 @@ fun MobileApp(
         ) { innerPadding ->
             AppNavHost(
                 navController = navController,
-                // The car's own tab bar replaces the tab row, so keep the one-pane layout.
-                widthSizeClass = if (carMode) WindowWidthSizeClass.Compact else widthSizeClass,
+                widthSizeClass = widthSizeClass,
                 contentPadding = innerPadding,
                 modifier = Modifier.fillMaxSize(),
-                onCheckUpdates = onCheckUpdates,
-                showHomeTabs = !carMode,
-                homeDecorator = if (carMode) {
-                    { home ->
-                        CarHome(
-                            selectedTab = homeUiState.selectedTab,
-                            playerViewModel = playerViewModel,
-                            onOpenPlayer = { sheetScope.launch { scaffoldState.bottomSheetState.expand() } },
-                            home = home
-                        )
-                    }
-                } else {
-                    null
-                }
+                onCheckUpdates = onCheckUpdates
             )
-        }
-
-        if (carMode) {
-            CarBottomBar(
-                selectedTab = if (isOnHome) homeUiState.selectedTab else null,
-                isSettingsOpen = !isOnHome,
-                onTabSelect = { tab ->
-                    navController.popBackStack(AppDestination.Discover.route, inclusive = false)
-                    homeViewModel.onTabSelected(tab)
-                    if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                        sheetScope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                    }
-                },
-                onSettingsClick = {
-                    if (currentRoute != AppDestination.Settings.route) {
-                        navController.popBackStack(AppDestination.Discover.route, inclusive = false)
-                        navController.navigate(AppDestination.Settings.route)
-                    }
-                    if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                        sheetScope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                    }
-                },
-                modifier = Modifier.navigationBarsPadding()
-            )
-        }
         }
     }
 }

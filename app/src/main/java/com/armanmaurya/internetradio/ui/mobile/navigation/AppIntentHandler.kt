@@ -30,12 +30,7 @@ fun AppIntentHandler(
     scaffoldState: BottomSheetScaffoldState,
     playerViewModel: PlayerViewModel,
     recordingPlayerViewModel: RecordingPlayerViewModel,
-    homeViewModel: HomeViewModel,
-    /**
-     * Replaces opening the player sheet for "show what's playing" (the media notification, the
-     * widget). The car layout shows its own Library page instead.
-     */
-    onShowNowPlaying: (() -> Unit)? = null
+    homeViewModel: HomeViewModel
 ) {
     val scope = rememberCoroutineScope()
 
@@ -104,7 +99,7 @@ fun AppIntentHandler(
             } else if (intent.action == "com.armanmaurya.internetradio.ACTION_OPEN_PLAYER" || intent.getBooleanExtra("open_player_sheet", false)) {
                 intent.action = null
                 intent.removeExtra("open_player_sheet")
-                if (onShowNowPlaying != null) onShowNowPlaying() else expandPlayerSheet(ActivePlaybackMode.STATION)
+                expandPlayerSheet(ActivePlaybackMode.STATION)
             }
         }
     }
