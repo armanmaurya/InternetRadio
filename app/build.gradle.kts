@@ -39,8 +39,8 @@ android {
         applicationId = "com.armanmaurya.internetradio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.9.1"
+        versionCode = 20
+        versionName = "0.10.0"
 
         if (System.getenv("IS_NIGHTLY_BUILD") == "true") {
             versionCode = (versionCode ?: 18) + (System.getenv("NIGHTLY_RUN_NUMBER")?.toIntOrNull() ?: 0)
@@ -70,7 +70,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "hi", "tr", "hu", "de", "fr", "ro", "et", "pl", "ru", "es", "it", "pt-rBR", "zh-rCN")
+        localeFilters += listOf("en", "hi", "tr", "hu", "de", "fr", "ro", "et", "pl", "ru", "es", "it", "pt-rBR", "zh-rCN", "ja")
     }
 
     flavorDimensions += "store"

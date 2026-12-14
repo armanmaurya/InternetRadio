@@ -1,0 +1,14 @@
+New:
+- Customizable player: arrange widgets on pages, save multiple layouts
+- 10-band equalizer with preamp
+- Per-station volume
+- Multiple lyrics providers with word-synced lyrics
+- Interactive import/export, RadioDroid M3U import
+- Recording playback in a bottom sheet
+- Option to show station name in media title
+- Japanese translation
+
+Fixes:
+- HLS streams with FRAME-RATE=0 not playing
+- Unexpected station switching on disconnect
+- Sleep timer not stopping playback
