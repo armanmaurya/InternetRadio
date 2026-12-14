@@ -708,4 +708,6 @@
     <string name="player_widget_setting_skip_10">10 s</string>
     <string name="player_widget_setting_skip_30">30 s</string>
     <string name="player_widget_setting_track_cover">Domyślnie pokazuj okładkę utworu</string>
+    <string name="player_widget_setting_shape">Kształt</string>
+    <string name="player_widget_setting_shape_round">Okrągły</string>
 </resources>
