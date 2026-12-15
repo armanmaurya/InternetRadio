@@ -724,4 +724,6 @@
     <string name="player_widget_forward">Adelantar</string>
     <string name="recording_cd_rewind_seconds">Retroceder %1$d segundos</string>
     <string name="recording_cd_forward_seconds">Adelantar %1$d segundos</string>
+    <string name="settings_show_station_name_in_title">Nombre emisora en título multimedia</string>
+    <string name="settings_show_station_name_in_title_desc">Añade nombre emisora al título de pista en Android Auto, pantalla de bloqueo y notificaciones</string>
 </resources>
