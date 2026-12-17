@@ -724,4 +724,6 @@
     <string name="player_widget_forward">Derulare înainte</string>
     <string name="recording_cd_rewind_seconds">Derulează cu %1$d secunde înapoi</string>
     <string name="recording_cd_forward_seconds">Derulează cu %1$d secunde înainte</string>
+    <string name="settings_show_station_name_in_title">Numele stației în titlul media</string>
+    <string name="settings_show_station_name_in_title_desc">Adaugă numele postului la titlul melodiei în Android Auto, pe ecranul de blocare și în notificări</string>
 </resources>
