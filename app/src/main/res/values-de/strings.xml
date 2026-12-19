@@ -720,7 +720,7 @@
     <string name="player_widget_setting_count_auto">Auto</string>
     <string name="player_widget_setting_thickness">Linienstärke</string>
     <string name="player_widget_setting_thickness_thin">Dünn</string>
-    string name="player_widget_setting_thickness_normal">Normal</string>
+    <string name="player_widget_setting_thickness_normal">Normal</string>
     <string name="player_widget_setting_thickness_thick">Dick</string>
     <string name="player_widget_rewind">Zurück</string>
     <string name="player_widget_forward">Vorwärts</string>
