@@ -710,4 +710,5 @@
     <string name="recording_cd_forward_seconds">Keri edasi %1$d sekundit</string>
     <string name="settings_show_station_name_in_title">Jaamanimi meediumi pealkirjas</string>
     <string name="settings_show_station_name_in_title_desc">Lisa Android Autos, lukustusvaates ja teavitustes loo nimele ka jaama nimi</string>
+    <string name="player_grid_cd_lock_layout">Lukusta paigutus</string>
 </resources>
