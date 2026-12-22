@@ -51,6 +51,8 @@ data class AppPreferences(
     val alarmVolumeTransitionSeconds: Int = 15,
     val widgetBackgroundAlpha: Float = 1.0f,
     val showStationThumbnails: Boolean = true,
+    /** Mobile only: when true, player widgets can't be moved, resized or removed in edit mode. */
+    val isPlayerLayoutLocked: Boolean = false,
     val lyricsProviderOrder: List<String> = listOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib"),
     val enabledLyricsProviders: Set<String> = setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
 )

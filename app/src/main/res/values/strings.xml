@@ -670,6 +670,7 @@
     <!-- Player Grid Layout & Edit Mode -->
     <string name="player_grid_customize">Customize Layout</string>
     <string name="player_grid_done">Done</string>
+    <string name="player_grid_cd_lock_layout">Lock layout</string>
     <string name="player_grid_reset">Reset</string>
     <string name="player_grid_add_widget">Add Widget</string>
     <string name="player_grid_add_page">Add Page</string>

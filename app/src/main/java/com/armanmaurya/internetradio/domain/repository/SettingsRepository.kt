@@ -51,6 +51,7 @@ interface SettingsRepository {
     suspend fun setRecordingTimeFormat(format: RecordingTimeFormat)
     suspend fun setShowCoverArtInNotification(enabled: Boolean)
     suspend fun setShowStationNameInMediaTitle(enabled: Boolean)
+    suspend fun setPlayerLayoutLocked(locked: Boolean)
     suspend fun setAlarmVolumeTransitionSeconds(seconds: Int)
     suspend fun setAlarmVolumeTransitionEnabled(enabled: Boolean)
     suspend fun setKeepScreenOn(enabled: Boolean)

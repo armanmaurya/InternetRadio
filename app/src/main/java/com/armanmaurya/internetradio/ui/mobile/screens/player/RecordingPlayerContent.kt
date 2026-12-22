@@ -78,6 +78,8 @@ fun RecordingPlayerContent(
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<RecordingWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
     layoutManager: PlayerLayoutManager<RecordingWidgetType>? = null,
+    isLayoutLocked: Boolean = false,
+    onLayoutLockedChange: (Boolean) -> Unit = {},
     bottomOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
@@ -189,6 +191,8 @@ fun RecordingPlayerContent(
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
                         layoutController = layoutController,
+                        isLayoutLocked = isLayoutLocked,
+                        onLayoutLockedChange = onLayoutLockedChange,
                         widgetPreview = { type -> RecordingWidgetRegistry.RenderPreview(type) },
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->

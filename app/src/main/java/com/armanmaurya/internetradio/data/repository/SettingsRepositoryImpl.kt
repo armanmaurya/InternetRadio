@@ -78,6 +78,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val RECORDING_TIME_FORMAT = stringPreferencesKey("recording_time_format")
         val SHOW_COVER_ART_IN_NOTIFICATION = booleanPreferencesKey("show_cover_art_in_notification")
         val SHOW_STATION_NAME_IN_MEDIA_TITLE = booleanPreferencesKey("show_station_name_in_media_title")
+        val PLAYER_LAYOUT_LOCKED = booleanPreferencesKey("player_layout_locked")
         val IS_ALARM_VOLUME_TRANSITION_ENABLED = booleanPreferencesKey("is_alarm_volume_transition_enabled")
         val ALARM_VOLUME_TRANSITION_SECONDS = androidx.datastore.preferences.core.intPreferencesKey("alarm_volume_transition_seconds")
         val PAUSE_ON_VOLUME_ZERO = booleanPreferencesKey("pause_on_volume_zero")
@@ -160,6 +161,7 @@ class SettingsRepositoryImpl @Inject constructor(
             val recordingTimeFormat = RecordingTimeFormat.entries.find { it.name == recordingTimeFormatName } ?: RecordingTimeFormat.SYSTEM
             val showCoverArtInNotification = preferences[PreferencesKeys.SHOW_COVER_ART_IN_NOTIFICATION] ?: true
             val showStationNameInMediaTitle = preferences[PreferencesKeys.SHOW_STATION_NAME_IN_MEDIA_TITLE] ?: false
+            val isPlayerLayoutLocked = preferences[PreferencesKeys.PLAYER_LAYOUT_LOCKED] ?: false
             val isAlarmVolumeTransitionEnabled = preferences[PreferencesKeys.IS_ALARM_VOLUME_TRANSITION_ENABLED] ?: false
             val alarmVolumeTransitionSeconds = preferences[PreferencesKeys.ALARM_VOLUME_TRANSITION_SECONDS] ?: 15
             val widgetBackgroundAlpha = preferences[PreferencesKeys.WIDGET_BACKGROUND_ALPHA] ?: 1.0f
@@ -207,6 +209,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 recordingTimeFormat = recordingTimeFormat,
                 showCoverArtInNotification = showCoverArtInNotification,
                 showStationNameInMediaTitle = showStationNameInMediaTitle,
+                isPlayerLayoutLocked = isPlayerLayoutLocked,
                 isAlarmVolumeTransitionEnabled = isAlarmVolumeTransitionEnabled,
                 alarmVolumeTransitionSeconds = alarmVolumeTransitionSeconds,
                 widgetBackgroundAlpha = widgetBackgroundAlpha,
@@ -442,6 +445,12 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setShowStationNameInMediaTitle(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SHOW_STATION_NAME_IN_MEDIA_TITLE] = enabled
+        }
+    }
+
+    override suspend fun setPlayerLayoutLocked(locked: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYER_LAYOUT_LOCKED] = locked
         }
     }
 

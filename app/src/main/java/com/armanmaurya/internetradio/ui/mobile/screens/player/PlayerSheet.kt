@@ -60,6 +60,7 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerOverlayHost
+import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingPlayerViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,6 +152,8 @@ fun PlayerBottomSheet(
     val activeMode by recordingPlayerViewModel.activeMode.collectAsStateWithLifecycle()
     val stationCustomGridLayouts by playerViewModel.customGridLayouts.collectAsStateWithLifecycle()
     val recordingCustomGridLayouts by recordingPlayerViewModel.customGridLayouts.collectAsStateWithLifecycle()
+
+    val isLayoutLocked = LocalAppPreferences.current.isPlayerLayoutLocked
 
     val currentOnEditStation by rememberUpdatedState(onEditStation)
     val currentOnNavigateToRecording by rememberUpdatedState(onNavigateToRecording)
@@ -286,7 +289,9 @@ fun PlayerBottomSheet(
                                 customGridLayouts = stationCustomGridLayouts,
                                 onOrientationGridLayoutChange = playerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = playerViewModel::resetGridLayout,
-                                layoutManager = playerViewModel.gridLayoutManager
+                                layoutManager = playerViewModel.gridLayoutManager,
+                                isLayoutLocked = isLayoutLocked,
+                                onLayoutLockedChange = playerViewModel::setPlayerLayoutLocked
                             )
                         } else {
                             Box(modifier = Modifier.fillMaxSize())
@@ -304,7 +309,9 @@ fun PlayerBottomSheet(
                                 customGridLayouts = recordingCustomGridLayouts,
                                 onOrientationGridLayoutChange = recordingPlayerViewModel::updateGridLayout,
                                 onResetOrientationGridLayout = recordingPlayerViewModel::resetGridLayout,
-                                layoutManager = recordingPlayerViewModel.gridLayoutManager
+                                layoutManager = recordingPlayerViewModel.gridLayoutManager,
+                                isLayoutLocked = isLayoutLocked,
+                                onLayoutLockedChange = playerViewModel::setPlayerLayoutLocked
                             )
                         } else {
                             Box(modifier = Modifier.fillMaxSize())

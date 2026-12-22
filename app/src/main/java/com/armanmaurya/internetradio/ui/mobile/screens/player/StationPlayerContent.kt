@@ -100,6 +100,8 @@ fun StationPlayerContent(
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<StationWidgetType>, GridSpec) -> Unit)? = null,
     onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
     layoutManager: PlayerLayoutManager<StationWidgetType>? = null,
+    isLayoutLocked: Boolean = false,
+    onLayoutLockedChange: (Boolean) -> Unit = {},
     bottomOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
@@ -228,6 +230,8 @@ fun StationPlayerContent(
                         onResetLayout = handleResetLayout,
                         pagerUserScrollEnabled = progress > 0.5f,
                         layoutController = layoutController,
+                        isLayoutLocked = isLayoutLocked,
+                        onLayoutLockedChange = onLayoutLockedChange,
                         widgetPreview = { type -> StationWidgetRegistry.RenderPreview(type) },
                         modifier = Modifier.fillMaxSize()
                     ) { widget ->

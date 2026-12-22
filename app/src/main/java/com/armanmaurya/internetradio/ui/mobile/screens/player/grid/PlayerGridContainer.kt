@@ -4,6 +4,7 @@
 )
 package com.armanmaurya.internetradio.ui.mobile.screens.player.grid
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -12,6 +13,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -57,8 +59,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -137,6 +142,8 @@ fun <T : Enum<T>> PlayerGridContainer(
     modifier: Modifier = Modifier,
     categories: Map<T, WidgetCategory>? = null,
     layoutController: PlayerLayoutUiController<T>? = null,
+    isLayoutLocked: Boolean = false,
+    onLayoutLockedChange: (Boolean) -> Unit = {},
     widgetPreview: (@Composable (type: T) -> Unit)? = null,
     widgetContent: @Composable (widget: PlacedWidget<T>) -> Unit
 ) {
@@ -192,8 +199,8 @@ fun <T : Enum<T>> PlayerGridContainer(
         pendingCommittedLayout = null
     }
 
-    LaunchedEffect(isEditMode) {
-        if (!isEditMode) {
+    LaunchedEffect(isEditMode, isLayoutLocked) {
+        if (!isEditMode || isLayoutLocked) {
             selectedWidgetId = null
             settingsWidgetId = null
             draggingWidgetId = null
@@ -225,6 +232,30 @@ fun <T : Enum<T>> PlayerGridContainer(
 
     val currentLayout by rememberUpdatedState(layout)
     val updatedIsEditMode by rememberUpdatedState(isEditMode)
+    val updatedIsLayoutLocked by rememberUpdatedState(isLayoutLocked)
+
+    // Shakes the lock and vibrates briefly when the user tries to move a widget while locked
+    val lockShake = remember { Animatable(0f) }
+    val signalLayoutLocked: () -> Unit = {
+        haptic.performHapticFeedback(
+            // The Reject effect only exists on Android 11+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackType.Reject
+            else HapticFeedbackType.LongPress
+        )
+        scope.launch {
+            lockShake.snapTo(0f)
+            lockShake.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframes {
+                    durationMillis = 320
+                    -5f at 50
+                    5f at 120
+                    -3f at 190
+                    3f at 250
+                }
+            )
+        }
+    }
     val updatedCurrentPage by rememberUpdatedState(pagerState.currentPage)
     val updatedTargetPage by rememberUpdatedState(pagerState.targetPage)
     val activeDragWidget = draggingWidgetId?.let { id -> layout.items.firstOrNull { it.id == id } }
@@ -589,7 +620,7 @@ fun <T : Enum<T>> PlayerGridContainer(
                         key(widget.id) {
                             val isDraggingThis = draggingWidgetId == widget.id
                             val isResizingThis = resizingWidgetId == widget.id
-                            val isSelected = isEditMode && selectedWidgetId == widget.id
+                            val isSelected = isEditMode && !isLayoutLocked && selectedWidgetId == widget.id
 
                             val targetX = widget.col * cellWidthPx
                             val targetY = widget.row * cellHeightPx
@@ -722,6 +753,28 @@ fun <T : Enum<T>> PlayerGridContainer(
 
                                                 if (!longPressed) return@awaitEachGesture
 
+                                                if (updatedIsLayoutLocked) {
+                                                    // Locked: holding may open Edit Mode, but never lifts the widget
+                                                    var signalled = updatedIsEditMode
+                                                    if (signalled) {
+                                                        signalLayoutLocked()
+                                                    } else {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        onEnterEditMode()
+                                                    }
+                                                    while (true) {
+                                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                        event.changes.forEach { it.consume() }
+                                                        val change = event.changes.firstOrNull { it.id == pointerId }
+                                                        if (change == null || !change.pressed) break
+                                                        if (!signalled && (change.position - lastPos).getDistance() > touchSlop) {
+                                                            signalled = true
+                                                            signalLayoutLocked()
+                                                        }
+                                                    }
+                                                    return@awaitEachGesture
+                                                }
+
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                 val coordsAtLift = widgetCoords
                                                 val startRootPos = if (coordsAtLift != null && coordsAtLift.isAttached) {
@@ -759,6 +812,9 @@ fun <T : Enum<T>> PlayerGridContainer(
                                                         totalDragged = maxOf(totalDragged, dragDelta.getDistance())
                                                     }
                                                 }
+
+                                                // Locked mid-drag (second finger): the lock already reset the drag state
+                                                if (updatedIsLayoutLocked) return@awaitEachGesture
 
                                                 val orig = currentLayout.items.firstOrNull { it.id == widget.id }
                                                 if (!cancelled && orig != null && totalDragged > touchSlop * 0.5f) {
@@ -816,7 +872,9 @@ fun <T : Enum<T>> PlayerGridContainer(
                                                 .pointerInput(widget.id) {
                                                     detectTapGestures(
                                                         onTap = {
-                                                            selectedWidgetId = if (selectedWidgetId == widget.id) null else widget.id
+                                                            if (!updatedIsLayoutLocked) {
+                                                                selectedWidgetId = if (selectedWidgetId == widget.id) null else widget.id
+                                                            }
                                                         }
                                                     )
                                                 }
@@ -1061,6 +1119,21 @@ fun <T : Enum<T>> PlayerGridContainer(
                         .weight(1f)
                         .padding(start = 4.dp)
                 )
+                FilledTonalIconToggleButton(
+                    checked = isLayoutLocked,
+                    onCheckedChange = onLayoutLockedChange,
+                    modifier = Modifier
+                        .graphicsLayer { translationX = lockShake.value.dp.toPx() }
+                        .size(34.dp)
+                        .testTag("player_grid_lock_button")
+                ) {
+                    Icon(
+                        imageVector = if (isLayoutLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                        contentDescription = stringResource(R.string.player_grid_cd_lock_layout),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = onExitEditMode,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -1110,7 +1183,7 @@ fun <T : Enum<T>> PlayerGridContainer(
             }
 
             AnimatedVisibility(
-                visible = isEditMode,
+                visible = isEditMode && !isLayoutLocked,
                 enter = fadeIn() + expandVertically(
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     expandFrom = Alignment.Top

@@ -873,6 +873,13 @@ class PlayerViewModel @Inject constructor(
         gridLayoutManager.updateGridLayout(orientation, layout, authoredSpec)
     }
 
+    /** Shared by the station and recording players. */
+    fun setPlayerLayoutLocked(locked: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setPlayerLayoutLocked(locked)
+        }
+    }
+
     fun resetGridLayout(orientation: PlayerOrientation) {
         gridLayoutManager.resetGridLayout(orientation)
     }
