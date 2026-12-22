@@ -743,4 +743,5 @@
     <string name="player_widget_forward">Przewiń do przodu</string>
     <string name="recording_cd_rewind_seconds">Przewiń do tyłu o %1$d sek.</string>
     <string name="recording_cd_forward_seconds">Przewiń do przodu o %1$d sek.</string>
+    <string name="player_grid_cd_lock_layout">Zablokuj układ</string>
 </resources>
