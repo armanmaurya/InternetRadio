@@ -14,9 +14,9 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
 import com.armanmaurya.internetradio.R
-import com.armanmaurya.internetradio.domain.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.StationRepository
@@ -151,15 +151,7 @@ class AutoBrowseTreeProvider @Inject constructor(
 
     suspend fun getLibraryStationsList(): List<RadioStation> {
         val prefs = settingsRepository.appPreferencesFlow.first()
-        val stations = when (prefs.librarySortOption) {
-            LibrarySortOption.NAME_A_Z -> libraryRepository.getStationsByName().first()
-            LibrarySortOption.NAME_Z_A -> libraryRepository.getStationsByNameDescending().first()
-            LibrarySortOption.RECENTLY_PLAYED -> libraryRepository.getStationsByRecentlyPlayed().first()
-            LibrarySortOption.LEAST_RECENTLY_PLAYED -> libraryRepository.getStationsByLeastRecentlyPlayed().first()
-            LibrarySortOption.CUSTOM -> libraryRepository.getStationsByCustomOrder().first()
-            LibrarySortOption.RECENTLY_ADDED -> libraryRepository.getAllStations().first()
-            LibrarySortOption.OLDEST_ADDED -> libraryRepository.getStationsByOldestAdded().first()
-        }
+        val stations = libraryRepository.getStations(prefs.librarySortOption).first()
 
         return if (prefs.useFilterOnFavorites) {
             val hasCountryFilter = !prefs.selectedCountryCode.isNullOrBlank()
@@ -208,7 +200,7 @@ class AutoBrowseTreeProvider @Inject constructor(
     // Recents first, then the library; Radio Browser is never searched for a single station
     fun findStationByUuid(uuid: String): RadioStation? = runBlocking {
         recentRepository.getStationById(uuid)
-            ?: libraryRepository.getLibraryStationById(uuid)
+            ?: libraryRepository.getStation(uuid)
     }
 
     private fun rootChildren(): List<MediaItem> = listOf(

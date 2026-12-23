@@ -1,7 +1,7 @@
-package com.armanmaurya.internetradio.domain.usecase.library
+package com.armanmaurya.internetradio.domain.library.usecase
 
 import com.armanmaurya.internetradio.domain.controller.ScheduleController
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import javax.inject.Inject
 
@@ -20,6 +20,6 @@ class RemoveStationFromLibraryUseCase @Inject constructor(
             scheduleController.cancel(schedule.id)
         }
         scheduleRepository.deleteSchedulesForStation(stationUuid)
-        libraryRepository.removeStationFromLibrary(stationUuid)
+        libraryRepository.remove(stationUuid)
     }
 }

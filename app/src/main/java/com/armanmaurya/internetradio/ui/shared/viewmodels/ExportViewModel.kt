@@ -13,9 +13,9 @@ import com.armanmaurya.internetradio.data.backup.LibraryBackup
 import com.armanmaurya.internetradio.data.backup.toBackupStarredTrack
 import com.armanmaurya.internetradio.data.backup.toBackupStation
 import com.armanmaurya.internetradio.data.backup.toBackupTrack
-import com.armanmaurya.internetradio.data.local.entity.toDomain
+import com.armanmaurya.internetradio.domain.library.model.toRadioStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -140,13 +140,12 @@ class ExportViewModel @Inject constructor(
             // Two count queries instead of loading every play just to count it.
             val plays = trackHistoryRepository.countTracksPerStation()
             val stars = trackHistoryRepository.countStarredTracksPerStation()
-            val stations = libraryRepository.getAllStationEntities()
-                .sortedBy { it.orderIndex }
-                .map { entity ->
+            val stations = libraryRepository.getLibraryStations()
+                .map { station ->
                     ExportStationItem(
-                        station = entity.toDomain(),
-                        playCount = plays[entity.stationUuid] ?: 0,
-                        starredCount = stars[entity.stationUuid] ?: 0,
+                        station = station.toRadioStation(),
+                        playCount = plays[station.id] ?: 0,
+                        starredCount = stars[station.id] ?: 0,
                         selected = setOf(ImportPart.STATION, ImportPart.HISTORY, ImportPart.STARRED)
                     )
                 }
@@ -197,11 +196,10 @@ class ExportViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             _result.value = try {
                 val picked = state.stations.filter { it.isPicked }.associateBy { it.stationUuid }
-                val backupStations = libraryRepository.getAllStationEntities()
-                    .filter { it.stationUuid in picked }
-                    .sortedBy { it.orderIndex }
+                val backupStations = libraryRepository.getLibraryStations()
+                    .filter { it.id in picked }
                     .map { station ->
-                        val uuid = station.stationUuid
+                        val uuid = station.id
                         val item = picked.getValue(uuid)
                         station.toBackupStation(
                             tracks = if (!item.exports(ImportPart.HISTORY)) null else

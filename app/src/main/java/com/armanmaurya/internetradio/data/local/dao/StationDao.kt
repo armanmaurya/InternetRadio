@@ -1,6 +1,7 @@
 package com.armanmaurya.internetradio.data.local.dao
 
 import androidx.room.*
+import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -8,22 +9,13 @@ import kotlinx.coroutines.flow.Flow
 interface StationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertOrUpdate(station: StationEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStation(station: StationEntity)
 
     @Query("SELECT * FROM stations WHERE stationUuid = :stationUuid LIMIT 1")
     suspend fun getStationById(stationUuid: String): StationEntity?
 
-    @Query("SELECT * FROM stations WHERE isCustom = 1")
-    suspend fun getCustomStations(): List<StationEntity>
-
     @Query("SELECT * FROM stations")
     suspend fun getAllStations(): List<StationEntity>
-
-    @Query("UPDATE stations SET stationUuid = :newUuid, isCustom = 0 WHERE stationUuid = :oldUuid")
-    suspend fun updateStationUuid(oldUuid: String, newUuid: String)
 
     // --- Library / Favorites Queries ---
 
@@ -57,9 +49,44 @@ interface StationDao {
     @Query("SELECT EXISTS(SELECT 1 FROM stations WHERE stationUuid = :stationUuid AND isFavorite = 1)")
     suspend fun isStationInLibraryDirect(stationUuid: String): Boolean
 
-    @Update
-    suspend fun updateStations(stations: List<StationEntity>)
+    /** Writes only the edited columns, and nothing if the station is gone. */
+    @Update(entity = StationEntity::class)
+    suspend fun updateDetails(details: StationDetailsUpdate)
 
+    @Query("UPDATE stations SET orderIndex = :orderIndex WHERE stationUuid = :stationUuid")
+    suspend fun updateOrderIndex(stationUuid: String, orderIndex: Int)
+
+    /**
+     * Puts the given stations in the given order. They only trade places among themselves, so
+     * stations left out (hidden by a filter, for example) stay where they are.
+     */
+    @Transaction
+    suspend fun reorder(stationUuids: List<String>) {
+        val current = getAllFavoriteEntities().sortedBy { it.orderIndex }
+        val known = current.map { it.stationUuid }.toSet()
+        val moving = stationUuids.filter { it in known }.distinct()
+        val movingIds = moving.toSet()
+        val next = moving.iterator()
+        val oldIndexes = current.associate { it.stationUuid to it.orderIndex }
+        current.map { if (it.stationUuid in movingIds) next.next() else it.stationUuid }
+            .forEachIndexed { index, stationUuid ->
+                if (oldIndexes[stationUuid] != index) updateOrderIndex(stationUuid, index)
+            }
+    }
+
+    @Transaction
+    suspend fun insertLastIfAbsent(station: StationEntity) {
+        if (getStationById(station.stationUuid) == null) {
+            insertStation(station.copy(orderIndex = nextOrderIndex()))
+        }
+    }
+
+    /** Replaces the station but keeps its place, or adds it after every other station. */
+    @Transaction
+    suspend fun replaceOrInsertLast(station: StationEntity) {
+        val orderIndex = getStationById(station.stationUuid)?.orderIndex ?: nextOrderIndex()
+        insertStation(station.copy(orderIndex = orderIndex))
+    }
 
     /** The order index that puts a new station after every station already in the library. */
     @Query("SELECT COALESCE(MAX(orderIndex), -1) + 1 FROM stations")

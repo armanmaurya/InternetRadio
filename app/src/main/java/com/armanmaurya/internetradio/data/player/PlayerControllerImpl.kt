@@ -14,7 +14,7 @@ import com.armanmaurya.internetradio.domain.controller.CastController
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.model.AppPreferences
 import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
-import com.armanmaurya.internetradio.domain.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.model.PlaybackSession
 import com.armanmaurya.internetradio.domain.model.RadioStation
@@ -55,7 +55,7 @@ class PlayerControllerImpl @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val stationRepository: StationRepository,
     private val recentRepository: RecentRepository,
-    private val libraryRepository: com.armanmaurya.internetradio.domain.repository.LibraryRepository,
+    private val libraryRepository: com.armanmaurya.internetradio.domain.library.repository.LibraryRepository,
     private val castController: CastController,
     private val audioAmplitudeManager: AudioAmplitudeManager,
     private val activePlaybackCoordinator: ActivePlaybackCoordinator,
@@ -545,9 +545,9 @@ class PlayerControllerImpl @Inject constructor(
     }
 
     
-    override fun updateCurrentStation(updatedStation: RadioStation, oldUuid: String?) {
+    override fun updateCurrentStation(updatedStation: RadioStation) {
         val player = controller ?: return
-        val targetUuid = oldUuid ?: updatedStation.stationUuid
+        val targetUuid = updatedStation.stationUuid
         if (activeStation?.stationUuid != targetUuid) return
 
         val urlChanged = activeStation?.url != updatedStation.url || activeStation?.urlResolved != updatedStation.urlResolved
@@ -677,7 +677,7 @@ class PlayerControllerImpl @Inject constructor(
     }
 
     private suspend fun persistStationVolume(stationUuid: String, volumeLevel: Float) {
-        libraryRepository.updateStationVolume(stationUuid, volumeLevel)
+        libraryRepository.setVolume(stationUuid, volumeLevel)
         recentRepository.updateStationVolume(stationUuid, volumeLevel)
     }
 
@@ -770,15 +770,7 @@ class PlayerControllerImpl @Inject constructor(
     private fun RadioStation.toMediaItem(): MediaItem = toMediaItem(context)
 
     private suspend fun getFilteredLibraryStations(prefs: AppPreferences): List<RadioStation> {
-        val stations = when (prefs.librarySortOption) {
-            LibrarySortOption.NAME_A_Z -> libraryRepository.getStationsByName().first()
-            LibrarySortOption.NAME_Z_A -> libraryRepository.getStationsByNameDescending().first()
-            LibrarySortOption.RECENTLY_PLAYED -> libraryRepository.getStationsByRecentlyPlayed().first()
-            LibrarySortOption.LEAST_RECENTLY_PLAYED -> libraryRepository.getStationsByLeastRecentlyPlayed().first()
-            LibrarySortOption.CUSTOM -> libraryRepository.getStationsByCustomOrder().first()
-            LibrarySortOption.RECENTLY_ADDED -> libraryRepository.getAllStations().first()
-            LibrarySortOption.OLDEST_ADDED -> libraryRepository.getStationsByOldestAdded().first()
-        }
+        val stations = libraryRepository.getStations(prefs.librarySortOption).first()
 
         return if (prefs.useFilterOnFavorites) {
             val hasCountryFilter = !prefs.selectedCountryCode.isNullOrBlank()

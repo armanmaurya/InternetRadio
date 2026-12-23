@@ -6,9 +6,7 @@ import com.armanmaurya.internetradio.domain.model.Country
 import com.armanmaurya.internetradio.domain.model.Language
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Tag
-import com.armanmaurya.internetradio.domain.model.StationAddResult
 import com.armanmaurya.internetradio.data.remote.RadioBrowserApi
-import com.armanmaurya.internetradio.data.remote.toDomain
 import com.armanmaurya.internetradio.data.remote.dto.toDomain
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -168,30 +166,4 @@ class StationRepositoryImpl @Inject constructor(
         runCatching {
             api.searchByUrl(url).map { it.toDomain() }
         }
-
-    override suspend fun addStation(
-        name: String,
-        url: String,
-        homepage: String?,
-        favicon: String?,
-        countryCode: String?,
-        iso31662: String?,
-        languageCodes: String?,
-        tags: String?,
-        geoLat: Double?,
-        geoLong: Double?,
-    ): Result<StationAddResult> = runCatching {
-        api.addStation(
-            name = name,
-            url = url,
-            homepage = homepage,
-            favicon = favicon,
-            countryCode = countryCode,
-            iso31662 = iso31662,
-            languageCodes = languageCodes,
-            tags = tags,
-            geoLat = geoLat,
-            geoLong = geoLong
-        ).toDomain()
-    }
 }

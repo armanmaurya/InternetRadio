@@ -1,4 +1,4 @@
-package com.armanmaurya.internetradio.domain.model
+package com.armanmaurya.internetradio.domain.library.model
 
 enum class LibrarySortOption {
     RECENTLY_ADDED,

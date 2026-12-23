@@ -1,7 +1,7 @@
 package com.armanmaurya.internetradio.di
 
 import com.armanmaurya.internetradio.data.repository.CoverArtRepositoryImpl
-import com.armanmaurya.internetradio.data.repository.LibraryRepositoryImpl
+import com.armanmaurya.internetradio.data.library.LibraryRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.LyricsRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.MockAccountRepository
 import com.armanmaurya.internetradio.data.repository.RecentRepositoryImpl
@@ -14,7 +14,7 @@ import com.armanmaurya.internetradio.data.repository.UpdateRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RoomTransactionRunner
 import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.repository.CoverArtRepository
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository

@@ -1,8 +1,9 @@
 package com.armanmaurya.internetradio.data.backup
 
 import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
-import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
+import com.armanmaurya.internetradio.domain.library.model.LibraryStation
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
 
 data class LibraryBackup(
     val schemaVersion: Int = 2,
@@ -72,7 +73,7 @@ data class BackupStation(
         return starredTracks.orEmpty() + legacy
     }
 
-    fun toStationEntity(): StationEntity {
+    fun toLibraryStation(): LibraryStation {
         val mappedLanguageCodes = languageCodes ?: language?.takeIf { it.isNotBlank() }?.let { langString ->
             com.armanmaurya.internetradio.core.utils.LanguageMapper.getCodesFromNameString(langString).mapNotNull { code ->
                 com.neovisionaries.i18n.LanguageAlpha3Code.getByCodeIgnoreCase(code)?.alpha3B?.name
@@ -81,50 +82,49 @@ data class BackupStation(
             }.distinct()
         } ?: emptyList()
         
-        return StationEntity(
-            stationUuid = stationUuid,
-            name = name,
-            url = url,
+        return LibraryStation(
+            id = stationUuid,
+            details = StationDetails(
+                name = name,
+                url = url,
+                homepage = homepage ?: "",
+                favicon = favicon ?: "",
+                tags = tags?.map { it.lowercase() } ?: emptyList(),
+                countryCode = countryCode ?: "",
+                subdivision = iso3166_2,
+                languageCodes = mappedLanguageCodes,
+                codec = codec ?: "unknown",
+                bitrate = bitrate ?: 0
+            ),
             urlResolved = urlResolved ?: "",
-            favicon = favicon ?: "",
-            tags = tags?.map { it.lowercase() } ?: emptyList(),
-            countryCode = countryCode ?: "",
-            languageCodes = mappedLanguageCodes,
-            codec = codec ?: "unknown",
-            bitrate = bitrate ?: 0,
-            isCustom = isCustom ?: false,
-            isFavorite = true,
-            addedAt = addedAt ?: System.currentTimeMillis(),
-            homepage = homepage ?: "",
-            iso3166_2 = iso3166_2,
             geoLat = geoLat,
             geoLong = geoLong,
-            orderIndex = 0,
-            lastPlayedAt = null,
+            isCustom = isCustom ?: false,
+            addedAt = addedAt ?: System.currentTimeMillis(),
             volumeLevel = volumeLevel?.takeIf { !it.isNaN() }?.coerceIn(0f, 2f) ?: 1.0f
         )
     }
 }
 
-fun StationEntity.toBackupStation(
+fun LibraryStation.toBackupStation(
     tracks: List<BackupTrack>? = null,
     starredTracks: List<BackupStarredTrack>? = null
 ): BackupStation {
     return BackupStation(
-        stationUuid = stationUuid,
-        name = name,
-        url = url,
+        stationUuid = id,
+        name = details.name,
+        url = details.url,
         urlResolved = urlResolved,
-        favicon = favicon,
-        tags = tags,
-        countryCode = countryCode,
-        languageCodes = languageCodes,
-        codec = codec,
-        bitrate = bitrate,
+        favicon = details.favicon,
+        tags = details.tags,
+        countryCode = details.countryCode,
+        languageCodes = details.languageCodes,
+        codec = details.codec,
+        bitrate = details.bitrate,
         isCustom = isCustom,
         addedAt = addedAt,
-        homepage = homepage,
-        iso3166_2 = iso3166_2,
+        homepage = details.homepage,
+        iso3166_2 = details.subdivision,
         geoLat = geoLat,
         geoLong = geoLong,
         volumeLevel = volumeLevel,

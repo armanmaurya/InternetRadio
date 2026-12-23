@@ -3,9 +3,9 @@ package com.armanmaurya.internetradio.ui.shared.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.controller.ShortcutController
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
-import com.armanmaurya.internetradio.domain.usecase.library.RemoveStationFromLibraryUseCase
+import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +43,7 @@ class LibraryRemovalCoordinator @Inject constructor(
             removeStationFromLibrary(stationUuid)
             return
         }
-        val stationName = libraryRepository.getLibraryStationById(stationUuid)?.name
+        val stationName = libraryRepository.getStation(stationUuid)?.name
             ?: schedules.firstOrNull()?.stationName
             ?: return
         _pendingRemoval.value = PendingStationRemoval(stationUuid, stationName, schedules.size, hasShortcut)

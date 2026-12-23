@@ -3,8 +3,10 @@ package com.armanmaurya.internetradio.data.repository
 import com.armanmaurya.internetradio.data.local.dao.RecentStationDao
 import com.armanmaurya.internetradio.data.local.dao.StationDao
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
+import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.data.local.entity.toEntity
+import com.armanmaurya.internetradio.domain.library.model.toLibraryStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +39,7 @@ class RecentRepositoryImplTest {
         stationDao = FakeStationDao()
         settingsRepository = FakeSettingsRepository()
         repository = RecentRepositoryImpl(recentStationDao, stationDao, settingsRepository)
-        stationDao.stations[STATION_UUID] = libraryVersion.toEntity(isFavorite = true, addedAt = 1L)
+        stationDao.stations[STATION_UUID] = libraryVersion.toLibraryStation(addedAt = 1L).toEntity()
     }
 
     @Test
@@ -158,8 +160,6 @@ class RecentRepositoryImplTest {
 
         override suspend fun getStationById(stationUuid: String): RecentStationEntity? = stations.value[stationUuid]
 
-        override suspend fun updateStationUuid(oldUuid: String, newUuid: String) {}
-
         override suspend fun updateStationVolume(stationUuid: String, volumeLevel: Float) {
             val current = stations.value[stationUuid] ?: return
             if (current.volumeLevel != null) {
@@ -179,16 +179,11 @@ class RecentRepositoryImplTest {
     private class FakeStationDao : StationDao {
         val stations = mutableMapOf<String, StationEntity>()
 
-        override suspend fun insertOrUpdate(station: StationEntity) {
-            stations[station.stationUuid] = station
-        }
         override suspend fun insertStation(station: StationEntity) {
             stations[station.stationUuid] = station
         }
         override suspend fun getStationById(stationUuid: String): StationEntity? = stations[stationUuid]
-        override suspend fun getCustomStations(): List<StationEntity> = emptyList()
         override suspend fun getAllStations(): List<StationEntity> = stations.values.toList()
-        override suspend fun updateStationUuid(oldUuid: String, newUuid: String) {}
         override fun getAllFavorites(): Flow<List<StationEntity>> = flowOf(emptyList())
         override fun getFavoritesByOldestAdded(): Flow<List<StationEntity>> = flowOf(emptyList())
         override fun getFavoritesByName(): Flow<List<StationEntity>> = flowOf(emptyList())
@@ -199,7 +194,8 @@ class RecentRepositoryImplTest {
         override suspend fun getAllFavoriteEntities(): List<StationEntity> = emptyList()
         override fun isStationInLibrary(stationUuid: String): Flow<Int> = flowOf(0)
         override suspend fun isStationInLibraryDirect(stationUuid: String): Boolean = stationUuid in stations
-        override suspend fun updateStations(stations: List<StationEntity>) {}
+        override suspend fun updateDetails(details: StationDetailsUpdate) {}
+        override suspend fun updateOrderIndex(stationUuid: String, orderIndex: Int) {}
         override suspend fun deleteStationById(stationUuid: String) {
             stations.remove(stationUuid)
         }

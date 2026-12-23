@@ -3,7 +3,7 @@ package com.armanmaurya.internetradio.ui.shared.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.model.AppPreferences
-import com.armanmaurya.internetradio.domain.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.domain.lyrics.model.LyricsQuery
 import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
@@ -12,7 +12,7 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.isSameVersionAs
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.domain.model.RecordingSession
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
@@ -273,7 +273,7 @@ class PlayerViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { uuid ->
             if (uuid == null) flowOf(false)
-            else libraryRepository.isStationInLibrary(uuid)
+            else libraryRepository.isInLibrary(uuid)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -594,7 +594,7 @@ class PlayerViewModel @Inject constructor(
                     bitrate = bitrateToSave,
                     volumeLevel = station.volumeLevel ?: currentVolume
                 )
-                libraryRepository.addStationToLibrary(stationToSave)
+                libraryRepository.add(stationToSave)
                 playerController.updateCurrentStation(stationToSave)
             }
         }
@@ -688,7 +688,7 @@ class PlayerViewModel @Inject constructor(
             }
 
             // In the library but hidden by the active filters
-            val libraryStation = libraryRepository.getLibraryStationById(stationUuid)
+            val libraryStation = libraryRepository.getStation(stationUuid)
             if (libraryStation != null) {
                 play(
                     stations = listOf(libraryStation),
@@ -804,15 +804,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun getFilteredLibraryStations(prefs: AppPreferences): List<RadioStation> {
-        val stations = when (prefs.librarySortOption) {
-            LibrarySortOption.NAME_A_Z -> libraryRepository.getStationsByName().first()
-            LibrarySortOption.NAME_Z_A -> libraryRepository.getStationsByNameDescending().first()
-            LibrarySortOption.RECENTLY_PLAYED -> libraryRepository.getStationsByRecentlyPlayed().first()
-            LibrarySortOption.LEAST_RECENTLY_PLAYED -> libraryRepository.getStationsByLeastRecentlyPlayed().first()
-            LibrarySortOption.CUSTOM -> libraryRepository.getStationsByCustomOrder().first()
-            LibrarySortOption.RECENTLY_ADDED -> libraryRepository.getAllStations().first()
-            LibrarySortOption.OLDEST_ADDED -> libraryRepository.getStationsByOldestAdded().first()
-        }
+        val stations = libraryRepository.getStations(prefs.librarySortOption).first()
 
         return if (prefs.useFilterOnFavorites) {
             val hasCountryFilter = !prefs.selectedCountryCode.isNullOrBlank()

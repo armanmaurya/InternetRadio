@@ -4,12 +4,11 @@ import android.content.ContextWrapper
 import com.armanmaurya.internetradio.domain.model.AppPreferences
 import com.armanmaurya.internetradio.domain.model.Country
 import com.armanmaurya.internetradio.domain.model.Language
-import com.armanmaurya.internetradio.domain.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.StartOfWeek
-import com.armanmaurya.internetradio.domain.model.StationAddResult
 import com.armanmaurya.internetradio.domain.model.Tag
-import com.armanmaurya.internetradio.domain.usecase.library.RemoveStationFromLibraryUseCase
+import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.StationRepository
 import com.armanmaurya.internetradio.ui.shared.theme.AppColor
@@ -181,18 +180,6 @@ class BrowseViewModelTest {
         override suspend fun registerClick(stationUuid: String) {}
         override suspend fun getStationsByUuid(uuids: List<String>): Result<List<RadioStation>> = Result.success(emptyList())
         override suspend fun getStationsByUrl(url: String): Result<List<RadioStation>> = Result.success(emptyList())
-        override suspend fun addStation(
-            name: String,
-            url: String,
-            homepage: String?,
-            favicon: String?,
-            countryCode: String?,
-            iso31662: String?,
-            languageCodes: String?,
-            tags: String?,
-            geoLat: Double?,
-            geoLong: Double?
-        ): Result<StationAddResult> = Result.failure(NotImplementedError())
     }
 
     private class FakeSettingsRepository : SettingsRepository {

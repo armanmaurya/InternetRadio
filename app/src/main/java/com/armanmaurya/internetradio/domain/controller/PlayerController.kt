@@ -28,7 +28,7 @@ interface PlayerController {
         source: PlaybackSource = PlaybackSource.None,
         playWhenReady: Boolean = true
     )
-    fun updateCurrentStation(updatedStation: RadioStation, oldUuid: String? = null)
+    fun updateCurrentStation(updatedStation: RadioStation)
     fun playIndex(index: Int)
     fun next()
     fun previous()

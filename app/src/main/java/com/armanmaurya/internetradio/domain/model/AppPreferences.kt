@@ -1,5 +1,7 @@
 package com.armanmaurya.internetradio.domain.model
 
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
+
 import com.armanmaurya.internetradio.ui.shared.theme.AppColor
 import com.armanmaurya.internetradio.ui.shared.theme.AppTheme
 

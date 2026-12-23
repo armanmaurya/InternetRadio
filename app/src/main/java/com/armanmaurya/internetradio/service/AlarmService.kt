@@ -16,7 +16,7 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.schedule.AlarmWakeLockBridge
 import com.armanmaurya.internetradio.domain.controller.ScheduleController
 import com.armanmaurya.internetradio.domain.model.ScheduleType
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.controller.PlayerController
@@ -107,7 +107,7 @@ class AlarmService : Service() {
                 return@launch
             }
 
-            val libraryStation = libraryRepository.getLibraryStationById(schedule.stationUuid)
+            val libraryStation = libraryRepository.getStation(schedule.stationUuid)
             val prefs = settingsRepository.appPreferencesFlow.first()
 
             withContext(Dispatchers.Main) {

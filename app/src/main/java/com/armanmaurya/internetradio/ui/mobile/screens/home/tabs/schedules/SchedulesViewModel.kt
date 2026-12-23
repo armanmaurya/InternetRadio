@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.model.AppPreferences
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Schedule
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.usecase.schedule.DeleteScheduleUseCase
 import com.armanmaurya.internetradio.domain.usecase.schedule.GetSchedulesUseCase
@@ -42,7 +42,7 @@ class SchedulesViewModel @Inject constructor(
             initialValue = null
         )
 
-    val libraryStations: StateFlow<List<RadioStation>?> = libraryRepository.getAllStations()
+    val libraryStations: StateFlow<List<RadioStation>?> = libraryRepository.getStations()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

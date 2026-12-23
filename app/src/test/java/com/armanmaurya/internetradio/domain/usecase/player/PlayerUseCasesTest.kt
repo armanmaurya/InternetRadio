@@ -208,7 +208,7 @@ class PlayerUseCasesTest {
             startIndex: Int,
             source: PlaybackSource
         ) {}
-        override fun updateCurrentStation(updatedStation: RadioStation, oldUuid: String?) {}
+        override fun updateCurrentStation(updatedStation: RadioStation) {}
         override fun updateAmplitude(rms: Float) {
             _amplitude.value = rms
         }
@@ -267,18 +267,5 @@ class PlayerUseCasesTest {
         override suspend fun getCurrentCountryCode(): Result<String> = Result.success("US")
         override suspend fun getStationsByUuid(uuids: List<String>): Result<List<RadioStation>> = Result.success(emptyList())
         override suspend fun getStationsByUrl(url: String): Result<List<RadioStation>> = Result.success(emptyList())
-        override suspend fun addStation(
-            name: String,
-            url: String,
-            homepage: String?,
-            favicon: String?,
-            countryCode: String?,
-            iso31662: String?,
-            languageCodes: String?,
-            tags: String?,
-            geoLat: Double?,
-            geoLong: Double?
-        ): Result<com.armanmaurya.internetradio.domain.model.StationAddResult> =
-            Result.success(com.armanmaurya.internetradio.domain.model.StationAddResult(true, "OK", "uuid"))
     }
 }

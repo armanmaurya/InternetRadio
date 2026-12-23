@@ -2,7 +2,6 @@ package com.armanmaurya.internetradio.ui.tv.screens.edit
 
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.android.awaitFrame
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,8 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.SwapVert
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.*
 import coil3.compose.AsyncImage
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
 import com.armanmaurya.internetradio.core.media.prober.ProbeResult
@@ -287,120 +285,44 @@ fun AddEditStationScreen(
                     true
                 }
 
-                var isUploading by remember { mutableStateOf(false) }
-                val showUploadMode = true
-                var uploadMode by remember { mutableStateOf(false) } // Default to local save mode
+                var isSaving by remember { mutableStateOf(false) }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(1.dp)
+                Button(
+                    onClick = {
+                        isSaving = true
+                        val details = StationDetails(
+                            name = name,
+                            url = url,
+                            homepage = homepage,
+                            favicon = favicon,
+                            tags = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                            countryCode = countryCode,
+                            // There is no field for it here, so it is kept while the country is the same
+                            subdivision = station?.iso3166_2?.takeIf { station.countryCode == countryCode },
+                            languageCodes = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                            codec = probedCodec,
+                            bitrate = probedBitrate
+                        )
+                        if (station != null) {
+                            viewModel.updateStation(station.stationUuid, details, onDone = onNavigateBack)
+                        } else {
+                            viewModel.addStation(details, onDone = onNavigateBack)
+                        }
+                    },
+                    enabled = canSave && (!isEditing || (station != null && hasUnsavedChanges)) && !isSaving,
+                    scale = ButtonDefaults.scale(focusedScale = 1f),
+                    colors = ButtonDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    ),
+                    shape = ButtonDefaults.shape(shape = RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Main action button
-                    Button(
-                        onClick = {
-                            if (uploadMode && showUploadMode) {
-                                isUploading = true
-                                val tagList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                val langList = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                viewModel.uploadStationToRadioBrowser(
-                                    stationUuid = if (isEditing) station!!.stationUuid else "",
-                                    name = name,
-                                    url = url,
-                                    homepage = homepage,
-                                    favicon = favicon,
-                                    countryCode = countryCode,
-                                    languageCodes = langList,
-                                    tags = tagList,
-                                    codec = probedCodec,
-                                    bitrate = probedBitrate,
-                                    onSuccess = {
-                                        isUploading = false
-                                        onNavigateBack()
-                                    },
-                                    onError = { error ->
-                                        isUploading = false
-                                    }
-                                )
-                            } else {
-                                if (isEditing && station != null) {
-                                    val tagList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                    val langList = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                    viewModel.updateStation(
-                                        stationUuid = station.stationUuid,
-                                        name = name,
-                                        url = url,
-                                        favicon = favicon,
-                                        tags = tagList,
-                                        countryCode = countryCode,
-                                        languageCodes = langList,
-                                        homepage = homepage,
-                                        codec = probedCodec,
-                                        bitrate = probedBitrate
-                                    )
-                                } else {
-                                    viewModel.addStation(
-                                        name = name,
-                                        url = url,
-                                        favicon = favicon,
-                                        tags = tags,
-                                        countryCode = countryCode,
-                                        languageCodes = languageCodes,
-                                        homepage = homepage,
-                                        codec = probedCodec,
-                                        bitrate = probedBitrate
-                                    )
-                                }
-                                onNavigateBack()
-                            }
-                        },
-                        enabled = canSave && (!isEditing || hasUnsavedChanges || (station?.isCustom == true && uploadMode)) && !isUploading,
-                        scale = ButtonDefaults.scale(focusedScale = 1f),
-                        colors = ButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                        ),
-                        shape = ButtonDefaults.shape(
-                            shape = if (showUploadMode) RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 0.dp, bottomEnd = 0.dp) else RoundedCornerShape(12.dp)
-                        ),
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    ) {
-                        AnimatedContent(
-                            targetState = uploadMode && showUploadMode,
-                            label = "saveButtonAnimation"
-                        ) { isUpload ->
-                            Text(
-                                text = stringResource(
-                                    if (isUpload) (if (isEditing) R.string.edit_station_upload_save else R.string.edit_station_upload_add)
-                                    else (if (isEditing) R.string.general_save else R.string.general_add)
-                                ),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    // Split toggle button
-                    if (showUploadMode) {
-                        Button(
-                            onClick = { uploadMode = !uploadMode },
-                            enabled = true,
-                            scale = ButtonDefaults.scale(focusedScale = 1f),
-                            colors = ButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                            ),
-                            shape = ButtonDefaults.shape(
-                                shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 12.dp, bottomEnd = 12.dp)
-                            ),
-                            modifier = Modifier.width(64.dp).fillMaxHeight()
-                        ) {
-                            androidx.compose.material3.Icon(
-                                imageVector = Icons.Filled.SwapVert,
-                                contentDescription = stringResource(R.string.edit_station_cd_toggle_save_mode),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(if (isEditing) R.string.general_save else R.string.general_add),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
                 }
             }
 

@@ -7,7 +7,7 @@ import android.os.Build
 import com.armanmaurya.internetradio.domain.controller.RecordingController
 import com.armanmaurya.internetradio.domain.controller.ScheduleController
 import com.armanmaurya.internetradio.domain.model.ScheduleType
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.service.AlarmService
@@ -128,7 +128,7 @@ class ScheduleReceiver : BroadcastReceiver() {
                 val schedule = scheduleRepository.getScheduleById(scheduleId)
                 if (schedule != null) {
                     if (isRecord) {
-                        val station = libraryRepository.getLibraryStationById(schedule.stationUuid)
+                        val station = libraryRepository.getStation(schedule.stationUuid)
                         if (station != null) {
                             recordingController.startRecording(station, schedule.scheduleName)
 

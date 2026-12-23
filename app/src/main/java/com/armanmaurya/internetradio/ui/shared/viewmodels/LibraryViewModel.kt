@@ -5,18 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.core.media.prober.ProbeResult
 import com.armanmaurya.internetradio.core.media.prober.NativeProber
 import com.armanmaurya.internetradio.domain.model.AppPreferences
-import com.armanmaurya.internetradio.domain.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Tag
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.StationRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.data.backup.toBackupStarredTrack
 import com.armanmaurya.internetradio.data.backup.toBackupTrack
-import com.armanmaurya.internetradio.domain.controller.PlayerController
-import com.armanmaurya.internetradio.domain.controller.ShortcutController
-import com.armanmaurya.internetradio.domain.usecase.library.RemoveStationFromLibraryUseCase
+import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,12 +41,10 @@ import okhttp3.OkHttpClient
 class LibraryViewModel @Inject constructor(
     private val libraryRemovalCoordinator: LibraryRemovalCoordinator,
     private val removeStationFromLibrary: RemoveStationFromLibraryUseCase,
-    private val shortcutController: ShortcutController,
     private val libraryRepository: LibraryRepository,
     private val settingsRepository: SettingsRepository,
     private val stationRepository: StationRepository,
     private val trackHistoryRepository: TrackHistoryRepository,
-    private val playerController: PlayerController,
     private val okHttpClient: OkHttpClient,
     private val fileSystemFacade: com.armanmaurya.internetradio.core.system.FileSystemFacade,
     private val systemFacade: com.armanmaurya.internetradio.core.system.SystemFacade
@@ -105,17 +102,7 @@ class LibraryViewModel @Inject constructor(
     private val sortedStationsFlow = settingsRepository.appPreferencesFlow
         .map { it.librarySortOption }
         .distinctUntilChanged()
-        .flatMapLatest { sortOpt ->
-            when (sortOpt) {
-                LibrarySortOption.NAME_A_Z -> libraryRepository.getStationsByName()
-                LibrarySortOption.NAME_Z_A -> libraryRepository.getStationsByNameDescending()
-                LibrarySortOption.RECENTLY_PLAYED -> libraryRepository.getStationsByRecentlyPlayed()
-                LibrarySortOption.LEAST_RECENTLY_PLAYED -> libraryRepository.getStationsByLeastRecentlyPlayed()
-                LibrarySortOption.CUSTOM -> libraryRepository.getStationsByCustomOrder()
-                LibrarySortOption.RECENTLY_ADDED -> libraryRepository.getAllStations()
-                LibrarySortOption.OLDEST_ADDED -> libraryRepository.getStationsByOldestAdded()
-            }
-        }
+        .flatMapLatest { libraryRepository.getStations(it) }
 
     private fun filterStations(
         stationsList: List<RadioStation>,
@@ -180,7 +167,7 @@ class LibraryViewModel @Inject constructor(
     )
 
     // Set of all bookmarked UUIDs — used by Browse/Recent to show the bookmark badge
-    val stationUuids: StateFlow<Set<String>> = libraryRepository.getAllStations()
+    val stationUuids: StateFlow<Set<String>> = libraryRepository.getStations()
         .map { list -> list.map { it.stationUuid }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
@@ -201,12 +188,12 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun isStationInLibrary(stationUuid: String) =
-        libraryRepository.isStationInLibrary(stationUuid)
+        libraryRepository.isInLibrary(stationUuid)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun addStationToLibrary(station: RadioStation) {
         viewModelScope.launch {
-            libraryRepository.addStationToLibrary(station)
+            libraryRepository.add(station)
         }
     }
 
@@ -223,35 +210,10 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    fun updateStation(
-        stationUuid: String,
-        name: String,
-        url: String,
-        favicon: String,
-        tags: List<String>,
-        countryCode: String,
-        languageCodes: List<String>,
-        homepage: String,
-        iso31662: String? = null,
-        codec: String,
-        bitrate: Int,
-        onDone: () -> Unit = {}
-    ) {
+    fun updateStation(stationUuid: String, details: StationDetails, onDone: () -> Unit) {
         // The playing station is left as is; the edit applies the next time the station is played
         viewModelScope.launch {
-            libraryRepository.updateStation(
-                stationUuid = stationUuid,
-                name = name,
-                url = url,
-                favicon = favicon,
-                tags = tags,
-                countryCode = countryCode,
-                languageCodes = languageCodes,
-                homepage = homepage,
-                iso31662 = iso31662,
-                codec = codec,
-                bitrate = bitrate
-            )
+            libraryRepository.edit(stationUuid, details)
             onDone()
         }
     }
@@ -272,105 +234,16 @@ class LibraryViewModel @Inject constructor(
         return NativeProber.probe(url)
     }
 
-    fun addStation(
-        name: String,
-        url: String,
-        favicon: String,
-        tags: String,
-        countryCode: String,
-        languageCodes: String,
-        homepage: String,
-        iso31662: String? = null,
-        codec: String = "unknown",
-        bitrate: Int = 0
-    ) {
-        val tagList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        val langList = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        
+    fun addStation(details: StationDetails, onDone: () -> Unit) {
         viewModelScope.launch {
-            libraryRepository.addCustomStation(
-                name = name,
-                url = url,
-                favicon = favicon,
-                tags = tagList,
-                countryCode = countryCode,
-                languageCodes = langList,
-                homepage = homepage,
-                iso31662 = iso31662,
-                codec = codec,
-                bitrate = bitrate
-            )
-        }
-    }
-
-    fun uploadStationToRadioBrowser(
-        stationUuid: String,
-        name: String,
-        url: String,
-        homepage: String,
-        favicon: String,
-        countryCode: String,
-        iso31662: String? = null,
-        languageCodes: List<String>,
-        tags: List<String>,
-        codec: String,
-        bitrate: Int,
-        onSuccess: () -> Unit,
-        onError: (String) -> Unit
-    ) {
-        viewModelScope.launch {
-            val result = if (stationUuid.isEmpty()) {
-                libraryRepository.uploadAndSaveNewStation(
-                    name = name,
-                    url = url,
-                    homepage = homepage,
-                    favicon = favicon,
-                    countryCode = countryCode,
-                    iso31662 = iso31662,
-                    languageCodes = languageCodes,
-                    tags = tags,
-                    codec = codec,
-                    bitrate = bitrate
-                )
-            } else {
-                libraryRepository.uploadExistingCustomStation(
-                    stationUuid = stationUuid,
-                    name = name,
-                    url = url,
-                    homepage = homepage,
-                    favicon = favicon,
-                    countryCode = countryCode,
-                    iso31662 = iso31662,
-                    languageCodes = languageCodes,
-                    tags = tags,
-                    codec = codec,
-                    bitrate = bitrate
-                )
-            }
-            result.onSuccess { newUuid ->
-                shortcutController.moveStationShortcut(oldUuid = stationUuid, newUuid = newUuid)
-                // Update player state if the uploaded station is currently playing
-                val currentPlayingId = playerController.playbackSession.value.currentStation?.stationUuid
-                if (currentPlayingId == stationUuid || currentPlayingId == newUuid) {
-                    val updatedStation = libraryRepository.getLibraryStationById(newUuid)
-                    if (updatedStation != null) {
-                        playerController.updateCurrentStation(updatedStation, oldUuid = stationUuid)
-                    }
-                }
-                onSuccess()
-            }.onFailure { e ->
-                onError(e.message ?: "Failed to upload station")
-            }
+            libraryRepository.addCustom(details)
+            onDone()
         }
     }
 
     fun updateStationsOrder(orderedStations: List<RadioStation>) {
         viewModelScope.launch {
-            val entities = libraryRepository.getAllStationEntities()
-            val updatedEntities = orderedStations.mapIndexedNotNull { index, station ->
-                entities.find { it.stationUuid == station.stationUuid }?.copy(orderIndex = index)
-            }
-            libraryRepository.updateStations(updatedEntities)
+            libraryRepository.reorder(orderedStations.map { it.stationUuid })
         }
     }
 

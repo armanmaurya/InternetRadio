@@ -19,7 +19,7 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.controller.ShortcutController
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
@@ -78,7 +78,7 @@ class PlaybackSessionCallback @Inject constructor(
     ): MediaSession.ConnectionResult {
         val currentStation = session.player.currentMediaItem?.localConfiguration?.tag as? RadioStation
         val isFav = currentStation?.let {
-            runBlocking { libraryRepository.isStationInLibraryDirect(it.stationUuid) }
+            runBlocking { libraryRepository.contains(it.stationUuid) }
         } ?: false
 
         val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
@@ -155,15 +155,15 @@ class PlaybackSessionCallback @Inject constructor(
             val station = (mediaItem.localConfiguration?.tag as? RadioStation)
                 ?: autoBrowseTreeProvider.findStationByUuid(uuid.substringAfter("|"))
                 ?: return@launch
-            val wasFav = libraryRepository.isStationInLibraryDirect(station.stationUuid)
+            val wasFav = libraryRepository.contains(station.stationUuid)
             // Removing would delete the station's schedules or disable its shortcut, which needs the in-app confirmation
             if (wasFav && (
                     scheduleRepository.getSchedulesForStation(station.stationUuid).isNotEmpty() ||
                         shortcutController.hasShortcut(station.stationUuid)
                     )
             ) return@launch
-            if (wasFav) libraryRepository.removeStationFromLibrary(station.stationUuid)
-            else libraryRepository.addStationToLibrary(station)
+            if (wasFav) libraryRepository.remove(station.stationUuid)
+            else libraryRepository.add(station)
             withContext(Dispatchers.Main) {
                 session.setCustomLayout(buildLibraryButton(!wasFav))
             }
@@ -174,7 +174,7 @@ class PlaybackSessionCallback @Inject constructor(
     fun updateLibraryButton(mediaId: String?) {
         val session = activeSession ?: return
         scope.launch {
-            val isFav = mediaId?.let { libraryRepository.isStationInLibraryDirect(it) } ?: false
+            val isFav = mediaId?.let { libraryRepository.contains(it) } ?: false
             withContext(Dispatchers.Main) {
                 session.setCustomLayout(buildLibraryButton(isFav))
             }

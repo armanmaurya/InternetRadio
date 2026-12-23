@@ -20,7 +20,7 @@ import com.armanmaurya.internetradio.domain.controller.ShortcutController
 import com.armanmaurya.internetradio.domain.controller.ShortcutController.Companion.ACTION_PLAY_STATION
 import com.armanmaurya.internetradio.domain.controller.ShortcutController.Companion.EXTRA_STATION_UUID
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.ui.mobile.MobileActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +51,7 @@ class ShortcutControllerImpl @Inject constructor(
         isInitialized = true
 
         scope.launch {
-            libraryRepository.getAllStations()
+            libraryRepository.getStations()
                 .debounce(SYNC_DEBOUNCE_MS)
                 .collect { stations ->
                     mutex.withLock { syncWithLibrary(stations) }
@@ -87,16 +87,6 @@ class ShortcutControllerImpl @Inject constructor(
             }
         }
         return true
-    }
-
-    override suspend fun moveStationShortcut(oldUuid: String, newUuid: String) = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val station = libraryRepository.getLibraryStationById(newUuid) ?: return@withLock
-            val shortcut = pinnedShortcuts().firstOrNull { it.stationUuid == oldUuid } ?: return@withLock
-            // A sync may have disabled it while the library briefly lacked the old id
-            if (!shortcut.isEnabled) ShortcutManagerCompat.enableShortcuts(context, listOf(shortcut))
-            refreshShortcuts(listOf(shortcut to station))
-        }
     }
 
     private suspend fun syncWithLibrary(stations: List<RadioStation>) {

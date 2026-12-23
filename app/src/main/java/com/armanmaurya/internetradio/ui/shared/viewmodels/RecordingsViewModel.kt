@@ -8,7 +8,7 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.domain.model.RecordingFolder
 import com.armanmaurya.internetradio.domain.model.RecordingSession
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.usecase.recording.DeleteRecordingUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.GetActiveRecordingsUseCase
@@ -56,7 +56,7 @@ class RecordingsViewModel @Inject constructor(
 
     val activeSessions: StateFlow<Map<String, RecordingSession>> = getActiveRecordingsUseCase()
 
-    val libraryStationUuids: StateFlow<Set<String>> = libraryRepository.getAllStations()
+    val libraryStationUuids: StateFlow<Set<String>> = libraryRepository.getStations()
         .map { stations -> stations.map { it.stationUuid }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
@@ -253,7 +253,7 @@ class RecordingsViewModel @Inject constructor(
             if (libraryStationUuids.value.contains(station.stationUuid)) {
                 libraryRemovalCoordinator.requestRemoval(station.stationUuid)
             } else {
-                libraryRepository.addStationToLibrary(station)
+                libraryRepository.add(station)
             }
         }
     }

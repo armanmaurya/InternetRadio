@@ -3,7 +3,7 @@ package com.armanmaurya.internetradio.ui.shared.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.StationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,7 +42,7 @@ class BrowseViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(BrowseUiState())
     val uiState: StateFlow<BrowseUiState> = _uiState.asStateFlow()
 
-    val libraryStationUuids: StateFlow<Set<String>> = libraryRepository.getAllStations()
+    val libraryStationUuids: StateFlow<Set<String>> = libraryRepository.getStations()
         .map { stations -> stations.map { it.stationUuid }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
@@ -362,7 +362,7 @@ class BrowseViewModel @Inject constructor(
             if (libraryStationUuids.value.contains(station.stationUuid)) {
                 libraryRemovalCoordinator.requestRemoval(station.stationUuid)
             } else {
-                libraryRepository.addStationToLibrary(station)
+                libraryRepository.add(station)
             }
         }
     }

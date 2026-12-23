@@ -8,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import com.armanmaurya.internetradio.domain.controller.CastController
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -78,7 +78,7 @@ class PlaybackQueueManager @Inject constructor(
         val stationUuid = mediaItem?.mediaId
         if (stationUuid != null) {
             libraryStatusJob = scope.launch {
-                libraryRepository.isStationInLibrary(stationUuid).collect {
+                libraryRepository.isInLibrary(stationUuid).collect {
                     sessionCallback?.updateLibraryButton(stationUuid)
                 }
             }
@@ -99,7 +99,7 @@ class PlaybackQueueManager @Inject constructor(
         scope.launch {
             val station = tagStation
                 ?: playlistStation
-                ?: libraryRepository.getLibraryStationById(stationUuid)
+                ?: libraryRepository.getStation(stationUuid)
             if (station != null) {
                 if (!isScheduled) {
                     attachedPlayer?.let { applyStationVolumeIfPresent(it, station) }
@@ -127,7 +127,7 @@ class PlaybackQueueManager @Inject constructor(
         val targetPlayer = player ?: attachedPlayer ?: return false
         val lastStation = recentRepository.getAllRecent().first().firstOrNull() ?: return false
 
-        val libraryStations = libraryRepository.getAllStations().first()
+        val libraryStations = libraryRepository.getStations().first()
         val libraryIndex =
             libraryStations.indexOfFirst { it.stationUuid == lastStation.stationUuid }
 

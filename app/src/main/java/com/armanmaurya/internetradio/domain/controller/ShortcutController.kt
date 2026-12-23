@@ -16,9 +16,6 @@ interface ShortcutController {
     /** Asks the launcher to pin a shortcut. Returns false when the launcher can't pin shortcuts. */
     fun pinStationShortcut(station: RadioStation): Boolean
 
-    /** Points the station's shortcut at its new id after a custom station is uploaded. */
-    suspend fun moveStationShortcut(oldUuid: String, newUuid: String)
-
     companion object {
         const val ACTION_PLAY_STATION = "com.armanmaurya.internetradio.ACTION_PLAY_STATION"
         const val EXTRA_STATION_UUID = "STATION_UUID"

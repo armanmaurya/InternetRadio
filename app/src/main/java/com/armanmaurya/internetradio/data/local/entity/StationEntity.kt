@@ -3,6 +3,9 @@ package com.armanmaurya.internetradio.data.local.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.armanmaurya.internetradio.domain.library.model.LibraryStation
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
+import com.armanmaurya.internetradio.domain.library.model.toRadioStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
 
 @Entity(tableName = "stations")
@@ -37,66 +40,51 @@ data class StationEntity(
     val volumeLevel: Float = 1.0f
 )
 
-fun StationEntity.toDomain() = RadioStation(
-    changeUuid = "",
-    stationUuid = stationUuid,
-    name = name,
-    url = url,
-    urlResolved = if (urlResolved.isBlank()) url else urlResolved,
-    homepage = homepage,
-    favicon = favicon,
-    tags = tags,
-    country = "",
-    countryCode = countryCode,
-    state = "",
-    iso3166_2 = iso3166_2,
-    language = "",
-    languageCodes = languageCodes,
-    votes = 0,
-    lastChangeTime = "",
-    codec = codec,
-    bitrate = bitrate,
-    lastCheckOk = true,
-    lastCheckTime = "",
-    lastCheckOkTime = "",
-    lastLocalCheckTime = "",
-    clickTimestamp = "",
-    clickCount = 0,
-    clickTrend = 0,
-    sslError = false,
+fun StationEntity.toDomain(): RadioStation = toLibraryStation().toRadioStation()
+
+fun StationEntity.toLibraryStation() = LibraryStation(
+    id = stationUuid,
+    details = StationDetails(
+        name = name,
+        url = url,
+        homepage = homepage,
+        favicon = favicon,
+        tags = tags,
+        countryCode = countryCode,
+        subdivision = iso3166_2,
+        languageCodes = languageCodes,
+        codec = codec,
+        bitrate = bitrate
+    ),
+    urlResolved = urlResolved,
     geoLat = geoLat,
     geoLong = geoLong,
-    geoDistance = null,
-    hasExtendedInfo = false,
     isCustom = isCustom,
+    addedAt = addedAt,
+    lastPlayedAt = lastPlayedAt,
     volumeLevel = volumeLevel
 )
 
 // The stations table only holds library stations; recents live in recent_stations
-fun RadioStation.toEntity(
-    isFavorite: Boolean = true,
-    addedAt: Long? = null,
-    orderIndex: Int = 0,
-    lastPlayedAt: Long? = null
-) = StationEntity(
-    stationUuid = stationUuid,
-    name = name,
-    url = url,
-    urlResolved = if (urlResolved.isBlank()) url else urlResolved,
-    favicon = favicon,
-    tags = tags,
-    countryCode = countryCode,
-    languageCodes = languageCodes,
-    codec = codec,
-    bitrate = bitrate,
-    isCustom = isCustom,
-    homepage = homepage,
-    iso3166_2 = iso3166_2,
+fun LibraryStation.toEntity(orderIndex: Int = 0) = StationEntity(
+    stationUuid = id,
+    name = details.name,
+    url = details.url,
+    urlResolved = urlResolved,
+    favicon = details.favicon,
+    tags = details.tags,
+    countryCode = details.countryCode,
+    languageCodes = details.languageCodes,
+    codec = details.codec,
+    bitrate = details.bitrate,
+    homepage = details.homepage,
+    iso3166_2 = details.subdivision,
     geoLat = geoLat,
     geoLong = geoLong,
-    isFavorite = isFavorite,
+    isCustom = isCustom,
+    isFavorite = true,
     addedAt = addedAt,
     orderIndex = orderIndex,
     lastPlayedAt = lastPlayedAt,
-    volumeLevel = volumeLevel ?: 1.0f
+    volumeLevel = volumeLevel
 )

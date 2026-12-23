@@ -3,7 +3,7 @@ package com.armanmaurya.internetradio.ui.shared.viewmodels
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Schedule
 import com.armanmaurya.internetradio.domain.model.ScheduleType
-import com.armanmaurya.internetradio.domain.usecase.library.RemoveStationFromLibraryUseCase
+import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

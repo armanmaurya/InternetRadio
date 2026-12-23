@@ -1,6 +1,7 @@
 package com.armanmaurya.internetradio.data.backup
 
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.toLibraryStation
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -18,8 +19,8 @@ class LibraryBackupTest {
 
         val entity2 = entity1.copy(name = "Updated Radio Name")
 
-        val backup1 = entity1.toBackupStation()
-        val backup2 = entity2.toBackupStation()
+        val backup1 = entity1.toLibraryStation().toBackupStation()
+        val backup2 = entity2.toLibraryStation().toBackupStation()
 
         assertNotEquals(backup1, backup2)
     }
@@ -76,7 +77,7 @@ class LibraryBackupTest {
 
     @Test
     fun `starred tracks round trip separately from history`() {
-        val station = StationEntity(stationUuid = "s1", name = "Station 1", url = "https://s1.com").toBackupStation(
+        val station = StationEntity(stationUuid = "s1", name = "Station 1", url = "https://s1.com").toLibraryStation().toBackupStation(
             tracks = listOf(
                 com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity(
                     stationUuid = "s1", trackTitle = "Played", timestamp = 1000L, isStarred = true
@@ -136,10 +137,10 @@ class LibraryBackupTest {
             url = "https://quiet.example.com",
             volumeLevel = 1.45f
         )
-        val json = Gson().toJson(LibraryBackup(stations = listOf(entity.toBackupStation())))
+        val json = Gson().toJson(LibraryBackup(stations = listOf(entity.toLibraryStation().toBackupStation())))
         val restoredEntity = Gson().fromJson(json, LibraryBackup::class.java)
             .stations!!.single()
-            .toStationEntity()
+            .toLibraryStation()
 
         assertEquals(1.45f, restoredEntity.volumeLevel, 0.001f)
 
@@ -147,7 +148,7 @@ class LibraryBackupTest {
             stationUuid = "s-legacy",
             name = "Legacy FM",
             url = "https://legacy.example.com"
-        ).toStationEntity()
+        ).toLibraryStation()
         assertEquals(1.0f, legacyStation.volumeLevel, 0.001f)
     }
 }

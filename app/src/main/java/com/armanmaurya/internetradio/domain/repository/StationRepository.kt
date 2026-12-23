@@ -4,7 +4,6 @@ import com.armanmaurya.internetradio.domain.model.Country
 import com.armanmaurya.internetradio.domain.model.Language
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Tag
-import com.armanmaurya.internetradio.domain.model.StationAddResult
 
 interface StationRepository {
     suspend fun filterStations(
@@ -38,16 +37,4 @@ interface StationRepository {
     suspend fun registerClick(stationUuid: String)
     suspend fun getStationsByUuid(uuids: List<String>): Result<List<RadioStation>>
     suspend fun getStationsByUrl(url: String): Result<List<RadioStation>>
-    suspend fun addStation(
-        name: String,
-        url: String,
-        homepage: String? = null,
-        favicon: String? = null,
-        countryCode: String? = null,
-        iso31662: String? = null,
-        languageCodes: String? = null,
-        tags: String? = null,
-        geoLat: Double? = null,
-        geoLong: Double? = null,
-    ): Result<StationAddResult>
 }

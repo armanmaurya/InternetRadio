@@ -1,11 +1,16 @@
 package com.armanmaurya.internetradio.ui.shared.viewmodels
 
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.toEntity
+import com.armanmaurya.internetradio.data.local.entity.toLibraryStation
+import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
+import com.armanmaurya.internetradio.domain.library.model.LibraryStation
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
 import com.armanmaurya.internetradio.domain.controller.ScheduleController
 import com.armanmaurya.internetradio.domain.controller.ShortcutController
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.Schedule
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,38 +19,30 @@ import kotlinx.coroutines.flow.flowOf
 internal class FakeLibraryRepository : LibraryRepository {
     val stationsFlow = MutableStateFlow<List<RadioStation>>(emptyList())
     val removedUuids = mutableListOf<String>()
-    /** Stations saved with [insertEntity], by uuid. */
+    /** Stations saved with [import], by uuid. */
     val entities = mutableMapOf<String, StationEntity>()
-    override fun getAllStations(): Flow<List<RadioStation>> = stationsFlow
-    override fun getAllStationEntitiesFlow(): Flow<List<StationEntity>> = flowOf(emptyList())
-    override suspend fun getAllStationEntities(): List<StationEntity> = entities.values.toList()
-    override suspend fun getLibraryStationById(stationUuid: String): RadioStation? =
-        stationsFlow.value.find { it.stationUuid == stationUuid }
-    override suspend fun getEntityById(stationUuid: String): StationEntity? = entities[stationUuid]
-    override fun isStationInLibrary(stationUuid: String): Flow<Boolean> = flowOf(false)
-    override suspend fun isStationInLibraryDirect(stationUuid: String): Boolean = false
-    override suspend fun addStationToLibrary(station: RadioStation) {}
-    override suspend fun insertEntity(entity: StationEntity) {
-        entities[entity.stationUuid] = entity
+    override fun getStations(sort: LibrarySortOption): Flow<List<RadioStation>> = stationsFlow
+    override suspend fun getStation(stationId: String): RadioStation? =
+        stationsFlow.value.find { it.stationUuid == stationId }
+    override suspend fun getLibraryStations(): List<LibraryStation> =
+        entities.values.sortedBy { it.orderIndex }.map { it.toLibraryStation() }
+    override suspend fun getLibraryStation(stationId: String): LibraryStation? = entities[stationId]?.toLibraryStation()
+    override fun isInLibrary(stationId: String): Flow<Boolean> = flowOf(false)
+    override suspend fun contains(stationId: String): Boolean = false
+    override suspend fun add(station: RadioStation) {}
+    override suspend fun addCustom(details: StationDetails) {}
+    override suspend fun edit(stationId: String, details: StationDetails) {}
+    override suspend fun remove(stationId: String) {
+        removedUuids += stationId
+        entities.remove(stationId)
+        stationsFlow.value = stationsFlow.value.filterNot { it.stationUuid == stationId }
     }
-    override suspend fun nextOrderIndex(): Int = (entities.values.maxOfOrNull { it.orderIndex } ?: -1) + 1
-    override suspend fun removeStationFromLibrary(stationUuid: String) {
-        removedUuids += stationUuid
-        entities.remove(stationUuid)
-        stationsFlow.value = stationsFlow.value.filterNot { it.stationUuid == stationUuid }
+    override suspend fun reorder(stationIds: List<String>) {}
+    override suspend fun setVolume(stationId: String, volumeLevel: Float) {}
+    override suspend fun import(station: LibraryStation) {
+        val orderIndex = entities[station.id]?.orderIndex ?: ((entities.values.maxOfOrNull { it.orderIndex } ?: -1) + 1)
+        entities[station.id] = station.toEntity(orderIndex)
     }
-    override suspend fun updateStations(stations: List<StationEntity>) {}
-    override suspend fun addCustomStation(name: String, url: String, favicon: String, tags: List<String>, countryCode: String, languageCodes: List<String>, homepage: String, iso31662: String?, codec: String, bitrate: Int) {}
-    override suspend fun updateStation(stationUuid: String, name: String, url: String, favicon: String, tags: List<String>, countryCode: String, languageCodes: List<String>, homepage: String, iso31662: String?, codec: String, bitrate: Int) {}
-    override suspend fun updateStationVolume(stationUuid: String, volumeLevel: Float) {}
-    override suspend fun uploadAndSaveNewStation(name: String, url: String, homepage: String, favicon: String, countryCode: String, iso31662: String?, languageCodes: List<String>, tags: List<String>, codec: String, bitrate: Int): Result<String> = Result.success("")
-    override suspend fun uploadExistingCustomStation(stationUuid: String, name: String, url: String, homepage: String, favicon: String, countryCode: String, iso31662: String?, languageCodes: List<String>, tags: List<String>, codec: String, bitrate: Int): Result<String> = Result.success("")
-    override fun getStationsByName(): Flow<List<RadioStation>> = flowOf(emptyList())
-    override fun getStationsByNameDescending(): Flow<List<RadioStation>> = flowOf(emptyList())
-    override fun getStationsByRecentlyPlayed(): Flow<List<RadioStation>> = flowOf(emptyList())
-    override fun getStationsByLeastRecentlyPlayed(): Flow<List<RadioStation>> = flowOf(emptyList())
-    override fun getStationsByCustomOrder(): Flow<List<RadioStation>> = flowOf(emptyList())
-    override fun getStationsByOldestAdded(): Flow<List<RadioStation>> = flowOf(emptyList())
 }
 
 internal class FakeScheduleRepository : ScheduleRepository {
@@ -88,8 +85,5 @@ internal class FakeShortcutController : ShortcutController {
     override fun pinStationShortcut(station: RadioStation): Boolean {
         shortcutUuids += station.stationUuid
         return true
-    }
-    override suspend fun moveStationShortcut(oldUuid: String, newUuid: String) {
-        if (shortcutUuids.remove(oldUuid)) shortcutUuids += newUuid
     }
 }

@@ -4,7 +4,6 @@ package com.armanmaurya.internetradio.ui.mobile.screens.edit
 import androidx.compose.ui.res.stringResource
 import com.armanmaurya.internetradio.R
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -16,8 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.clickable
@@ -31,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.core.media.prober.ProbeResult
+import com.armanmaurya.internetradio.domain.library.model.StationDetails
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationCard
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
@@ -48,9 +46,7 @@ fun EditStationScreen(
     val context = LocalContext.current
     val fieldsResetMessage = stringResource(R.string.edit_station_fields_reset_message)
     val failedFetchOriginalDataMessage = stringResource(R.string.edit_station_failed_fetch_original_data)
-    val uploadedSuccessfullyMessage = stringResource(R.string.edit_station_uploaded_successfully)
     val savedMessage = stringResource(R.string.edit_station_saved_message)
-    val uploadFailedTemplate = stringResource(R.string.edit_station_upload_failed)
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val station = if (stationUuid != null) stations?.find { it.stationUuid == stationUuid } else null
 
@@ -245,9 +241,7 @@ fun EditStationScreen(
         }
 
         var showExitWarningDialog by remember { mutableStateOf(false) }
-        var isUploading by remember { mutableStateOf(false) }
-        val showUploadMode = true
-        var uploadMode by remember { mutableStateOf(false) }
+        var isSaving by remember { mutableStateOf(false) }
 
         val handleBackPress = {
             if (hasUnsavedChanges) {
@@ -327,7 +321,6 @@ fun EditStationScreen(
                                                         } else ""
                                                         languageCodes = freshStation.languageCodes.joinToString(", ")
                                                         homepage = freshStation.homepage
-                                                        uploadMode = false
                                                         Toast.makeText(context, fieldsResetMessage, Toast.LENGTH_SHORT).show()
                                                     } else {
                                                         Toast.makeText(context, failedFetchOriginalDataMessage, Toast.LENGTH_SHORT).show()
@@ -361,107 +354,38 @@ fun EditStationScreen(
 
                         val canSave = name.isNotBlank() && url.isNotBlank() && !isProbing
 
-                        Row(
-                            modifier = Modifier.padding(end = 16.dp).height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(1.dp)
+                        Button(
+                            onClick = {
+                                isSaving = true
+                                val details = StationDetails(
+                                    name = name,
+                                    url = url,
+                                    homepage = homepage,
+                                    favicon = favicon,
+                                    tags = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                                    countryCode = countryCode,
+                                    subdivision = iso3166_2.ifBlank { null },
+                                    languageCodes = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                                    codec = probedCodec,
+                                    bitrate = probedBitrate
+                                )
+                                // Leaving first would clear the view model and cancel the save
+                                val finishSave = {
+                                    Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+                                    onNavigateBack()
+                                }
+                                if (station != null) {
+                                    viewModel.updateStation(station.stationUuid, details, onDone = finishSave)
+                                } else {
+                                    viewModel.addStation(details, onDone = finishSave)
+                                }
+                            },
+                            enabled = canSave && (!isEditing || hasUnsavedChanges) && !isSaving,
+                            shape = RoundedCornerShape(24.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(end = 16.dp)
                         ) {
-                            Button(
-                                onClick = {
-                                    if (uploadMode && showUploadMode) {
-                                        isUploading = true
-                                        val tagList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                        val langList = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                        viewModel.uploadStationToRadioBrowser(
-                                            stationUuid = if (isEditing) station!!.stationUuid else "",
-                                            name = name,
-                                            url = url,
-                                            homepage = homepage,
-                                            favicon = favicon,
-                                            countryCode = countryCode,
-                                            iso31662 = iso3166_2.ifBlank { null },
-                                            languageCodes = langList,
-                                            tags = tagList,
-                                            codec = probedCodec,
-                                            bitrate = probedBitrate,
-                                            onSuccess = {
-                                                isUploading = false
-                                                Toast.makeText(context, uploadedSuccessfullyMessage, Toast.LENGTH_SHORT).show()
-                                                onNavigateBack()
-                                            },
-                                            onError = { error ->
-                                                isUploading = false
-                                                Toast.makeText(context, java.lang.String.format(uploadFailedTemplate, error), Toast.LENGTH_LONG).show()
-                                            }
-                                        )
-                                    } else {
-                                        val finishSave = {
-                                            Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
-                                            onNavigateBack()
-                                        }
-                                        if (isEditing && station != null) {
-                                            val tagList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                            val langList = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                                            viewModel.updateStation(
-                                                stationUuid = station.stationUuid,
-                                                name = name,
-                                                url = url,
-                                                favicon = favicon,
-                                                tags = tagList,
-                                                countryCode = countryCode,
-                                                languageCodes = langList,
-                                                homepage = homepage,
-                                                iso31662 = iso3166_2.ifBlank { null },
-                                                codec = probedCodec,
-                                                bitrate = probedBitrate,
-                                                // Leaving first would clear the view model and cancel the save
-                                                onDone = finishSave
-                                            )
-                                        } else {
-                                            viewModel.addStation(
-                                                name = name,
-                                                url = url,
-                                                favicon = favicon,
-                                                tags = tags,
-                                                countryCode = countryCode,
-                                                languageCodes = languageCodes,
-                                                homepage = homepage,
-                                                iso31662 = iso3166_2.ifBlank { null },
-                                                codec = probedCodec,
-                                                bitrate = probedBitrate
-                                            )
-                                            finishSave()
-                                        }
-                                    }
-                                },
-                                enabled = canSave && (!isEditing || hasUnsavedChanges || (station?.isCustom == true && uploadMode)) && !isUploading,
-                                shape = if (showUploadMode) RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 0.dp, bottomEnd = 0.dp) else RoundedCornerShape(24.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                AnimatedContent(
-                                    targetState = uploadMode && showUploadMode,
-                                    label = "saveButtonAnimation"
-                                ) { isUpload ->
-                                    Text(
-                                        text = if (isUpload) (if (isEditing) stringResource(R.string.edit_station_upload_save) else stringResource(R.string.edit_station_upload_add)) else (if (isEditing) stringResource(R.string.general_save) else stringResource(R.string.general_add))
-                                    )
-                                }
-                            }
-                            
-                            if (showUploadMode) {
-                                Button(
-                                    onClick = { uploadMode = !uploadMode },
-                                    enabled = true,
-                                    shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 24.dp, bottomEnd = 24.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                    modifier = Modifier.width(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SwapVert,
-                                        contentDescription = stringResource(R.string.edit_station_cd_toggle_save_mode),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
+                            Text(stringResource(if (isEditing) R.string.general_save else R.string.general_add))
                         }
                     }
                 )

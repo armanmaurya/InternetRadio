@@ -48,7 +48,7 @@ internal class FakeSettingsRepository : SettingsRepository {
     override suspend fun setDefaultTab(tabIndex: Int) {}
     override suspend fun setLastUpdateCheckTime(timeInMillis: Long) {}
     override suspend fun setMaxRetryDuration(durationInMillis: Long) {}
-    override suspend fun setLibrarySortOption(option: com.armanmaurya.internetradio.domain.model.LibrarySortOption) {}
+    override suspend fun setLibrarySortOption(option: com.armanmaurya.internetradio.domain.library.model.LibrarySortOption) {}
     override suspend fun setStartOfWeek(startOfWeek: com.armanmaurya.internetradio.domain.model.StartOfWeek) {}
     override suspend fun setRecordingTimeFormat(format: com.armanmaurya.internetradio.domain.model.RecordingTimeFormat) {}
     override suspend fun setShowCoverArtInNotification(enabled: Boolean) {}

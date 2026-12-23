@@ -14,9 +14,10 @@ import com.armanmaurya.internetradio.data.backup.LibraryBackup
 import com.armanmaurya.internetradio.data.backup.toStarredTrackEntity
 import com.armanmaurya.internetradio.data.backup.toTrackHistoryEntity
 import com.armanmaurya.internetradio.data.backup.parser.CompositeStationFileParser
-import com.armanmaurya.internetradio.data.local.entity.toDomain
+import com.armanmaurya.internetradio.domain.library.model.LibraryStation
+import com.armanmaurya.internetradio.domain.library.model.toRadioStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
-import com.armanmaurya.internetradio.domain.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.domain.repository.TransactionRunner
@@ -418,52 +419,18 @@ class ImportViewModel @Inject constructor(
                 val wasAdded = transactionRunner.run {
                     // New stations go after the user's own, in the file's order, the same
                     // as stations added from Browse.
-                    var nextOrder = libraryRepository.nextOrderIndex()
                     chosen.map { item ->
                         val uuid = item.stationUuid
                         val source = parsed.getValue(uuid)
-                        val existing = libraryRepository.getEntityById(uuid)
+                        val existing = libraryRepository.getLibraryStation(uuid)
                         if (ImportPart.STATION in item.selected) {
-                            val fromFile = source.station.toStationEntity()
-                            val entityToSave = if (existing != null) {
-                                val diff = item.fieldDiff
-                                if (item.updateMode == StationUpdateMode.UPDATE) {
-                                    // Smart Merge with field overrides:
-                                    existing.copy(
-                                        name = if (diff.updateName && fromFile.name.isNotBlank()) fromFile.name else existing.name,
-                                        url = if (diff.updateUrl && fromFile.url.isNotBlank()) fromFile.url else existing.url,
-                                        urlResolved = if (diff.updateUrl && fromFile.urlResolved.isNotBlank()) fromFile.urlResolved else existing.urlResolved,
-                                        favicon = if (diff.updateFavicon && fromFile.favicon.isNotBlank()) fromFile.favicon else existing.favicon,
-                                        tags = if (diff.updateTags) (existing.tags + fromFile.tags).map { it.lowercase() }.distinct() else existing.tags,
-                                        homepage = if (diff.updateHomepage && fromFile.homepage.isNotBlank()) fromFile.homepage else existing.homepage,
-                                        countryCode = if (diff.updateCountry && fromFile.countryCode.isNotBlank()) fromFile.countryCode else existing.countryCode,
-                                        languageCodes = if (diff.updateLanguage) (existing.languageCodes + fromFile.languageCodes).distinct() else existing.languageCodes,
-                                        codec = if (diff.updateAudio && fromFile.codec.isNotBlank() && fromFile.codec != "unknown") fromFile.codec else existing.codec,
-                                        bitrate = if (diff.updateAudio && fromFile.bitrate > 0) fromFile.bitrate else existing.bitrate,
-                                        isCustom = existing.isCustom
-                                    )
-                                } else {
-                                    // Strict Replace (overwrites from file, honoring diff overrides if any):
-                                    fromFile.copy(
-                                        orderIndex = existing.orderIndex,
-                                        addedAt = existing.addedAt,
-                                        lastPlayedAt = existing.lastPlayedAt,
-                                        name = if (diff.nameDiffers && !diff.updateName) existing.name else fromFile.name,
-                                        url = if (diff.urlDiffers && !diff.updateUrl) existing.url else fromFile.url,
-                                        tags = if (diff.tagsDiffer && !diff.updateTags) existing.tags else fromFile.tags,
-                                        favicon = if (diff.faviconDiffers && !diff.updateFavicon) existing.favicon else fromFile.favicon,
-                                        homepage = if (diff.homepageDiffers && !diff.updateHomepage) existing.homepage else fromFile.homepage,
-                                        countryCode = if (diff.countryDiffers && !diff.updateCountry) existing.countryCode else fromFile.countryCode,
-                                        languageCodes = if (diff.languageDiffers && !diff.updateLanguage) existing.languageCodes else fromFile.languageCodes,
-                                        codec = if (diff.audioDiffers && !diff.updateAudio) existing.codec else fromFile.codec,
-                                        bitrate = if (diff.audioDiffers && !diff.updateAudio) existing.bitrate else fromFile.bitrate,
-                                        volumeLevel = source.station.volumeLevel?.let { fromFile.volumeLevel } ?: existing.volumeLevel
-                                    )
-                                }
-                            } else {
-                                fromFile.copy(orderIndex = nextOrder++)
+                            val fromFile = source.station.toLibraryStation()
+                            val station = when {
+                                existing == null -> fromFile
+                                item.updateMode == StationUpdateMode.UPDATE -> merge(existing, fromFile, item.fieldDiff)
+                                else -> replace(existing, fromFile, item.fieldDiff, keepVolume = source.station.volumeLevel == null)
                             }
-                            libraryRepository.insertEntity(entityToSave)
+                            libraryRepository.import(station)
                         }
                         if (ImportPart.HISTORY in item.selected) {
                             trackHistoryRepository.importTracks(uuid, source.tracks.map { it.toTrackHistoryEntity(uuid) })
@@ -498,6 +465,53 @@ class ImportViewModel @Inject constructor(
         _uiState.value = buildReview(stations, failedFiles)
     }
 
+    /** Fills [existing] in with what the file has, for the fields the user left on. */
+    private fun merge(existing: LibraryStation, fromFile: LibraryStation, diff: StationFieldDiff): LibraryStation {
+        val old = existing.details
+        val new = fromFile.details
+        return existing.copy(
+            urlResolved = if (diff.updateUrl && fromFile.urlResolved.isNotBlank()) fromFile.urlResolved else existing.urlResolved,
+            details = old.copy(
+                name = if (diff.updateName && new.name.isNotBlank()) new.name else old.name,
+                url = if (diff.updateUrl && new.url.isNotBlank()) new.url else old.url,
+                favicon = if (diff.updateFavicon && new.favicon.isNotBlank()) new.favicon else old.favicon,
+                tags = if (diff.updateTags) (old.tags + new.tags).map { it.lowercase() }.distinct() else old.tags,
+                homepage = if (diff.updateHomepage && new.homepage.isNotBlank()) new.homepage else old.homepage,
+                countryCode = if (diff.updateCountry && new.countryCode.isNotBlank()) new.countryCode else old.countryCode,
+                languageCodes = if (diff.updateLanguage) (old.languageCodes + new.languageCodes).distinct() else old.languageCodes,
+                codec = if (diff.updateAudio && new.codec.isNotBlank() && new.codec != "unknown") new.codec else old.codec,
+                bitrate = if (diff.updateAudio && new.bitrate > 0) new.bitrate else old.bitrate
+            )
+        )
+    }
+
+    /** Takes the file's version, except for fields the user turned off and the user's own play data. */
+    private fun replace(
+        existing: LibraryStation,
+        fromFile: LibraryStation,
+        diff: StationFieldDiff,
+        keepVolume: Boolean
+    ): LibraryStation {
+        val old = existing.details
+        val new = fromFile.details
+        return fromFile.copy(
+            addedAt = existing.addedAt,
+            lastPlayedAt = existing.lastPlayedAt,
+            volumeLevel = if (keepVolume) existing.volumeLevel else fromFile.volumeLevel,
+            details = new.copy(
+                name = if (diff.nameDiffers && !diff.updateName) old.name else new.name,
+                url = if (diff.urlDiffers && !diff.updateUrl) old.url else new.url,
+                tags = if (diff.tagsDiffer && !diff.updateTags) old.tags else new.tags,
+                favicon = if (diff.faviconDiffers && !diff.updateFavicon) old.favicon else new.favicon,
+                homepage = if (diff.homepageDiffers && !diff.updateHomepage) old.homepage else new.homepage,
+                countryCode = if (diff.countryDiffers && !diff.updateCountry) old.countryCode else new.countryCode,
+                languageCodes = if (diff.languageDiffers && !diff.updateLanguage) old.languageCodes else new.languageCodes,
+                codec = if (diff.audioDiffers && !diff.updateAudio) old.codec else new.codec,
+                bitrate = if (diff.audioDiffers && !diff.updateAudio) old.bitrate else new.bitrate
+            )
+        )
+    }
+
     private suspend fun buildReview(stations: List<BackupStation>, failedFiles: Int): ImportUiState.Review {
         // The same station can appear in several files: newest copy wins, history and stars are combined.
         val byUuid = stations.groupBy { it.stationUuid }.entries.withIndex().associate { (index, entry) ->
@@ -515,71 +529,72 @@ class ImportViewModel @Inject constructor(
         val historyLimit = settingsRepository.appPreferencesFlow.first().trackHistoryLimit
         val items = byUuid.values.map { source ->
             val uuid = source.station.stationUuid
-            val existing = libraryRepository.getEntityById(uuid)
+            val existing = libraryRepository.getLibraryStation(uuid)?.details
             val isInLibrary = existing != null
             val playsAfterImport = if (source.tracks.isEmpty()) 0 else {
                 val local = trackHistoryRepository.getTrackTimestamps(uuid)
                 (local + source.tracks.map { it.timestamp }).toSet().size
             }
-            val fromEntity = source.station.toStationEntity()
+            val fromFile = source.station.toLibraryStation()
+            val incoming = fromFile.details
             val fieldDiff = if (existing != null) {
-                val nameDiffers = fromEntity.name.isNotBlank() && fromEntity.name != existing.name
-                val urlDiffers = fromEntity.url.isNotBlank() && fromEntity.url != existing.url
-                val newTags = fromEntity.tags.filter { it.isNotBlank() && it !in existing.tags }
-                val tagsDiffer = fromEntity.tags != existing.tags
-                val faviconDiffers = fromEntity.favicon.isNotBlank() && fromEntity.favicon != existing.favicon
-                val homepageDiffers = fromEntity.homepage.isNotBlank() && fromEntity.homepage != existing.homepage
-                val countryDiffers = fromEntity.countryCode.isNotBlank() && fromEntity.countryCode != existing.countryCode
-                val languageDiffers = fromEntity.languageCodes.isNotEmpty() && fromEntity.languageCodes != existing.languageCodes
-                val newCodec = if (fromEntity.codec.isNotBlank() && fromEntity.codec != "unknown") fromEntity.codec else ""
-                val audioDiffers = (newCodec.isNotBlank() && newCodec != existing.codec) || (fromEntity.bitrate > 0 && fromEntity.bitrate != existing.bitrate)
+                val nameDiffers = incoming.name.isNotBlank() && incoming.name != existing.name
+                val urlDiffers = incoming.url.isNotBlank() && incoming.url != existing.url
+                val newTags = incoming.tags.filter { it.isNotBlank() && it !in existing.tags }
+                val tagsDiffer = incoming.tags != existing.tags
+                val faviconDiffers = incoming.favicon.isNotBlank() && incoming.favicon != existing.favicon
+                val homepageDiffers = incoming.homepage.isNotBlank() && incoming.homepage != existing.homepage
+                val countryDiffers = incoming.countryCode.isNotBlank() && incoming.countryCode != existing.countryCode
+                val languageDiffers = incoming.languageCodes.isNotEmpty() && incoming.languageCodes != existing.languageCodes
+                val newCodec = if (incoming.codec.isNotBlank() && incoming.codec != "unknown") incoming.codec else ""
+                val audioDiffers = (newCodec.isNotBlank() && newCodec != existing.codec) || (incoming.bitrate > 0 && incoming.bitrate != existing.bitrate)
                 StationFieldDiff(
                     nameDiffers = nameDiffers,
                     oldName = existing.name,
-                    newName = fromEntity.name,
+                    newName = incoming.name,
                     updateName = true,
 
                     urlDiffers = urlDiffers,
                     oldUrl = existing.url,
-                    newUrl = fromEntity.url,
+                    newUrl = incoming.url,
                     updateUrl = true,
 
                     tagsDiffer = tagsDiffer,
                     oldTags = existing.tags,
-                    newTags = if (fromEntity.tags.isNotEmpty()) fromEntity.tags else emptyList(),
+                    newTags = if (incoming.tags.isNotEmpty()) incoming.tags else emptyList(),
                     updateTags = true,
 
                     faviconDiffers = faviconDiffers,
                     oldFavicon = existing.favicon,
-                    newFavicon = fromEntity.favicon,
+                    newFavicon = incoming.favicon,
                     updateFavicon = true,
 
                     homepageDiffers = homepageDiffers,
                     oldHomepage = existing.homepage,
-                    newHomepage = fromEntity.homepage,
+                    newHomepage = incoming.homepage,
                     updateHomepage = true,
 
                     countryDiffers = countryDiffers,
                     oldCountryCode = existing.countryCode,
-                    newCountryCode = fromEntity.countryCode,
+                    newCountryCode = incoming.countryCode,
                     updateCountry = true,
 
                     languageDiffers = languageDiffers,
                     oldLanguageCodes = existing.languageCodes,
-                    newLanguageCodes = fromEntity.languageCodes,
+                    newLanguageCodes = incoming.languageCodes,
                     updateLanguage = true,
 
                     audioDiffers = audioDiffers,
                     oldCodec = existing.codec,
-                    newCodec = fromEntity.codec,
+                    newCodec = incoming.codec,
                     oldBitrate = existing.bitrate,
-                    newBitrate = fromEntity.bitrate,
+                    newBitrate = incoming.bitrate,
                     updateAudio = true
                 )
             } else StationFieldDiff()
 
             val item = ImportStationItem(
-                station = fromEntity.toDomain(),
+                station = fromFile.toRadioStation(),
                 isInLibrary = isInLibrary,
                 playCount = source.tracks.size,
                 starredCount = source.starred.size,
