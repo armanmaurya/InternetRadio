@@ -3,7 +3,7 @@ package com.armanmaurya.internetradio.di
 import com.armanmaurya.internetradio.data.repository.CoverArtRepositoryImpl
 import com.armanmaurya.internetradio.data.library.LibraryRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.LyricsRepositoryImpl
-import com.armanmaurya.internetradio.data.repository.MockAccountRepository
+import com.armanmaurya.internetradio.data.account.AccountRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RecentRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RecordingRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.ScheduleRepositoryImpl
@@ -35,7 +35,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindAccountRepository(
-        impl: MockAccountRepository
+        impl: AccountRepositoryImpl
     ): AccountRepository
 
     @Binds

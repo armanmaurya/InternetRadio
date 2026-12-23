@@ -5,6 +5,7 @@ sealed class AppDestination(val route: String) {
     data object Settings : AppDestination("settings")
     data object SignIn : AppDestination("sign_in")
     data object VerifyCode : AppDestination("verify_code")
+    data object Account : AppDestination("account")
     data object Equalizer : AppDestination("equalizer")
     data object LyricsProviders : AppDestination("lyrics_providers")
     data object AppLanguage : AppDestination("app_language")

@@ -13,40 +13,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.account.model.AccountState
 
-/** Opens sign-in when signed out; shows the email and offers sign out when signed in. */
+/** Opens the account when signed in, and sign-in otherwise. */
 @Composable
 fun AccountCard(
-    signedInEmail: String?,
+    state: AccountState,
     onSignInClick: () -> Unit,
-    onSignOut: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showSignOutDialog by rememberSaveable { mutableStateOf(false) }
+    val email = when (state) {
+        AccountState.SignedOut -> null
+        is AccountState.SignedIn -> state.account.email
+        is AccountState.LoginExpired -> state.account.email
+    }
 
     Surface(
-        onClick = { if (signedInEmail == null) onSignInClick() else showSignOutDialog = true },
+        onClick = { if (state is AccountState.SignedIn) onAccountClick() else onSignInClick() },
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = modifier.fillMaxWidth()
@@ -67,45 +65,23 @@ fun AccountCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = signedInEmail ?: stringResource(R.string.account_sign_in),
+                    text = email ?: stringResource(R.string.account_sign_in),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = stringResource(
-                        if (signedInEmail == null) R.string.account_card_subtitle
-                        else R.string.account_signed_in
+                        when (state) {
+                            AccountState.SignedOut -> R.string.account_card_subtitle
+                            is AccountState.SignedIn -> R.string.account_signed_in
+                            is AccountState.LoginExpired -> R.string.account_sign_in_again
+                        }
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            if (signedInEmail == null) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
-    }
-
-    if (showSignOutDialog && signedInEmail != null) {
-        AlertDialog(
-            onDismissRequest = { showSignOutDialog = false },
-            title = { Text(stringResource(R.string.account_sign_out_title)) },
-            text = { Text(signedInEmail) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSignOutDialog = false
-                        onSignOut()
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.account_sign_out)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showSignOutDialog = false },
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(android.R.string.cancel)) }
-            }
-        )
     }
 }

@@ -48,6 +48,9 @@ android {
             versionName = "$versionName-$date"
         }
 
+        // Our own server, for accounts. Builds without an address don't offer to sign in.
+        buildConfigField("String", "CLOUD_URL", "\"\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -86,6 +89,10 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // The server on this computer, as the emulator sees it. For a phone on USB, run
+            // "adb reverse tcp:8080 tcp:8080" and build with -PcloudUrl=http://localhost:8080
+            val cloudUrl = providers.gradleProperty("cloudUrl").getOrElse("http://10.0.2.2:8080")
+            buildConfigField("String", "CLOUD_URL", "\"$cloudUrl\"")
         }
         create("nightly") {
             initWith(getByName("release"))
@@ -195,6 +202,7 @@ dependencies {
     "playImplementation"("com.google.android.play:app-update-ktx:2.1.0")
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 
     testImplementation(libs.robolectric)

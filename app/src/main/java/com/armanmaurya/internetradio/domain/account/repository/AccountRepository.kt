@@ -1,16 +1,25 @@
 package com.armanmaurya.internetradio.domain.account.repository
 
-import kotlinx.coroutines.flow.StateFlow
+import com.armanmaurya.internetradio.domain.account.model.AccountState
+import com.armanmaurya.internetradio.domain.account.model.DeleteAccountResult
+import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
+import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
+import kotlinx.coroutines.flow.Flow
 
 /** Passwordless email accounts. Signing in with an unknown email creates the account. */
 interface AccountRepository {
-    /** Email of the signed-in user, or null when signed out. */
-    val signedInEmail: StateFlow<String?>
+    /** False in builds that have no server to sign in to. */
+    val isAvailable: Boolean
 
-    suspend fun sendCode(email: String)
+    /** Cloud features watch this to know when they can run. */
+    val state: Flow<AccountState>
 
-    /** Signs in and returns true if [code] is correct for [email]. */
-    suspend fun verifyCode(email: String, code: String): Boolean
+    suspend fun sendCode(email: String): SendCodeResult
+    suspend fun verifyCode(email: String, code: String): VerifyCodeResult
 
-    fun signOut()
+    /** Signs out on this device right away, even offline. */
+    suspend fun signOut()
+
+    /** Deletes the account and everything the server has for it, but nothing on this device. */
+    suspend fun deleteAccount(): DeleteAccountResult
 }

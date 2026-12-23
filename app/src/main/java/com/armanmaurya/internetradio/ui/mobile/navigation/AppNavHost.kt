@@ -28,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.ui.mobile.screens.edit.EditStationScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.AccountScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
+import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
@@ -89,6 +91,7 @@ fun AppNavHost(
                 onCheckUpdatesClick = onCheckUpdates,
                 onLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
                 onSignInClick = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
+                onAccountClick = { navController.navigate(AppDestination.Account.route) { launchSingleTop = true } },
                 onEqualizerClick = { navController.navigate(AppDestination.Equalizer.route) },
                 onLyricsProvidersClick = { navController.navigate(AppDestination.LyricsProviders.route) },
                 onImportClick = { navController.navigate(AppDestination.ImportStations.route) },
@@ -133,6 +136,28 @@ fun AppNavHost(
                 onBackClick = { navController.popBackStack() },
                 contentPadding = contentPadding
             )
+        }
+        composable(AppDestination.Account.route) {
+            val accountViewModel: AccountViewModel = hiltViewModel()
+            val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+            val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
+            // Signed out, deleted or expired; null only means it isn't known yet
+            LaunchedEffect(accountState) {
+                if (accountState != null && accountState !is AccountState.SignedIn) {
+                    navController.popBackStack(AppDestination.Account.route, inclusive = true)
+                }
+            }
+            (accountState as? AccountState.SignedIn)?.let { state ->
+                AccountScreen(
+                    email = state.account.email,
+                    deleteState = deleteState,
+                    onSignOut = accountViewModel::signOut,
+                    onDeleteAccount = accountViewModel::deleteAccount,
+                    onDeleteErrorShown = accountViewModel::clearDeleteError,
+                    onBackClick = { navController.popBackStack(AppDestination.Account.route, inclusive = true) },
+                    contentPadding = contentPadding
+                )
+            }
         }
         composable(AppDestination.LyricsProviders.route) {
             val settingsEntry = remember(it) { navController.getBackStackEntry(AppDestination.Settings.route) }
@@ -299,9 +324,9 @@ fun AppNavHost(
 /** Closes every sign-in step at once, whichever one is showing when sign-in completes. */
 @Composable
 private fun LeaveSignInWhenSignedIn(accountViewModel: AccountViewModel, navController: NavHostController) {
-    val signedInEmail by accountViewModel.signedInEmail.collectAsStateWithLifecycle()
-    LaunchedEffect(signedInEmail) {
-        if (signedInEmail != null) {
+    val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+    LaunchedEffect(accountState) {
+        if (accountState is AccountState.SignedIn) {
             navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
         }
     }
