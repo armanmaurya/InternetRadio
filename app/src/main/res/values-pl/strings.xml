@@ -374,7 +374,7 @@
     <string name="settings_widget_section">Widżet</string>
     <string name="settings_widget_transparency_title">Nieprzezroczystość tła</string>
     <string name="settings_widget_transparency_subtitle">Dostosuj przezroczystość tła widżetu na ekranie głównym</string>
-    <string name="settings_widget_opacity_opaque">100% (Nieprzezroczyste)</string>
+    <string name="settings_widget_opacity_opaque">100% (Nieprzezroczysty)</string>
     <string name="settings_widget_opacity_transparent">0% (Przezroczysty)</string>
     <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_configure_title">Konfiguracja widżetu</string>
@@ -744,4 +744,17 @@
     <string name="recording_cd_rewind_seconds">Przewiń do tyłu o %1$d sek.</string>
     <string name="recording_cd_forward_seconds">Przewiń do przodu o %1$d sek.</string>
     <string name="player_grid_cd_lock_layout">Zablokuj układ</string>
+    <string name="recording_select">Wybierz</string>
+    <string name="player_widget_queue">Kolejka</string>
+    <string name="player_widget_station_recordings">Nagrania stacji</string>
+    <string name="player_widget_digital_clock">Zegar cyfrowy</string>
+    <string name="player_widget_stacked_clock">Zegar pionowy</string>
+    <string name="player_widget_analog_clock">Zegar analogowy</string>
+    <string name="player_widget_minimal_clock">Zegar minimalistyczny</string>
+    <string name="player_widget_vinyl">Winyl</string>
+    <string name="player_widget_setting_clock_seconds">Pokaż sekundy</string>
+    <string name="player_widget_setting_clock_second_hand">Pokaż wskazówkę sekundową</string>
+    <string name="player_widget_setting_clock_date">Pokaż datę</string>
+    <string name="player_widget_setting_tonearm">Pokaż ramię gramofonu</string>
+    <string name="player_widget_speakers">Głośniki</string>
 </resources>
