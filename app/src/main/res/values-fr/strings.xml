@@ -563,4 +563,12 @@
         <item quantity="many">%1$d titres</item>
         <item quantity="other">%1$d titres</item>
     </plurals>
+    <string name="settings_auto_switch_on_stream_end">Station à commutation automatique</string>
+    <string name="settings_auto_switch_on_stream_end_desc">Lire la station suivante si le flux prend fin</string>
+    <string name="settings_audio_section">Audio</string>
+    <string name="settings_show_station_name_in_title">Nom de la station dans le titre du média</string>
+    <string name="settings_show_station_name_in_title_desc">Ajouter le nom de la station au titre du morceau dans Android Auto, sur l\'écran de verrouillage et dans les notifications</string>
+    <string name="home_no_stations_found">Aucune station trouvée</string>
+    <string name="recording_select">Sélectionner</string>
+    <string name="player_mode_radio">Radio</string>
 </resources>
