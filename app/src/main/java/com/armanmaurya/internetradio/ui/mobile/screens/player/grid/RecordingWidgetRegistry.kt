@@ -7,10 +7,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.AnalogClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.BarVisualizerWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CassetteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CollapseWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DancingPetWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DigitalClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.LyricsInputData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.LyricsWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.MinimalClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.ModeSwitcherWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.NextWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.PlayPauseWidget
@@ -27,10 +32,14 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.Recor
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingTitleWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.RecordingTracksWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.SleepTimerWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.SpeakersWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StackedClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillDataSnapshot
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VinylWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VolumeWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.WaveformWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.recordingPosition
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -43,6 +52,16 @@ object RecordingWidgetRegistry {
         RecordingSpeedWidget,
         RecordingGoToWidget,
         RecordingArtworkWidget,
+        VinylWidget(
+            type = RecordingWidgetType.VINYL,
+            isPlayingFlow = { it.isPlaying },
+            artwork = { data, preferTrackCover ->
+                val activeTrack by data.activeTrack.collectAsStateWithLifecycle()
+                val folderArtworkUri by data.folderArtworkUri.collectAsStateWithLifecycle()
+                activeTrack?.coverArtUrl?.takeIf { preferTrackCover && it.isNotBlank() } ?: folderArtworkUri
+            },
+            onTogglePlayPause = { it.onTogglePlayPause() }
+        ),
         RecordingTitleWidget,
         RecordingNoteWidget,
         TrackPillWidget(
@@ -152,6 +171,33 @@ object RecordingWidgetRegistry {
         },
         RecordingTracksWidget,
         RecordingInfoWidget,
+        DigitalClockWidget(RecordingWidgetType.DIGITAL_CLOCK),
+        StackedClockWidget(RecordingWidgetType.STACKED_CLOCK),
+        AnalogClockWidget(RecordingWidgetType.ANALOG_CLOCK),
+        MinimalClockWidget(RecordingWidgetType.MINIMAL_CLOCK),
+        SpeakersWidget(
+            type = RecordingWidgetType.SPEAKERS,
+            audioFrameFlow = { it.audioFrame },
+            isPlayingFlow = { it.isPlaying }
+        ),
+        CassetteWidget(
+            type = RecordingWidgetType.CASSETTE,
+            isPlayingFlow = { it.isPlaying },
+            positionFlow = { data -> combine(data.currentPositionMs, data.durationMs, ::recordingPosition) },
+            labelFlow = { data ->
+                combine(data.activeTrack, data.currentRecording) { track, recording ->
+                    track?.title?.ifBlank { null } ?: recording?.fileName.orEmpty()
+                }.distinctUntilChanged()
+            },
+            onTogglePlayPause = { it.onTogglePlayPause() }
+        ),
+        DancingPetWidget(
+            type = RecordingWidgetType.DANCING_PET,
+            audioFrameFlow = { it.audioFrame },
+            isPlayingFlow = { it.isPlaying },
+            isLoadingFlow = { flowOf(false) },
+            isRecordingFlow = { flowOf(false) }
+        ),
         ModeSwitcherWidget(
             type = RecordingWidgetType.MODE_SWITCHER,
             activeMode = ActivePlaybackMode.RECORDING,

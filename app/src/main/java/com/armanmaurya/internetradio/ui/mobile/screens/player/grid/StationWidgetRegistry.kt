@@ -9,29 +9,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.AnalogClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.BarVisualizerWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CassetteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CollapseWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DancingPetWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DigitalClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.LyricsInputData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.LyricsWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.MinimalClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.ModeSwitcherWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.NextWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.PlayPauseWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.PreviousWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.SleepTimerWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.SpeakersWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StackedClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationArtworkWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationCastWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationEditWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationFavoriteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationInfoWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationQueueWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationRecordWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationRecordingsWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationSavedTracksWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationTimerInfoWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationTitleWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationTrackHistoryWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillDataSnapshot
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VinylWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VolumeWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.WaveformWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.livePositionFlow
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsLoadingFlow
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsPlayingFlow
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -49,6 +60,16 @@ object StationWidgetRegistry {
         StationCastWidget,
         StationFavoriteWidget,
         StationArtworkWidget,
+        VinylWidget(
+            type = StationWidgetType.VINYL,
+            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
+            artwork = { data, preferTrackCover ->
+                val session by data.session.collectAsStateWithLifecycle()
+                session.trackCoverArtUri?.takeIf { preferTrackCover && it.isNotBlank() }
+                    ?: session.currentStation?.favicon?.takeIf { it.isNotBlank() }
+            },
+            onTogglePlayPause = { it.onTogglePlayPause() }
+        ),
         StationTitleWidget,
         StationEditWidget,
         TrackPillWidget(
@@ -187,7 +208,35 @@ object StationWidgetRegistry {
         },
         StationTrackHistoryWidget,
         StationSavedTracksWidget,
+        StationQueueWidget,
+        StationRecordingsWidget,
         StationInfoWidget,
+        DigitalClockWidget(StationWidgetType.DIGITAL_CLOCK),
+        StackedClockWidget(StationWidgetType.STACKED_CLOCK),
+        AnalogClockWidget(StationWidgetType.ANALOG_CLOCK),
+        MinimalClockWidget(StationWidgetType.MINIMAL_CLOCK),
+        SpeakersWidget(
+            type = StationWidgetType.SPEAKERS,
+            audioFrameFlow = { it.audioFrame },
+            isPlayingFlow = ::stationEffectiveIsPlayingFlow
+        ),
+        CassetteWidget(
+            type = StationWidgetType.CASSETTE,
+            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
+            positionFlow = { livePositionFlow(it.session) },
+            labelFlow = { data ->
+                data.session.map { it.displayTrackName?.ifBlank { null } ?: it.currentStation?.name.orEmpty() }
+                    .distinctUntilChanged()
+            },
+            onTogglePlayPause = { it.onTogglePlayPause() }
+        ),
+        DancingPetWidget(
+            type = StationWidgetType.DANCING_PET,
+            audioFrameFlow = { it.audioFrame },
+            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
+            isLoadingFlow = ::stationEffectiveIsLoadingFlow,
+            isRecordingFlow = { it.isRecording }
+        ),
         ModeSwitcherWidget(
             type = StationWidgetType.MODE_SWITCHER,
             activeMode = ActivePlaybackMode.STATION,

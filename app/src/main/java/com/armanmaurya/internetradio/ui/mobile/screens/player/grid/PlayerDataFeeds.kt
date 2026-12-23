@@ -34,6 +34,8 @@ class StationPlayerData(
     val discoveredCastDevices: StateFlow<List<CastDevice>> = MutableStateFlow(emptyList()),
     val castPlaybackState: StateFlow<CastPlaybackState> = MutableStateFlow(CastPlaybackState.IDLE),
     val castVolume: StateFlow<Float> = MutableStateFlow(1f),
+    /** All recordings of the current station, or null while they load. */
+    val stationRecordings: StateFlow<List<RecordingFile>?> = MutableStateFlow(null),
     val otherRecording: StateFlow<OtherSourceStatus?> = MutableStateFlow(null),
     val isEditMode: StateFlow<Boolean> = MutableStateFlow(false),
     val getCurrentPosition: () -> Long = { 0L },

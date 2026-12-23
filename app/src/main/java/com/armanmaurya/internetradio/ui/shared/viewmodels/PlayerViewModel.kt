@@ -933,6 +933,7 @@ class PlayerViewModel @Inject constructor(
         discoveredCastDevices = discoveredCastDevices,
         castPlaybackState = castPlaybackState,
         castVolume = castVolumeFloat,
+        stationRecordings = stationRecordings,
         otherRecording = otherRecording,
         isEditMode = isEditMode,
         getCurrentPosition = { currentPosition },

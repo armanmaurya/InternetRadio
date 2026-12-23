@@ -77,6 +77,13 @@ fun RecordingsTab(
     var selectedFiles by remember { mutableStateOf(emptySet<String>()) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
+    // Drop selected recordings that are gone, e.g. deleted or belonging to the previous station.
+    LaunchedEffect(stationRecordings) {
+        if (!selectionMode) return@LaunchedEffect
+        selectedFiles = selectedFiles intersect stationRecordings.orEmpty().map { it.uri.toString() }.toSet()
+        if (selectedFiles.isEmpty()) selectionMode = false
+    }
+
     BackHandler(enabled = selectionMode) {
         selectionMode = false
         selectedFiles = emptySet()
@@ -156,7 +163,7 @@ fun RecordingsTab(
                         stickyHeader(key = "recording_tab_selection_bar") {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
                                 selectionTransition.AnimatedVisibility(
                                     visible = { it },
@@ -185,7 +192,7 @@ fun RecordingsTab(
                                         ) {
                                             Icon(
                                                 Icons.Default.Close, 
-                                                contentDescription = "Cancel",
+                                                contentDescription = stringResource(R.string.general_cancel),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -214,7 +221,7 @@ fun RecordingsTab(
                                         ) {
                                             Icon(
                                                 if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll, 
-                                                contentDescription = "Select All",
+                                                contentDescription = stringResource(R.string.import_select_all),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -231,7 +238,7 @@ fun RecordingsTab(
                                         ) {
                                             Icon(
                                                 Icons.Default.Delete, 
-                                                contentDescription = "Delete",
+                                                contentDescription = stringResource(R.string.cd_delete),
                                                 tint = MaterialTheme.colorScheme.onErrorContainer
                                             )
                                         }
@@ -273,11 +280,10 @@ fun RecordingsTab(
                                     }
                                 }
                             },
-                            onLongClick = {
-                                if (!selectionMode) {
-                                    selectionMode = true
-                                    selectedFiles = setOf(recording.uri.toString())
-                                }
+                            // Not a long press: the player grid uses that to edit the layout.
+                            onSelect = {
+                                selectionMode = true
+                                selectedFiles = setOf(recording.uri.toString())
                             },
                             onDelete = {
                                 onDeleteRecording(recording)

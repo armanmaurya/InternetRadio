@@ -124,6 +124,7 @@ fun RecordingsContent(
         viewModel.loadFolders()
     }
 
+    LaunchedEffect(viewModel) { viewModel.handleRouteRequests() }
     val routeEventId by viewModel.routeEventId.collectAsStateWithLifecycle()
     val density = LocalDensity.current
 

@@ -497,11 +497,14 @@ class PlayerControllerImpl @Inject constructor(
             activePlaybackCoordinator.setMode(ActivePlaybackMode.STATION)
         }
 
-        currentPlaylist = stations
-        currentPlaybackSource = source
         val station = stations[startIndex]
 
         if (station.isSameVersionAs(activeStation)) {
+            // The player keeps its queue here, so the playlist must keep matching it.
+            if (currentPlaylist.isEmpty()) {
+                currentPlaylist = stations
+                currentPlaybackSource = source
+            }
             if (player.playbackState == Player.STATE_IDLE) {
                 applyStationVolumeIfPresent(station)
                 player.prepare()
@@ -510,6 +513,8 @@ class PlayerControllerImpl @Inject constructor(
             return
         }
 
+        currentPlaylist = stations
+        currentPlaybackSource = source
         flushPendingVolumeSave()
         activeStation = station
         _isBuffering.value = playWhenReady

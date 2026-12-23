@@ -17,9 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -401,7 +403,7 @@ internal fun PreviewArtworkCard() {
     }
 }
 
-internal enum class PanelPreviewKind { LYRICS, HISTORY, SAVED_TRACKS, INFO }
+internal enum class PanelPreviewKind { LYRICS, HISTORY, SAVED_TRACKS, INFO, QUEUE, RECORDINGS }
 
 @Composable
 internal fun PreviewPanelCard(kind: PanelPreviewKind) {
@@ -410,12 +412,16 @@ internal fun PreviewPanelCard(kind: PanelPreviewKind) {
         PanelPreviewKind.HISTORY -> Icons.Default.History
         PanelPreviewKind.SAVED_TRACKS -> Icons.Default.Star
         PanelPreviewKind.INFO -> Icons.Default.Info
+        PanelPreviewKind.QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
+        PanelPreviewKind.RECORDINGS -> Icons.Default.Mic
     }
     val titleRes = when (kind) {
         PanelPreviewKind.LYRICS -> R.string.player_widget_lyrics
         PanelPreviewKind.HISTORY -> R.string.player_widget_track_history
         PanelPreviewKind.SAVED_TRACKS -> R.string.player_widget_saved_tracks
         PanelPreviewKind.INFO -> R.string.player_widget_info
+        PanelPreviewKind.QUEUE -> R.string.player_widget_queue
+        PanelPreviewKind.RECORDINGS -> R.string.player_widget_station_recordings
     }
     Column(
         modifier = Modifier
@@ -454,7 +460,8 @@ internal fun PreviewPanelCard(kind: PanelPreviewKind) {
                 PreviewPlaceholderLine(widthFraction = 0.72f, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
                 PreviewPlaceholderLine(widthFraction = 0.55f, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
             }
-            PanelPreviewKind.HISTORY, PanelPreviewKind.SAVED_TRACKS -> {
+            PanelPreviewKind.HISTORY, PanelPreviewKind.SAVED_TRACKS,
+            PanelPreviewKind.QUEUE, PanelPreviewKind.RECORDINGS -> {
                 repeat(3) { idx ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

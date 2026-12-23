@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
@@ -47,6 +48,8 @@ fun RecordingFileItem(
     onLongClick: () -> Unit = {},
     onDelete: () -> Unit,
     onSaveNote: ((String?) -> Unit)? = null,
+    /** Adds a "Select" menu item, for places where a long press is already taken. */
+    onSelect: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val sizeMb = recording.sizeBytes / (1024 * 1024f)
@@ -206,6 +209,18 @@ fun RecordingFileItem(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
+                        if (onSelect != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.recording_select)) },
+                                onClick = {
+                                    showMenu = false
+                                    onSelect()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null)
+                                }
+                            )
+                        }
                         if (onSaveNote != null) {
                             DropdownMenuItem(
                                 text = {

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
@@ -95,7 +96,9 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.Histo
 import com.armanmaurya.internetradio.ui.shared.components.CAST_CONTAINER_KEY
 import com.armanmaurya.internetradio.ui.shared.components.CAST_ICON_KEY
 import com.armanmaurya.internetradio.ui.shared.components.CastDeviceDialog
+import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.recordings.RecordingsTab
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
+import com.armanmaurya.internetradio.ui.shared.viewmodels.RecordingsViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -843,6 +846,41 @@ object StationTrackHistoryWidget : PlayerWidget<StationWidgetType, StationPlayer
     @Composable
     override fun Preview() {
         PreviewPanelCard(kind = PanelPreviewKind.HISTORY)
+    }
+}
+
+object StationRecordingsWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
+    type = StationWidgetType.STATION_RECORDINGS,
+    titleRes = R.string.player_widget_station_recordings,
+    category = WidgetCategory.PANELS,
+    minColSpan = 3, minRowSpan = 3,
+    defaultColSpan = 6, defaultRowSpan = 6
+) {
+    @Composable
+    override fun SharedTransitionScope.Content(
+        widget: PlacedWidget<StationWidgetType>,
+        data: StationPlayerData
+    ) {
+        val recordings by data.stationRecordings.collectAsStateWithLifecycle()
+        val stationUuid by remember(data) {
+            data.session.map { it.currentStation?.stationUuid }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = null)
+        val viewModel: RecordingsViewModel = hiltViewModel()
+
+        PlayerGridCardFrame {
+            RecordingsTab(
+                stationRecordings = recordings,
+                listState = key(stationUuid) { rememberLazyListState() },
+                nestedScrollConnection = rememberNoOpNestedScrollConnection(),
+                onDeleteRecording = viewModel::deleteRecording,
+                viewModel = viewModel
+            )
+        }
+    }
+
+    @Composable
+    override fun Preview() {
+        PreviewPanelCard(kind = PanelPreviewKind.RECORDINGS)
     }
 }
 

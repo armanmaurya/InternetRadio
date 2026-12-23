@@ -224,6 +224,30 @@ object CommonWidgetSettings {
         default = false
     )
 
+    val clockSeconds = WidgetSetting.Toggle(
+        key = "seconds",
+        titleRes = R.string.player_widget_setting_clock_seconds,
+        default = false
+    )
+
+    val clockSecondHand = WidgetSetting.Toggle(
+        key = "second_hand",
+        titleRes = R.string.player_widget_setting_clock_second_hand,
+        default = true
+    )
+
+    val clockDate = WidgetSetting.Toggle(
+        key = "date",
+        titleRes = R.string.player_widget_setting_clock_date,
+        default = false
+    )
+
+    val vinylTonearm = WidgetSetting.Toggle(
+        key = "tonearm",
+        titleRes = R.string.player_widget_setting_tonearm,
+        default = true
+    )
+
     val playButtonShape = WidgetSetting.Choice(
         key = "shape",
         titleRes = R.string.player_widget_setting_shape,

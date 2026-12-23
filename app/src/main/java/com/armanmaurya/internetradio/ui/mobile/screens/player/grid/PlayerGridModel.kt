@@ -65,7 +65,17 @@ enum class StationWidgetType {
     TRACK_HISTORY,
     SAVED_TRACKS,
     INFO,
-    MODE_SWITCHER
+    MODE_SWITCHER,
+    QUEUE,
+    STATION_RECORDINGS,
+    DIGITAL_CLOCK,
+    STACKED_CLOCK,
+    ANALOG_CLOCK,
+    MINIMAL_CLOCK,
+    VINYL,
+    SPEAKERS,
+    CASSETTE,
+    DANCING_PET
 }
 
 enum class RecordingWidgetType {
@@ -90,7 +100,15 @@ enum class RecordingWidgetType {
     LYRICS,
     TRACK_HISTORY,
     INFO,
-    MODE_SWITCHER
+    MODE_SWITCHER,
+    DIGITAL_CLOCK,
+    STACKED_CLOCK,
+    ANALOG_CLOCK,
+    MINIMAL_CLOCK,
+    VINYL,
+    SPEAKERS,
+    CASSETTE,
+    DANCING_PET
 }
 
 object PlayerGridDefaults {

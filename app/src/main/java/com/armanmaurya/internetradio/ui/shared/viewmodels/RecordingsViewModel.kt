@@ -88,12 +88,17 @@ class RecordingsViewModel @Inject constructor(
                 loadFolders()
             }
         }
-        viewModelScope.launch {
-            recordingPlaybackController.routeToRecordingTarget.collect { target ->
-                if (target != null) {
-                    routeToRecording(target.stationName, target.recordingUri)
-                    recordingPlaybackController.clearRouteTarget()
-                }
+    }
+
+    /**
+     * Opens recordings requested from elsewhere, such as "Go to recording". Only the Recordings
+     * screen may call this: each request is consumed once, so another instance would swallow it.
+     */
+    suspend fun handleRouteRequests() {
+        recordingPlaybackController.routeToRecordingTarget.collect { target ->
+            if (target != null) {
+                routeToRecording(target.stationName, target.recordingUri)
+                recordingPlaybackController.clearRouteTarget()
             }
         }
     }
@@ -227,8 +232,8 @@ class RecordingsViewModel @Inject constructor(
         val hasAccess = recordingFolderAccess.hasAccess()
         if (_hasFolderAccess.value != hasAccess) {
             _hasFolderAccess.value = hasAccess
-            // Recordings are listed through the granted folder, so the visible set changes with access
-            loadFolders()
+            // Recordings are listed through the granted folder, so every visible list changes with access
+            recordingRepository.notifyRecordingsChanged()
         }
     }
 
