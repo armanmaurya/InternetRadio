@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.core.media.prober.engine
 
+import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
 import android.util.Log
 import com.armanmaurya.internetradio.core.media.prober.ProbeResult
 import com.armanmaurya.internetradio.core.media.prober.parser.AudioFrameParser
@@ -27,7 +28,7 @@ internal object HlsEngine {
         return try {
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android) InternetRadio")
+                .header("User-Agent", STREAM_USER_AGENT)
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -129,7 +130,7 @@ internal object HlsEngine {
                     val segReq = Request.Builder()
                         .url(firstSegmentUrl)
                         .header("Range", "bytes=0-8192")
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android) InternetRadio")
+                        .header("User-Agent", STREAM_USER_AGENT)
                         .build()
 
                     client.newCall(segReq).execute().use { segResp ->

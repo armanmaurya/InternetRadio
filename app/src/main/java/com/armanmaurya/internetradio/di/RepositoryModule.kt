@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.di
 import com.armanmaurya.internetradio.data.repository.CoverArtRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.LibraryRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.LyricsRepositoryImpl
+import com.armanmaurya.internetradio.data.repository.MockAccountRepository
 import com.armanmaurya.internetradio.data.repository.RecentRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RecordingRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.ScheduleRepositoryImpl
@@ -11,6 +12,7 @@ import com.armanmaurya.internetradio.data.repository.StationRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.TrackHistoryRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.UpdateRepositoryImpl
 import com.armanmaurya.internetradio.data.repository.RoomTransactionRunner
+import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.repository.CoverArtRepository
 import com.armanmaurya.internetradio.domain.repository.LibraryRepository
 import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
@@ -30,6 +32,11 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+
+    @Binds
+    abstract fun bindAccountRepository(
+        impl: MockAccountRepository
+    ): AccountRepository
 
     @Binds
     abstract fun bindCoverArtRepository(

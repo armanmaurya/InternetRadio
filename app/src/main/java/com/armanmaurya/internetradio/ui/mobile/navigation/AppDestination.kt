@@ -3,6 +3,8 @@ package com.armanmaurya.internetradio.ui.mobile.navigation
 sealed class AppDestination(val route: String) {
     data object Discover : AppDestination("discover")
     data object Settings : AppDestination("settings")
+    data object SignIn : AppDestination("sign_in")
+    data object VerifyCode : AppDestination("verify_code")
     data object Equalizer : AppDestination("equalizer")
     data object LyricsProviders : AppDestination("lyrics_providers")
     data object AppLanguage : AppDestination("app_language")

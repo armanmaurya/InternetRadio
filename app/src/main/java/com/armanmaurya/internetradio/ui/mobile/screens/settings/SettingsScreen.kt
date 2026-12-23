@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.ui.mobile.screens.settings
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -125,11 +126,13 @@ import com.armanmaurya.internetradio.domain.model.EqualizerConfig
 import com.armanmaurya.internetradio.domain.model.RecordingTimeFormat
 import com.armanmaurya.internetradio.domain.model.StartOfWeek
 import com.armanmaurya.internetradio.ui.shared.components.equalizerPresetLabelRes
+import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.EqualizerViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.ExportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.ImportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.message
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
+import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.AccountCard
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.ExpandableItem
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.Item
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.OptionItem
@@ -150,9 +153,11 @@ fun SettingsScreen(
     equalizerViewModel: EqualizerViewModel = hiltViewModel(),
     importViewModel: ImportViewModel = hiltViewModel(),
     exportViewModel: ExportViewModel = hiltViewModel(),
+    accountViewModel: AccountViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
     onCheckUpdatesClick: () -> Unit = {},
     onLanguageClick: () -> Unit = {},
+    onSignInClick: () -> Unit = {},
     onEqualizerClick: () -> Unit = {},
     onLyricsProvidersClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
@@ -224,6 +229,16 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
+            // Sign-in is still a mock, so release builds must not offer it.
+            if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                val signedInEmail by accountViewModel.signedInEmail.collectAsState()
+                AccountCard(
+                    signedInEmail = signedInEmail,
+                    onSignInClick = onSignInClick,
+                    onSignOut = accountViewModel::signOut,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
             AppearanceSection(
                 uiState = uiState,
                 availableThemes = listOf(AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM),

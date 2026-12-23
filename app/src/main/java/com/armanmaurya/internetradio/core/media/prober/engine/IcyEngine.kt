@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.core.media.prober.engine
 
+import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
 import android.util.Log
 import com.armanmaurya.internetradio.core.media.prober.ProbeResult
 import com.armanmaurya.internetradio.core.media.prober.parser.AudioFrameParser
@@ -24,7 +25,7 @@ internal object IcyEngine {
             val request = Request.Builder()
                 .url(url)
                 .header("Icy-MetaData", "1")
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android) InternetRadio")
+                .header("User-Agent", STREAM_USER_AGENT)
                 .header("Accept", "*/*")
                 .build()
 
@@ -155,7 +156,7 @@ internal object IcyEngine {
             socket.getOutputStream().bufferedWriter(Charsets.US_ASCII).apply {
                 write("GET $path HTTP/1.0\r\n")
                 write("Host: $host\r\n")
-                write("User-Agent: Mozilla/5.0 (Linux; Android) InternetRadio\r\n")
+                write("User-Agent: $STREAM_USER_AGENT\r\n")
                 write("Icy-MetaData: 1\r\n")
                 write("Accept: */*\r\n")
                 write("Connection: close\r\n\r\n")

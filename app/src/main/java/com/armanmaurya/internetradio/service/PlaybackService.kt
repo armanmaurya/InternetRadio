@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.service
 
+import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -177,7 +178,7 @@ class PlaybackService : MediaLibraryService() {
             .addNetworkInterceptor { chain ->
                 val request = chain.request().newBuilder()
                     .header("Icy-MetaData", "1")
-                    .header("User-Agent", "Mozilla/5.0 (Linux; Android) InternetRadio/1.0")
+                    .header("User-Agent", STREAM_USER_AGENT)
                     .build()
                 chain.proceed(request)
             }

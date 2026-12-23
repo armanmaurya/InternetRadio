@@ -1,5 +1,7 @@
 package com.armanmaurya.internetradio.core.media.recorder
 
+import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
+
 data class RecordingConfig(
     val url: String,
     val title: String,
@@ -7,7 +9,7 @@ data class RecordingConfig(
     val bitrateKbps: Int? = null,
     val bufferSizeBytes: Int = 8192,
     val connectionTimeoutMs: Long = 15_000L,
-    val userAgent: String? = "Mozilla/5.0 (Linux; Android) InternetRadio/1.0",
+    val userAgent: String? = STREAM_USER_AGENT,
     val maxRetryDurationMs: Long = 300_000L,
     val minRetryDelayMs: Long = 1000L,
     val maxRetryDelayMs: Long = 15_000L,

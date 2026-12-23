@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.core.media.prober.parser
 
+import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URI
@@ -39,7 +40,7 @@ object PlaylistResolver {
         return try {
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android) InternetRadio")
+                .header("User-Agent", STREAM_USER_AGENT)
                 .build()
 
             client.newCall(request).execute().use { response ->

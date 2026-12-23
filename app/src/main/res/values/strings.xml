@@ -820,4 +820,21 @@
     <string name="player_widget_cat_controls">Playback Controls</string>
     <string name="player_widget_cat_media">Media &amp; Info</string>
     <string name="player_widget_cat_panels">Panels</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_card_subtitle">Sync your stations</string>
+    <string name="account_signed_in">Signed in</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_title">Sign out?</string>
+    <string name="account_email_title">Continue with email</string>
+    <string name="account_email_message">We\'ll email you a sign-in code. New here? We\'ll create an account for you.</string>
+    <string name="account_email_label">Email</string>
+    <string name="account_send_code">Send code</string>
+    <string name="account_code_title">Enter code</string>
+    <string name="account_code_message">We sent a 6-digit code to %1$s</string>
+    <string name="account_code_wrong">That code isn\'t right. Try again.</string>
+    <string name="account_verify">Verify</string>
+    <string name="account_resend">Resend code</string>
+    <string name="account_resend_in">Resend code in %1$ds</string>
+    <string name="account_change_email">Change email</string>
+    <string name="account_loading">Loading</string>
 </resources>

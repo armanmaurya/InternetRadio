@@ -2,6 +2,7 @@ package com.armanmaurya.internetradio.ui.mobile.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -27,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.ui.mobile.screens.edit.EditStationScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
+import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import androidx.navigation.navArgument
@@ -84,10 +88,43 @@ fun AppNavHost(
                 onBackClick = { navController.popBackStack() },
                 onCheckUpdatesClick = onCheckUpdates,
                 onLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
+                onSignInClick = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
                 onEqualizerClick = { navController.navigate(AppDestination.Equalizer.route) },
                 onLyricsProvidersClick = { navController.navigate(AppDestination.LyricsProviders.route) },
                 onImportClick = { navController.navigate(AppDestination.ImportStations.route) },
                 onExportClick = { navController.navigate(AppDestination.ExportStations.route) },
+                contentPadding = contentPadding
+            )
+        }
+        composable(AppDestination.SignIn.route) {
+            val accountViewModel: AccountViewModel = hiltViewModel()
+            val signInState by accountViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(accountViewModel) {
+                accountViewModel.codeSent.collect {
+                    navController.navigate(AppDestination.VerifyCode.route) { launchSingleTop = true }
+                }
+            }
+            LeaveSignInWhenSignedIn(accountViewModel, navController)
+            SignInScreen(
+                uiState = signInState,
+                onEmailChange = accountViewModel::setEmail,
+                onSendCode = accountViewModel::sendCode,
+                onBackClick = { navController.popBackStack(AppDestination.SignIn.route, inclusive = true) },
+                contentPadding = contentPadding
+            )
+        }
+        composable(AppDestination.VerifyCode.route) {
+            // Shares the email step's ViewModel, which holds the address the code was sent to.
+            val signInEntry = remember(it) { navController.getBackStackEntry(AppDestination.SignIn.route) }
+            val accountViewModel: AccountViewModel = hiltViewModel(signInEntry)
+            val signInState by accountViewModel.uiState.collectAsStateWithLifecycle()
+            LeaveSignInWhenSignedIn(accountViewModel, navController)
+            VerifyCodeScreen(
+                uiState = signInState,
+                onCodeChange = accountViewModel::setCode,
+                onVerify = accountViewModel::verifyCode,
+                onResend = accountViewModel::resendCode,
+                onBackClick = { navController.popBackStack(AppDestination.VerifyCode.route, inclusive = true) },
                 contentPadding = contentPadding
             )
         }
@@ -255,6 +292,17 @@ fun AppNavHost(
                 onNavigateBack = { navController.navigateUp() },
                 contentPadding = contentPadding
             )
+        }
+    }
+}
+
+/** Closes every sign-in step at once, whichever one is showing when sign-in completes. */
+@Composable
+private fun LeaveSignInWhenSignedIn(accountViewModel: AccountViewModel, navController: NavHostController) {
+    val signedInEmail by accountViewModel.signedInEmail.collectAsStateWithLifecycle()
+    LaunchedEffect(signedInEmail) {
+        if (signedInEmail != null) {
+            navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
         }
     }
 }
