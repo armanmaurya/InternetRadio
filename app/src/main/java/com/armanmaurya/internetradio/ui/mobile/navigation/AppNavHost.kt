@@ -33,6 +33,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
 import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
+import com.armanmaurya.internetradio.ui.shared.viewmodels.StationSyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import androidx.navigation.navArgument
@@ -141,6 +142,9 @@ fun AppNavHost(
             val accountViewModel: AccountViewModel = hiltViewModel()
             val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
             val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
+            val syncViewModel: StationSyncViewModel = hiltViewModel()
+            val syncState by syncViewModel.state.collectAsStateWithLifecycle()
+            val backupFailed by syncViewModel.backupFailed.collectAsStateWithLifecycle()
             // Signed out, deleted or expired; null only means it isn't known yet
             LaunchedEffect(accountState) {
                 if (accountState != null && accountState !is AccountState.SignedIn) {
@@ -151,6 +155,15 @@ fun AppNavHost(
                 AccountScreen(
                     email = state.account.email,
                     deleteState = deleteState,
+                    syncState = syncState,
+                    backupFailed = backupFailed,
+                    onSyncEnabledChange = syncViewModel::setEnabled,
+                    onSyncNow = syncViewModel::syncNow,
+                    onFixIds = syncViewModel::fixIds,
+                    onAddStations = syncViewModel::addStations,
+                    onReplaceStations = syncViewModel::replaceWithBackup,
+                    onDontSync = syncViewModel::dontSync,
+                    onBackupFailureShown = syncViewModel::backupFailureShown,
                     onSignOut = accountViewModel::signOut,
                     onDeleteAccount = accountViewModel::deleteAccount,
                     onDeleteErrorShown = accountViewModel::clearDeleteError,
@@ -321,13 +334,19 @@ fun AppNavHost(
     }
 }
 
-/** Closes every sign-in step at once, whichever one is showing when sign-in completes. */
+/**
+ * Opens the Account screen when sign-in completes, closing every sign-in step at once, so Back
+ * returns to where sign-in started.
+ */
 @Composable
 private fun LeaveSignInWhenSignedIn(accountViewModel: AccountViewModel, navController: NavHostController) {
     val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
     LaunchedEffect(accountState) {
         if (accountState is AccountState.SignedIn) {
-            navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
+            navController.navigate(AppDestination.Account.route) {
+                popUpTo(AppDestination.SignIn.route) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 }

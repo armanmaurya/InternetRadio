@@ -6,6 +6,7 @@ import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
 import java.security.MessageDigest
@@ -33,9 +34,24 @@ object StationSyncRules {
     /** Only lowercase UUIDs sync: the server returns IDs that way, and other IDs would never match. */
     fun isSyncable(id: String) = syncableId.matches(id)
 
-    /** New positions for stations whose position is missing or invalid, keeping the library's order. */
+    /** Positions longer than this get the whole order spaced out again, well before the server's limit of 100. */
+    const val MAX_POSITION_LENGTH = 50
+
+    /** The server's reason for refusing a station because the account is full. */
+    const val LIBRARY_FULL = "library_full"
+
+    /**
+     * New positions for stations whose position is missing or invalid, keeping the library's
+     * order. Moving stations into the same gap again and again makes positions longer, so once
+     * one passes [MAX_POSITION_LENGTH], every station gets a short, evenly spaced position.
+     */
     fun positionFixes(library: List<SyncItem>): Map<String, String> {
         val ordered = library.sortedWith(compareBy({ it.position }, { it.id }))
+        if (library.any { it.position.length > MAX_POSITION_LENGTH }) {
+            return ordered.map { it.id }.zip(Positions.spread(ordered.size))
+                .filter { (id, position) -> library.first { it.id == id }.position != position }
+                .toMap()
+        }
         return Positions.reassign(ordered.map { it.id }, library.associate { it.id to it.position })
     }
 
@@ -190,6 +206,16 @@ object StationSyncRules {
             clearLibraryFull = response.removed.isNotEmpty(),
             since = response.version
         )
+    }
+
+    /** Where [item] stands with the account. [copy] is the account's version, if it has one. */
+    fun status(item: SyncItem, copy: SyncItem?, refusedReason: String?, deviceOnly: Boolean): StationSyncStatus = when {
+        deviceOnly -> StationSyncStatus.DEVICE_ONLY
+        !isSyncable(item.id) -> StationSyncStatus.OLD_ID
+        refusedReason == LIBRARY_FULL -> StationSyncStatus.ACCOUNT_FULL
+        refusedReason != null -> StationSyncStatus.REFUSED
+        copy != null && item.sameAs(copy) -> StationSyncStatus.SYNCED
+        else -> StationSyncStatus.WAITING
     }
 
     /** Whether the first sync must ask the user to add or replace: only when both sides have stations. */

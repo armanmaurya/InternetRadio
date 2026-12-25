@@ -9,8 +9,12 @@ import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.domain.account.model.DeleteAccountResult
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
+import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
+import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
+import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -26,7 +30,8 @@ import javax.inject.Singleton
 @Singleton
 class AccountRepositoryImpl @Inject constructor(
     private val cloudClient: CloudClient,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val stationSync: StationSyncRepository
 ) : AccountRepository {
 
     private val api = cloudClient.create<AccountApi>()
@@ -52,7 +57,7 @@ class AccountRepositoryImpl @Inject constructor(
         }
 
     override suspend fun verifyCode(email: String, code: String): VerifyCodeResult {
-        val request = VerifyCodeRequest(email, code, deviceName = Build.MODEL.orEmpty())
+        val request = VerifyCodeRequest(email, code, deviceName = deviceName())
         return when (val result = cloudClient.call { api.verifyCode(request) }) {
             is CloudResult.Success -> {
                 val token = result.value.token
@@ -71,10 +76,55 @@ class AccountRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun startDeviceSignIn(): StartDeviceSignInResult =
+        when (val result = cloudClient.call { api.startDeviceSignIn(DeviceSignInRequest(deviceName())) }) {
+            is CloudResult.Success -> {
+                val body = result.value
+                val signIn = DeviceSignIn(
+                    deviceCode = body.deviceCode.orEmpty(),
+                    userCode = body.userCode.orEmpty(),
+                    verificationUri = body.verificationUri.orEmpty(),
+                    verificationUriComplete = body.verificationUriComplete ?: body.verificationUri.orEmpty(),
+                    expiresInSeconds = body.expiresIn ?: 0,
+                    intervalSeconds = (body.interval ?: DEFAULT_INTERVAL_SECONDS).coerceAtLeast(1)
+                )
+                if (signIn.deviceCode.isBlank() || signIn.userCode.isBlank() ||
+                    signIn.verificationUri.isBlank() || signIn.expiresInSeconds <= 0
+                ) StartDeviceSignInResult.Failed(CloudError.Server)
+                else StartDeviceSignInResult.Started(signIn)
+            }
+            is CloudResult.Rejected -> StartDeviceSignInResult.Failed(CloudError.Server)
+            is CloudResult.Failed -> StartDeviceSignInResult.Failed(result.error)
+        }
+
+    override suspend fun pollDeviceSignIn(signIn: DeviceSignIn): DeviceSignInPoll =
+        when (val result = cloudClient.call { api.pollDeviceSignIn(DeviceTokenRequest(signIn.deviceCode)) }) {
+            is CloudResult.Success -> {
+                val token = result.value.token
+                val user = result.value.user
+                if (token.isNullOrBlank() || user?.id.isNullOrBlank() || user?.email.isNullOrBlank()) {
+                    DeviceSignInPoll.Failed(CloudError.Server)
+                } else {
+                    sessionStore.save(user!!.id!!, user.email!!, token)
+                    DeviceSignInPoll.SignedIn
+                }
+            }
+            is CloudResult.Rejected -> when (result.code) {
+                "authorization_pending" -> DeviceSignInPoll.Pending
+                "slow_down" -> DeviceSignInPoll.SlowDown
+                "expired_token" -> DeviceSignInPoll.Expired
+                "access_denied" -> DeviceSignInPoll.Denied
+                else -> DeviceSignInPoll.Failed(CloudError.Server)
+            }
+            is CloudResult.Failed -> DeviceSignInPoll.Failed(result.error)
+        }
+
     // Finishes even if the screen that asked is closed
     override suspend fun signOut() = withContext(NonCancellable) {
         val token = sessionStore.session.first()?.token
+        // Clearing the login first stops new syncs; then the phone forgets the account entirely.
         sessionStore.clear()
+        stationSync.disconnect()
         // Best effort: offline, the login stays on the server until it expires unused
         if (token != null) scope.launch { cloudClient.send { api.signOut(CloudClient.bearer(token)) } }
         Unit
@@ -84,9 +134,17 @@ class AccountRepositoryImpl @Inject constructor(
         when (val result = cloudClient.send { api.deleteAccount() }) {
             is CloudResult.Success -> {
                 sessionStore.clear()
+                stationSync.disconnect()
                 DeleteAccountResult.Deleted
             }
             is CloudResult.Rejected -> DeleteAccountResult.Failed(CloudError.Server)
             is CloudResult.Failed -> DeleteAccountResult.Failed(result.error)
         }
+
+    private fun deviceName() = Build.MODEL.orEmpty()
+
+    private companion object {
+        /** The server's default, in case an answer leaves it out. */
+        const val DEFAULT_INTERVAL_SECONDS = 5
+    }
 }

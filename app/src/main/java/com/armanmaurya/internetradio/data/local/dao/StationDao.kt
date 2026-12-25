@@ -99,6 +99,10 @@ interface StationDao {
     /** The position that puts a new station after every station already in the library. */
     suspend fun nextPosition(): String = Positions.between(lastPosition(), null)
 
+    /** Dates stations saved before the app kept them, so they don't sync as 1970. */
+    @Query("UPDATE stations SET addedAt = :now WHERE addedAt IS NULL")
+    suspend fun fillMissingAddedAt(now: Long)
+
     @Query("DELETE FROM stations WHERE stationUuid = :stationUuid")
     suspend fun deleteStationById(stationUuid: String)
 

@@ -102,6 +102,8 @@ android {
             matchingFallbacks += listOf("release")
         }
         release {
+            // The production server. Nightly builds start from release, so they use it too.
+            buildConfigField("String", "CLOUD_URL", "\"https://api.radiocloudnetwork.com\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -165,6 +167,8 @@ dependencies {
     implementation(libs.androidx.hilt.hilt.navigation.compose)
 
     implementation(libs.retrofit)
+    // Draws the QR code the TV shows for signing in with a phone
+    implementation(libs.zxing.core)
     implementation(libs.converter.gson)
 
     implementation(libs.coil.compose)

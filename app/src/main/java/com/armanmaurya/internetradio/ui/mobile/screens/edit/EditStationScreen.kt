@@ -547,10 +547,13 @@ fun EditStationScreen(
                         if (filteredCountries.isNotEmpty() && expandedCountry) {
                             ExposedDropdownMenu(
                                 expanded = expandedCountry,
-                                onDismissRequest = { expandedCountry = false }
+                                onDismissRequest = { expandedCountry = false },
+                                shape = androidx.compose.material3.MenuDefaults.standaloneGroupShape,
+                                containerColor = androidx.compose.material3.MenuDefaults.groupStandardContainerColor
                             ) {
-                                filteredCountries.forEach { selectionOption ->
+                                filteredCountries.forEachIndexed { index, selectionOption ->
                                     DropdownMenuItem(
+                                        shape = androidx.compose.material3.MenuDefaults.itemShape(index, filteredCountries.size).shape,
                                         text = { Text("${selectionOption.second} (${selectionOption.first})") },
                                         onClick = {
                                             if (countryCode != selectionOption.first) {
@@ -609,11 +612,14 @@ fun EditStationScreen(
                             if (filteredStates.isNotEmpty() && expandedState) {
                                 ExposedDropdownMenu(
                                     expanded = expandedState,
-                                    onDismissRequest = { expandedState = false }
+                                    onDismissRequest = { expandedState = false },
+                                    shape = androidx.compose.material3.MenuDefaults.standaloneGroupShape,
+                                    containerColor = androidx.compose.material3.MenuDefaults.groupStandardContainerColor
                                 ) {
-                                    filteredStates.forEach { st ->
+                                    filteredStates.forEachIndexed { index, st ->
                                         val stName = st.getDisplayName(java.util.Locale.getDefault().language)
                                         DropdownMenuItem(
+                                            shape = androidx.compose.material3.MenuDefaults.itemShape(index, filteredStates.size).shape,
                                             text = { Text("$stName (${st.code})") },
                                             onClick = {
                                                 iso3166_2 = st.code
@@ -665,10 +671,13 @@ fun EditStationScreen(
                         if (filteredLanguages.isNotEmpty() && expandedLanguage) {
                             ExposedDropdownMenu(
                                 expanded = expandedLanguage,
-                                onDismissRequest = { expandedLanguage = false }
+                                onDismissRequest = { expandedLanguage = false },
+                                shape = androidx.compose.material3.MenuDefaults.standaloneGroupShape,
+                                containerColor = androidx.compose.material3.MenuDefaults.groupStandardContainerColor
                             ) {
-                                filteredLanguages.forEach { selectionOption ->
+                                filteredLanguages.forEachIndexed { index, selectionOption ->
                                     DropdownMenuItem(
+                                        shape = androidx.compose.material3.MenuDefaults.itemShape(index, filteredLanguages.size).shape,
                                         text = { Text("${selectionOption.second} (${selectionOption.first})") },
                                         onClick = {
                                             val currentCodes = languageCodes.split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -757,10 +766,15 @@ fun EditStationScreen(
                     if ((fetchedTags.isNotEmpty() || query.isNotEmpty()) && expandedTags) {
                         ExposedDropdownMenu(
                             expanded = expandedTags,
-                            onDismissRequest = { expandedTags = false }
+                            onDismissRequest = { expandedTags = false },
+                            shape = androidx.compose.material3.MenuDefaults.standaloneGroupShape,
+                            containerColor = androidx.compose.material3.MenuDefaults.groupStandardContainerColor
                         ) {
-                            if (query.isNotEmpty() && fetchedTags.none { it.name.equals(query, ignoreCase = true) }) {
+                            val offerNewTag = query.isNotEmpty() && fetchedTags.none { it.name.equals(query, ignoreCase = true) }
+                            val tagItems = fetchedTags.size + if (offerNewTag) 1 else 0
+                            if (offerNewTag) {
                                 DropdownMenuItem(
+                                    shape = androidx.compose.material3.MenuDefaults.itemShape(0, tagItems).shape,
                                     text = { Text(stringResource(R.string.edit_station_create_tag, query)) },
                                     onClick = {
                                         val currentTags = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -774,8 +788,9 @@ fun EditStationScreen(
                                     }
                                 )
                             }
-                            fetchedTags.forEach { tag ->
+                            fetchedTags.forEachIndexed { index, tag ->
                                 DropdownMenuItem(
+                                    shape = androidx.compose.material3.MenuDefaults.itemShape(index + if (offerNewTag) 1 else 0, tagItems).shape,
                                     text = { Text(tag.name) },
                                     onClick = {
                                         val currentTags = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }

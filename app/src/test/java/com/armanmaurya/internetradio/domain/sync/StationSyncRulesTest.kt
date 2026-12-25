@@ -6,6 +6,7 @@ import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncRefusal
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
@@ -85,6 +86,30 @@ class StationSyncRulesTest {
         val fixed = library.map { it.copy(position = StationSyncRules.positionFixes(library)[it.id] ?: it.position) }
         fixed.forEach { assertTrue(Positions.isValid(it.position)) }
         assertEquals(listOf(id(1), id(2), id(3)), fixed.sortedWith(compareBy({ it.position }, { it.id })).map { it.id })
+    }
+
+    @Test
+    fun `long positions get the whole order spaced out again`() {
+        // What many moves into the same gap leave behind.
+        val long = "V" + "U".repeat(StationSyncRules.MAX_POSITION_LENGTH)
+        val library = listOf(item(1, position = "V"), item(2, position = long), item(3, position = "k"))
+
+        val fixes = StationSyncRules.positionFixes(library)
+        val fixed = library.map { it.copy(position = fixes[it.id] ?: it.position) }
+        assertEquals(listOf(id(1), id(2), id(3)), fixed.sortedWith(compareBy({ it.position }, { it.id })).map { it.id })
+        assertTrue(fixed.all { it.position.length == 1 && Positions.isValid(it.position) })
+    }
+
+    @Test
+    fun `a station's status says why it isn't synced`() {
+        val synced = item(1)
+        assertEquals(StationSyncStatus.SYNCED, StationSyncRules.status(synced, synced, null, deviceOnly = false))
+        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced, null, null, deviceOnly = false))
+        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced.copy(position = "z"), synced, null, deviceOnly = false))
+        assertEquals(StationSyncStatus.ACCOUNT_FULL, StationSyncRules.status(synced, null, "library_full", deviceOnly = false))
+        assertEquals(StationSyncStatus.REFUSED, StationSyncRules.status(synced, null, "invalid", deviceOnly = false))
+        assertEquals(StationSyncStatus.OLD_ID, StationSyncRules.status(synced.copy(id = "old"), null, null, deviceOnly = false))
+        assertEquals(StationSyncStatus.DEVICE_ONLY, StationSyncRules.status(synced.copy(id = "old"), null, null, deviceOnly = true))
     }
 
     // ── Batches ──────────────────────────────────────────────────────────────────

@@ -12,12 +12,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.AccountCard
 import com.armanmaurya.internetradio.ui.shared.viewmodels.DeleteAccountUiState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SignInError
@@ -132,6 +135,15 @@ class SignInScreensTest {
             AccountScreen(
                 email = "me@mail.com",
                 deleteState = DeleteAccountUiState(error = CloudError.Offline),
+                syncState = StationSyncState.Off,
+                backupFailed = false,
+                onSyncEnabledChange = {},
+                onSyncNow = {},
+                onFixIds = {},
+                onAddStations = {},
+                onReplaceStations = {},
+                onDontSync = {},
+                onBackupFailureShown = {},
                 onSignOut = { done += "sign out" },
                 onDeleteAccount = { done += "delete" },
                 onDeleteErrorShown = {},
@@ -141,7 +153,8 @@ class SignInScreensTest {
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Sign out?").assertIsDisplayed()
         assertEquals(emptyList<String>(), done)
-        compose.onNode(hasText("Sign out") and hasAnyAncestor(isDialog())).performClick()
+        compose.onAllNodesWithText("Sign out").onLast().performClick()
+        compose.waitForIdle()
 
         compose.onNodeWithText("Delete account").performClick()
         compose.onNodeWithText("Couldn't reach the server. Check your connection and try again.").assertIsDisplayed()

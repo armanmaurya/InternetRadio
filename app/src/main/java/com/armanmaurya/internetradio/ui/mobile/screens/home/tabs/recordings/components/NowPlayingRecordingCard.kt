@@ -38,8 +38,6 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Replay5
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.PlayingVisualizer
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -233,41 +231,19 @@ fun NowPlayingRecordingCard(
                             )
                         }
 
-                        DropdownMenu(
+                        com.armanmaurya.internetradio.ui.mobile.components.ExpressiveMenu(
                             expanded = showSpeedMenu,
-                            onDismissRequest = { showSpeedMenu = false }
-                        ) {
-                            speedOptions.forEach { speed ->
-                                val isSelected = speed == playbackSpeed
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = if (speed == 1.0f) {
-                                                stringResource(R.string.recording_speed_normal)
-                                            } else {
-                                                "${speed}x"
-                                            },
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    trailingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        onSpeedChange(speed)
-                                        showSpeedMenu = false
-                                    }
-                                )
-                            }
-                        }
+                            onDismissRequest = { showSpeedMenu = false },
+                            groups = listOf(
+                                speedOptions.map { speed ->
+                                    com.armanmaurya.internetradio.ui.mobile.components.MenuEntry(
+                                        label = if (speed == 1.0f) stringResource(R.string.recording_speed_normal) else "${speed}x",
+                                        selected = speed == playbackSpeed,
+                                        onClick = { onSpeedChange(speed) }
+                                    )
+                                }
+                            )
+                        )
                     }
                 }
             }

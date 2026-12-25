@@ -8,6 +8,8 @@ import com.armanmaurya.internetradio.data.local.RadioDatabase
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.controller.ScheduleController
+import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import com.armanmaurya.internetradio.domain.sync.StationSyncRules
 import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.FirstSyncQuestion
@@ -26,6 +28,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.UUID
+import com.armanmaurya.internetradio.data.local.entity.SyncExcludedEntity
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,7 +44,9 @@ import javax.inject.Singleton
 class StationSyncRepositoryImpl @Inject constructor(
     private val cloudClient: CloudClient,
     private val sessionStore: SessionStore,
-    private val database: RadioDatabase
+    private val database: RadioDatabase,
+    private val scheduleRepository: ScheduleRepository,
+    private val scheduleController: ScheduleController
 ) : StationSyncRepository {
 
     private val api = cloudClient.create<SyncApi>()
@@ -57,19 +65,99 @@ class StationSyncRepositoryImpl @Inject constructor(
     /** Set by tests, so dates written to the database are known. */
     internal var now: () -> Long = System::currentTimeMillis
 
-    override val state: Flow<StationSyncState> = combine(
+    private val settled: Flow<StationSyncState> = combine(
         sessionStore.session,
         sessionStore.stationSync,
         syncDao.lastSyncedAt(STATION_KIND),
+        syncDao.refusedReasons(STATION_KIND),
         progress
-    ) { session, enabled, lastSyncedAt, progress ->
+    ) { session, enabled, lastSyncedAt, refused, progress ->
         if (!cloudClient.isAvailable || session == null || !enabled) StationSyncState.Off
-        else StationSyncState.On(progress.syncing, lastSyncedAt, progress.error, progress.question)
+        else StationSyncState.On(
+            syncing = progress.syncing,
+            lastSyncedAt = lastSyncedAt,
+            error = progress.error,
+            choice = progress.question,
+            notSynced = refused.size,
+            accountFull = LIBRARY_FULL in refused
+        )
+    }
+
+    private val deviceOnlyIds: Flow<Set<String>> =
+        syncDao.excludedFlow(STATION_KIND).map { rows -> rows.map { it.id }.toSet() }
+
+    override val state: Flow<StationSyncState> =
+        combine(settled, stationDao.getFavoritesByCustomOrder(), deviceOnlyIds) { state, stations, deviceOnly ->
+            if (state !is StationSyncState.On) state
+            else state.copy(
+                unsyncable = stations.count { !StationSyncRules.isSyncable(it.stationUuid) && it.stationUuid !in deviceOnly }
+            )
+        }
+
+    override val stationStatuses: Flow<Map<String, StationSyncStatus>> = combine(
+        settled,
+        stationDao.getFavoritesByCustomOrder(),
+        syncDao.copyFlow(STATION_KIND),
+        syncDao.refusedFlow(STATION_KIND),
+        deviceOnlyIds
+    ) { state, stations, copy, refused, deviceOnly ->
+        if (state !is StationSyncState.On) return@combine emptyMap()
+        val copies = copy.associate { it.id to it.toSyncItem() }
+        val reasons = refused.associate { it.id to it.reason }
+        stations.associate { station ->
+            val item = station.toSyncItem()
+            station.stationUuid to StationSyncRules.status(
+                item, copies[item.id], reasons[item.id], item.id in deviceOnly
+            )
+        }
+    }
+
+    override suspend fun setDeviceOnly(stationId: String, deviceOnly: Boolean) {
+        mutex.withLock {
+            database.withTransaction {
+                if (deviceOnly) {
+                    // Only an account this device syncs with has a copy to remove.
+                    val onAccount = syncDao.getState(STATION_KIND) != null && copy()[stationId] != null
+                    syncDao.upsertExcluded(SyncExcludedEntity(STATION_KIND, stationId, removeFromAccount = onAccount))
+                } else {
+                    syncDao.deleteExcluded(STATION_KIND, stationId)
+                }
+            }
+        }
+        // The library didn't change, so nothing else would send this.
+        sync()
+    }
+
+    override suspend fun disconnect() {
+        // Waits for a sync in progress, so it can't write anything back afterwards.
+        mutex.withLock { database.withTransaction { forget() } }
+        progress.value = Progress()
+    }
+
+    override suspend fun fixIds(): StationSyncResult {
+        mutex.withLock { renameUnsyncable() }
+        return sync()
+    }
+
+    private suspend fun renameUnsyncable() {
+        database.withTransaction {
+            val taken = stationDao.getAllStations().map { it.stationUuid }.toMutableSet()
+            for (station in stationDao.getAllFavoriteEntities()) {
+                val old = station.stationUuid
+                if (StationSyncRules.isSyncable(old)) continue
+                // An uppercase UUID only needs lowercasing; anything else gets a new one.
+                val lower = old.lowercase()
+                val new = if (StationSyncRules.isSyncable(lower) && lower !in taken) lower
+                else UUID.randomUUID().toString()
+                syncDao.changeStationId(old, new)
+                taken += new
+            }
+        }
     }
 
     override suspend fun setEnabled(enabled: Boolean) {
         sessionStore.setStationSync(enabled)
-        if (!enabled) progress.value = Progress()
+        if (!enabled) disconnect()
     }
 
     override suspend fun sync(onlyIfChanged: Boolean): StationSyncResult = exclusive { syncLocked(onlyIfChanged) }
@@ -80,7 +168,7 @@ class StationSyncRepositoryImpl @Inject constructor(
             is Sent.Answer -> result.response
             is Sent.Error -> return@exclusive StationSyncResult.Failed(result.error)
         }
-        startWith(accountId, account, choice)
+        removeSchedules(startWith(accountId, account, choice))
         syncLocked(onlyIfChanged = false)
     }
 
@@ -122,7 +210,7 @@ class StationSyncRepositoryImpl @Inject constructor(
                 is Sent.Answer -> result.response
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
             }
-            val library = library()
+            val library = syncLibrary(excluded())
             if (StationSyncRules.needsChoice(library, account)) {
                 val removed = account.removed.toSet()
                 val accountIds = account.stations.map { it.id }.toSet()
@@ -134,7 +222,7 @@ class StationSyncRepositoryImpl @Inject constructor(
                     )
                 )
             }
-            startWith(accountId, account, FirstSyncChoice.ADD)
+            removeSchedules(startWith(accountId, account, FirstSyncChoice.ADD))
         }
 
         // Each round sends one batch; the first also fetches what changed elsewhere.
@@ -143,7 +231,7 @@ class StationSyncRepositoryImpl @Inject constructor(
                 ?: return StationSyncResult.Synced
             when (val result = send(request)) {
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
-                is Sent.Answer -> save(request, result.response)
+                is Sent.Answer -> removeSchedules(save(request, result.response))
             }
             if (SyncJson.changesOf(request).isEmpty()) return StationSyncResult.Synced
         }
@@ -165,9 +253,12 @@ class StationSyncRepositoryImpl @Inject constructor(
             return renumbered
         }
         val changes = database.withTransaction {
+            syncDao.deleteOrphanedStationExclusions()
+            stationDao.fillMissingAddedAt(now())
             val fixes = StationSyncRules.positionFixes(library())
             fixes.forEach { (id, position) -> stationDao.updatePosition(id, position) }
-            StationSyncRules.changes(library(), copy())
+            val excluded = excluded()
+            StationSyncRules.changes(syncLibrary(excluded), copy(excluded))
         }
         val refused = syncDao.getRefused(STATION_KIND).map { RefusedChange(it.id, it.op, it.reason, it.dataHash) }
         val batch = StationSyncRules.nextBatch(changes, refused, SyncJson::size)
@@ -198,15 +289,24 @@ class StationSyncRepositoryImpl @Inject constructor(
 
     private fun firstRequest() = SyncJson.request(since = 0, batch = 0, changes = emptyList())
 
-    /** Saves an answer: the library, the copy, refusals and the new version, all at once. */
-    private suspend fun save(request: String, response: SyncResponse) = database.withTransaction {
-        val state = syncDao.getState(STATION_KIND) ?: return@withTransaction
+    /**
+     * Saves an answer: the library, the copy, refusals and the new version, all at once. Returns
+     * the stations it removed from the library.
+     */
+    private suspend fun save(request: String, response: SyncResponse): List<String> = database.withTransaction {
+        val state = syncDao.getState(STATION_KIND) ?: return@withTransaction emptyList()
+        val excluded = excluded()
         val merge = StationSyncRules.merge(
-            library(), copy(), SyncJson.changesOf(request), response, SyncJson.sinceOf(request)
+            syncLibrary(excluded), copy(excluded), SyncJson.changesOf(request), response, SyncJson.sinceOf(request)
         )
-        writeLibrary(merge.libraryWrites, merge.libraryDeletes)
+        // Sync never changes a station kept on this device only, even when the account has its own.
+        val deletes = merge.libraryDeletes.filter { it !in excluded }
+        writeLibrary(merge.libraryWrites.filter { it.id !in excluded }, deletes)
         if (merge.replaceCopy) syncDao.clearCopy(STATION_KIND)
         syncDao.upsertCopy(merge.copy.map { (id, item) -> copyEntity(id, item) })
+        val copy = copy()
+        val removed = excluded.filter { (id, remove) -> remove && copy[id] == null }.keys
+        if (removed.isNotEmpty()) syncDao.settleExcluded(STATION_KIND, removed.toList())
         if (merge.clearLibraryFull) {
             syncDao.deleteRefused(
                 STATION_KIND,
@@ -216,22 +316,36 @@ class StationSyncRepositoryImpl @Inject constructor(
         if (merge.clearRefused.isNotEmpty()) syncDao.deleteRefused(STATION_KIND, merge.clearRefused)
         syncDao.upsertRefused(merge.refused.map { SyncRefusedEntity(STATION_KIND, it.id, it.op, it.reason, it.hash) })
         syncDao.upsertState(state.copy(since = merge.since, pendingRequest = null, lastSyncedAt = now()))
+        deletes
     }
 
-    /** The first sync with an account, from its whole library. */
-    private suspend fun startWith(accountId: String, account: SyncResponse, choice: FirstSyncChoice) =
+    /** The first sync with an account, from its whole library. Returns the stations it removed. */
+    private suspend fun startWith(accountId: String, account: SyncResponse, choice: FirstSyncChoice): List<String> =
         database.withTransaction {
             forget()
-            val first = StationSyncRules.firstSync(library(), account, choice)
-            writeLibrary(first.libraryWrites, first.libraryDeletes)
+            val excluded = excluded()
+            val first = StationSyncRules.firstSync(syncLibrary(excluded), account, choice)
+            val deletes = first.libraryDeletes.filter { it !in excluded }
+            writeLibrary(first.libraryWrites.filter { it.id !in excluded }, deletes)
             syncDao.upsertCopy(first.copy.map { (id, item) -> copyEntity(id, item) })
             syncDao.upsertState(SyncStateEntity(STATION_KIND, accountId, since = first.since, lastSyncedAt = now()))
+            deletes
         }
+
+    /** Schedules only use library stations, as when the user removes a station by hand. */
+    private suspend fun removeSchedules(removed: List<String>) {
+        for (stationUuid in removed) {
+            scheduleRepository.getSchedulesForStation(stationUuid).forEach { scheduleController.cancel(it.id) }
+            scheduleRepository.deleteSchedulesForStation(stationUuid)
+        }
+    }
 
     private suspend fun forget() {
         syncDao.clearCopy(STATION_KIND)
         syncDao.clearRefused(STATION_KIND)
         syncDao.clearState(STATION_KIND)
+        // An account synced later never had these removed from it, so it keeps them.
+        syncDao.settleExcluded(STATION_KIND)
     }
 
     private suspend fun writeLibrary(writes: List<SyncItem>, deletes: List<String>) {
@@ -247,9 +361,24 @@ class StationSyncRepositoryImpl @Inject constructor(
     private suspend fun copy(): Map<String, SyncItem?> =
         syncDao.getCopy(STATION_KIND).associate { it.id to it.toSyncItem() }
 
+    /** Stations kept on this device only, each with whether the account still has to lose it. */
+    private suspend fun excluded(): Map<String, Boolean> =
+        syncDao.getExcluded(STATION_KIND).associate { it.id to it.removeFromAccount }
+
+    /** The library as sync sees it: without stations kept on this device only. */
+    private suspend fun syncLibrary(excluded: Map<String, Boolean>): List<SyncItem> =
+        library().filter { it.id !in excluded }
+
+    /**
+     * The copy as sync sees it: a station kept on this device only drops out once the account
+     * lost it, so the account adding it again later isn't removed again.
+     */
+    private suspend fun copy(excluded: Map<String, Boolean>): Map<String, SyncItem?> =
+        copy().filterKeys { id -> excluded[id] ?: true }
+
     private companion object {
         val JSON = "application/json".toMediaType()
-        const val LIBRARY_FULL = "library_full"
+        val LIBRARY_FULL = StationSyncRules.LIBRARY_FULL
 
         /** Enough for a whole library of 2,000 stations in batches of 500, with room to spare. */
         const val MAX_ROUNDS = 10

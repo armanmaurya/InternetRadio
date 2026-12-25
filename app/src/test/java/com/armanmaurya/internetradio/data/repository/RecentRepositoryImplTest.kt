@@ -198,6 +198,7 @@ class RecentRepositoryImplTest {
         override suspend fun updateDetails(details: StationDetailsUpdate) {}
         override suspend fun updatePosition(stationUuid: String, position: String) {}
         override suspend fun updateSynced(update: StationSyncUpdate) {}
+        override suspend fun fillMissingAddedAt(now: Long) {}
         override suspend fun deleteStationById(stationUuid: String) {
             stations.remove(stationUuid)
         }

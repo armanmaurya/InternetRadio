@@ -6,9 +6,19 @@ import com.armanmaurya.internetradio.data.cloud.SessionStore
 import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.domain.account.model.DeleteAccountResult
+import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
+import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
+import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,8 +67,22 @@ class AccountRepositoryImplTest {
         server.close()
     }
 
+    private val stationSync = object : StationSyncRepository {
+        var disconnects = 0
+        override val state: Flow<StationSyncState> = flowOf(StationSyncState.Off)
+        override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+        override suspend fun setEnabled(enabled: Boolean) {}
+        override suspend fun setDeviceOnly(stationId: String, deviceOnly: Boolean) {}
+        override suspend fun sync(onlyIfChanged: Boolean) = StationSyncResult.Off
+        override suspend fun fixIds() = StationSyncResult.Off
+        override suspend fun disconnect() {
+            disconnects++
+        }
+        override suspend fun choose(choice: FirstSyncChoice) = StationSyncResult.Off
+    }
+
     private fun repositoryFor(url: String) =
-        AccountRepositoryImpl(CloudClient(url, OkHttpClient(), store), store)
+        AccountRepositoryImpl(CloudClient(url, OkHttpClient(), store), store, stationSync)
 
     private fun reply(code: Int, body: String = "", vararg headers: Pair<String, String>) {
         val builder = MockResponse.Builder().code(code).body(body)
@@ -71,6 +95,53 @@ class AccountRepositoryImplTest {
     private fun nextRequest() = server.takeRequest(5, TimeUnit.SECONDS)!!
 
     private val signedIn = AccountState.SignedIn(Account("u1", "me@mail.com"))
+
+    private val tvCode = """{"device_code":"secret-1","user_code":"WDJB-MJHT","verification_uri":"http://localhost:8080/device",""" +
+        """"verification_uri_complete":"http://localhost:8080/device?code=WDJBMJHT","expires_in":600,"interval":5}"""
+
+    @Test
+    fun `a TV sign-in starts with a code to show and signs in once approved`() = runBlocking {
+        reply(200, tvCode)
+        val started = repository.startDeviceSignIn() as StartDeviceSignInResult.Started
+        assertEquals(
+            DeviceSignIn("secret-1", "WDJB-MJHT", "http://localhost:8080/device", "http://localhost:8080/device?code=WDJBMJHT", 600, 5),
+            started.signIn
+        )
+        val start = nextRequest()
+        assertEquals("/v1/auth/device", start.url.encodedPath)
+        assertEquals("""{"device_name":""}""", start.body!!.utf8())
+
+        reply(400, error("authorization_pending"))
+        assertEquals(DeviceSignInPoll.Pending, repository.pollDeviceSignIn(started.signIn))
+        val poll = nextRequest()
+        assertEquals("/v1/auth/device/token", poll.url.encodedPath)
+        assertEquals("""{"device_code":"secret-1"}""", poll.body!!.utf8())
+        assertEquals(AccountState.SignedOut, repository.state.first())
+
+        reply(200, """{"token":"t1","user":{"id":"u1","email":"me@mail.com"}}""")
+        assertEquals(DeviceSignInPoll.SignedIn, repository.pollDeviceSignIn(started.signIn))
+        assertEquals(signedIn, repository.state.first())
+    }
+
+    @Test
+    fun `each answer while waiting for approval is understood`() = runBlocking {
+        val signIn = DeviceSignIn("secret-1", "WDJB-MJHT", "u", "u", 600, 5)
+        for ((code, expected) in listOf(
+            "slow_down" to DeviceSignInPoll.SlowDown,
+            "expired_token" to DeviceSignInPoll.Expired,
+            "access_denied" to DeviceSignInPoll.Denied,
+            "something_new" to DeviceSignInPoll.Failed(CloudError.Server)
+        )) {
+            reply(400, error(code))
+            assertEquals(expected, repository.pollDeviceSignIn(signIn))
+        }
+    }
+
+    @Test
+    fun `a code answer missing what the TV needs is a server problem`() = runBlocking {
+        reply(200, """{"device_code":"secret-1","expires_in":600}""")
+        assertEquals(StartDeviceSignInResult.Failed(CloudError.Server), repository.startDeviceSignIn())
+    }
 
     @Test
     fun `signing in saves the account`() = runBlocking {
@@ -113,11 +184,12 @@ class AccountRepositoryImplTest {
     }
 
     @Test
-    fun `signing out clears the login and tells the server`() = runBlocking {
+    fun `signing out clears the login, stops sync for good and tells the server`() = runBlocking {
         store.save("u1", "me@mail.com", "t1")
         reply(204)
         repository.signOut()
         assertEquals(AccountState.SignedOut, repository.state.first())
+        assertEquals(1, stationSync.disconnects)
         val request = nextRequest()
         assertEquals("/v1/auth/logout", request.url.encodedPath)
         assertEquals("Bearer t1", request.headers["Authorization"])
@@ -129,6 +201,7 @@ class AccountRepositoryImplTest {
         server.close()
         assertEquals(DeleteAccountResult.Failed(CloudError.Offline), repository.deleteAccount())
         assertEquals(signedIn, repository.state.first())
+        assertEquals(0, stationSync.disconnects)
         repository.signOut()
         assertEquals(AccountState.SignedOut, repository.state.first())
     }
@@ -138,6 +211,7 @@ class AccountRepositoryImplTest {
         store.save("u1", "me@mail.com", "t1")
         reply(204)
         assertEquals(DeleteAccountResult.Deleted, repository.deleteAccount())
+        assertEquals(1, stationSync.disconnects)
         val request = nextRequest()
         assertEquals("DELETE", request.method)
         assertEquals("Bearer t1", request.headers["Authorization"])

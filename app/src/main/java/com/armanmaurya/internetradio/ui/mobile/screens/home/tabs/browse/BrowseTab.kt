@@ -24,8 +24,6 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -354,36 +352,31 @@ private fun SearchFilters(
                     trailingIcon = if (orderExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     trailingIconContentDescription = if (orderExpanded) "Close sort menu" else "Open sort menu"
                 )
-                DropdownMenu(
+                // Tapping the current order again flips its direction.
+                com.armanmaurya.internetradio.ui.mobile.components.ExpressiveMenu(
                     expanded = orderExpanded,
-                    onDismissRequest = { orderExpanded = false }
-                ) {
-                    orderOptions.forEach { (value, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                if (order == value) {
-                                    onReverseChange(!reverse)
-                                } else {
-                                    onOrderChange(value)
-                                }
-                                orderExpanded = false
-                            },
-                            trailingIcon = {
-                                if (order == value) {
-                                    Icon(
-                                        painter = androidx.compose.ui.res.painterResource(
-                                            id = if (reverse) R.drawable.ic_sort_down else R.drawable.ic_sort_up
-                                        ),
-                                        contentDescription = if (reverse) stringResource(R.string.home_cd_descending) else stringResource(R.string.home_cd_ascending),
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        )
-                    }
-                }
+                    onDismissRequest = { orderExpanded = false },
+                    groups = listOf(
+                        orderOptions.map { (value, label) ->
+                            com.armanmaurya.internetradio.ui.mobile.components.MenuEntry(
+                                label = label,
+                                selected = order == value,
+                                trailing = if (order == value) {
+                                    {
+                                        Icon(
+                                            painter = androidx.compose.ui.res.painterResource(
+                                                id = if (reverse) R.drawable.ic_sort_down else R.drawable.ic_sort_up
+                                            ),
+                                            contentDescription = if (reverse) stringResource(R.string.home_cd_descending) else stringResource(R.string.home_cd_ascending),
+                                            modifier = Modifier.size(androidx.compose.material3.MenuDefaults.TrailingIconSize)
+                                        )
+                                    }
+                                } else null,
+                                onClick = { if (order == value) onReverseChange(!reverse) else onOrderChange(value) }
+                            )
+                        }
+                    )
+                )
             }
         }
     }

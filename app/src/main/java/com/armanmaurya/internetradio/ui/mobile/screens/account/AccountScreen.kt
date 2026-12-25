@@ -2,6 +2,7 @@
 
 package com.armanmaurya.internetradio.ui.mobile.screens.account
 
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -55,15 +55,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
+import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.DeleteAccountUiState
 
 private enum class AccountDialog { SignOut, Delete }
 
-/** The signed-in account, with sign out and account deletion. */
+/** The signed-in account, with station sync, sign out and account deletion. */
 @Composable
 fun AccountScreen(
     email: String,
     deleteState: DeleteAccountUiState,
+    syncState: StationSyncState,
+    backupFailed: Boolean,
+    onSyncEnabledChange: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    onFixIds: () -> Unit,
+    onAddStations: () -> Unit,
+    onReplaceStations: (Uri) -> Unit,
+    onDontSync: () -> Unit,
+    onBackupFailureShown: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onDeleteErrorShown: () -> Unit,
@@ -125,6 +137,19 @@ fun AccountScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(32.dp))
+                StationSyncSection(
+                    email = email,
+                    state = syncState,
+                    backupFailed = backupFailed,
+                    onEnabledChange = onSyncEnabledChange,
+                    onSyncNow = onSyncNow,
+                    onFixIds = onFixIds,
+                    onAdd = onAddStations,
+                    onReplace = onReplaceStations,
+                    onDontSync = onDontSync,
+                    onBackupFailureShown = onBackupFailureShown
+                )
+                Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     AccountRow(
                         title = stringResource(R.string.account_sign_out),
@@ -146,7 +171,7 @@ fun AccountScreen(
     }
 
     when (dialog) {
-        AccountDialog.SignOut -> SignOutDialog(
+        AccountDialog.SignOut -> SignOutSheet(
             email = email,
             onSignOut = {
                 dialog = null
@@ -154,7 +179,7 @@ fun AccountScreen(
             },
             onDismiss = { dialog = null }
         )
-        AccountDialog.Delete -> DeleteAccountDialog(
+        AccountDialog.Delete -> DeleteAccountSheet(
             email = email,
             state = deleteState,
             onDelete = onDeleteAccount,
@@ -192,54 +217,42 @@ private fun AccountRow(
 }
 
 @Composable
-private fun SignOutDialog(email: String, onSignOut: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.account_sign_out_title)) },
-        text = { Text(email) },
-        confirmButton = {
-            TextButton(onClick = onSignOut, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.account_sign_out))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.general_cancel))
-            }
-        }
+private fun SignOutSheet(email: String, onSignOut: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmSheet(
+        icon = Icons.AutoMirrored.Filled.Logout,
+        title = stringResource(R.string.account_sign_out_title),
+        message = email + "\n" + stringResource(R.string.account_sign_out_message),
+        actions = listOf(
+            SheetAction(stringResource(R.string.account_sign_out), SheetAction.Style.PRIMARY, onClick = onSignOut),
+            SheetAction(stringResource(R.string.general_cancel), SheetAction.Style.TEXT, onClick = onDismiss)
+        ),
+        onDismiss = onDismiss
     )
 }
 
+/** Stays open while deleting, and shows why if it fails; the screen closes once it succeeds. */
 @Composable
-private fun DeleteAccountDialog(
+private fun DeleteAccountSheet(
     email: String,
     state: DeleteAccountUiState,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!state.isDeleting) onDismiss() },
-        title = { Text(stringResource(R.string.account_delete_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.account_delete_message, email))
-                state.error?.let { ErrorText(cloudErrorText(it)) }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onDelete,
-                enabled = !state.isDeleting,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) {
-                Text(stringResource(if (state.isDeleting) R.string.account_deleting else R.string.account_delete_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isDeleting, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.general_cancel))
-            }
-        }
+    ConfirmSheet(
+        icon = Icons.Default.DeleteForever,
+        title = stringResource(R.string.account_delete_title),
+        message = stringResource(R.string.account_delete_message, email),
+        actions = listOf(
+            SheetAction(
+                label = stringResource(if (state.isDeleting) R.string.account_deleting else R.string.account_delete_confirm),
+                style = SheetAction.Style.DESTRUCTIVE,
+                closesSheet = false,
+                onClick = onDelete
+            ),
+            SheetAction(stringResource(R.string.general_cancel), SheetAction.Style.TEXT, onClick = onDismiss)
+        ),
+        onDismiss = onDismiss,
+        busy = state.isDeleting,
+        error = state.error?.let { cloudErrorText(it) }
     )
 }

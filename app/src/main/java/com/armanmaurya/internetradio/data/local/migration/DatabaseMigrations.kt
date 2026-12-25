@@ -340,5 +340,19 @@ object DatabaseMigrations {
         }
     }
 
-    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+    /** Stations the user keeps on this device only. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_excluded` (
+                    `kind` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `removeFromAccount` INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(`kind`, `id`)
+                )
+            """.trimIndent())
+        }
+    }
+
+    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
 }

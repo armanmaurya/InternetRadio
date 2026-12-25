@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Many radio streams are plain http, so cleartext stays allowed in general, as
+    usesCleartextTraffic did before. Our own server is https only: a sign-in token is
+    never sent unencrypted, even if an http address were configured by mistake.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">radiocloudnetwork.com</domain>
+    </domain-config>
+</network-security-config>

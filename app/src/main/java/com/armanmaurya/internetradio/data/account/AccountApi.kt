@@ -21,7 +21,31 @@ interface AccountApi {
 
     @DELETE("v1/me")
     suspend fun deleteAccount(): Response<Unit>
+
+    /** Starts signing in a device that is approved on another one, such as a TV. */
+    @POST("v1/auth/device")
+    suspend fun startDeviceSignIn(@Body request: DeviceSignInRequest): Response<DeviceSignInResponse>
+
+    /** Answers like [verifyCode] once the sign-in is approved, and with an error code until then. */
+    @POST("v1/auth/device/token")
+    suspend fun pollDeviceSignIn(@Body request: DeviceTokenRequest): Response<VerifyCodeResponse>
 }
+
+@Keep
+data class DeviceSignInRequest(@SerializedName("device_name") val deviceName: String)
+
+@Keep
+data class DeviceSignInResponse(
+    @SerializedName("device_code") val deviceCode: String?,
+    @SerializedName("user_code") val userCode: String?,
+    @SerializedName("verification_uri") val verificationUri: String?,
+    @SerializedName("verification_uri_complete") val verificationUriComplete: String?,
+    @SerializedName("expires_in") val expiresIn: Int?,
+    @SerializedName("interval") val interval: Int?
+)
+
+@Keep
+data class DeviceTokenRequest(@SerializedName("device_code") val deviceCode: String)
 
 @Keep
 data class SendCodeRequest(@SerializedName("email") val email: String)

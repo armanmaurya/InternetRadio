@@ -52,3 +52,15 @@ data class SyncRefusedEntity(
     /** Fingerprint of the item when it was refused. */
     val dataHash: String
 )
+
+/**
+ * An item the user keeps on this device only: it is never sent and never changed by sync.
+ * [removeFromAccount] is true while the account still holds a copy that has to be removed.
+ */
+@Entity(tableName = "sync_excluded", primaryKeys = ["kind", "id"])
+data class SyncExcludedEntity(
+    val kind: String,
+    val id: String,
+    @ColumnInfo(defaultValue = "0")
+    val removeFromAccount: Boolean = false
+)

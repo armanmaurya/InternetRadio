@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 
@@ -76,8 +75,12 @@ fun StationCard(
     onRecordClick: (() -> Unit)? = null,
     isRecording: Boolean = false,
     isReconnecting: Boolean = false,
+    /** Shown while sync is on, for library stations. */
+    syncStatus: StationSyncStatus? = null,
+    onDeviceOnlyChange: ((Boolean) -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val deviceOnlyChange = onDeviceOnlyChange?.let { rememberDeviceOnlyChange(station.name, it) }
 
     val gradientBrush = remember {
         Brush.verticalGradient(
@@ -300,97 +303,21 @@ fun StationCard(
                             tint = Color.White
                         )
                     }
-                    DropdownMenu(
+                    StationMenu(
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        // Shortcuts only exist for library stations
-                        if (isFavorite) {
-                            com.armanmaurya.internetradio.ui.mobile.components.CreateShortcutMenuItem(
-                                station = station,
-                                onDismissMenu = { showMenu = false }
-                            )
-                        }
-                        if (onStopRecordingClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_stop_recording)) },
-                                onClick = {
-                                    showMenu = false
-                                    onStopRecordingClick()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Stop, contentDescription = null, tint = Color.Red)
-                                }
-                            )
-                        } else if (onRecordClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(if (isRecording) stringResource(R.string.action_stop_recording) else stringResource(R.string.action_record_station)) },
-                                onClick = {
-                                    showMenu = false
-                                    onRecordClick()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
-                                        contentDescription = null,
-                                        tint = if (isRecording) Color.Red else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            )
-                        }
-                        if (onExportClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_export_station)) },
-                                onClick = {
-                                    showMenu = false
-                                    onExportClick()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.FileUpload, contentDescription = null)
-                                }
-                            )
-                        }
-                        if (onEditClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.edit_station_title)) },
-                                onClick = {
-                                    showMenu = false
-                                    onEditClick()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Edit, contentDescription = null)
-                                }
-                            )
-                        }
-                        if (onToggleFavoriteClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(if (isFavorite) stringResource(R.string.home_remove_from_library) else stringResource(R.string.home_add_to_library)) },
-                                onClick = {
-                                    showMenu = false
-                                    onToggleFavoriteClick()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        if (isFavorite) Icons.Default.BookmarkRemove else Icons.Default.BookmarkAdd,
-                                        contentDescription = null,
-                                        tint = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            )
-                        }
-                        if (onRemoveFromRecentClick != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_remove_from_recent)) },
-                                onClick = {
-                                    showMenu = false
-                                    onRemoveFromRecentClick()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                }
-                            )
-                        }
-                    }
+                        onDismissRequest = { showMenu = false },
+                        station = station,
+                        isFavorite = isFavorite,
+                        isRecording = isRecording,
+                        onStopRecordingClick = onStopRecordingClick,
+                        onRecordClick = onRecordClick,
+                        onExportClick = onExportClick,
+                        onEditClick = onEditClick,
+                        onToggleFavoriteClick = onToggleFavoriteClick,
+                        onRemoveFromRecentClick = onRemoveFromRecentClick,
+                        syncStatus = syncStatus,
+                        onDeviceOnlyChange = deviceOnlyChange
+                    )
                 }
             }
 
@@ -400,13 +327,19 @@ fun StationCard(
                     .padding(8.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
-                Text(
-                    text = station.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
-                    maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                )
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = station.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE)
+                    )
+                    StationSyncBadge(syncStatus, tint = Color.White.copy(alpha = 0.8f))
+                }
                 Text(
                     text = subtitleText,
                     style = MaterialTheme.typography.bodySmall,

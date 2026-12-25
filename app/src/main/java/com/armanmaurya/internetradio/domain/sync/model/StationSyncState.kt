@@ -14,7 +14,13 @@ sealed interface StationSyncState {
         /** Why the last sync failed, if it did; it is tried again later. */
         val error: CloudError?,
         /** Set when the first sync waits for the user to add or replace. */
-        val choice: FirstSyncQuestion?
+        val choice: FirstSyncQuestion?,
+        /** Stations whose last change the server refused; they are tried again once they change. */
+        val notSynced: Int = 0,
+        /** Some of [notSynced] were refused because the account holds as many stations as it can. */
+        val accountFull: Boolean = false,
+        /** Stations whose ID the server can't take, so they stay on this device until given new IDs. */
+        val unsyncable: Int = 0
     ) : StationSyncState
 }
 
