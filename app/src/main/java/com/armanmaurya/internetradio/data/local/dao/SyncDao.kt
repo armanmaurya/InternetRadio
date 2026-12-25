@@ -6,6 +6,7 @@ import androidx.room.Upsert
 import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SyncDao {
@@ -15,6 +16,9 @@ interface SyncDao {
 
     @Upsert
     suspend fun upsertState(state: SyncStateEntity)
+
+    @Query("SELECT lastSyncedAt FROM sync_state WHERE kind = :kind")
+    fun lastSyncedAt(kind: String): Flow<Long?>
 
     @Query("SELECT * FROM sync_copy WHERE kind = :kind")
     suspend fun getCopy(kind: String): List<SyncCopyEntity>

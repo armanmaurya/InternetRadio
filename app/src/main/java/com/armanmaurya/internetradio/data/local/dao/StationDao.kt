@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.data.local.dao
 import androidx.room.*
 import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.StationSyncUpdate
 import com.armanmaurya.internetradio.domain.library.model.Positions
 import kotlinx.coroutines.flow.Flow
 
@@ -53,6 +54,10 @@ interface StationDao {
     /** Writes only the edited columns, and nothing if the station is gone. */
     @Update(entity = StationEntity::class)
     suspend fun updateDetails(details: StationDetailsUpdate)
+
+    /** Writes only the synced columns, keeping volume and play times. */
+    @Update(entity = StationEntity::class)
+    suspend fun updateSynced(update: StationSyncUpdate)
 
     @Query("UPDATE stations SET position = :position WHERE stationUuid = :stationUuid")
     suspend fun updatePosition(stationUuid: String, position: String)

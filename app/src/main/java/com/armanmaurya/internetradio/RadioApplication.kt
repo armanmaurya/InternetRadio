@@ -18,6 +18,9 @@ class RadioApplication : Application(), SingletonImageLoader.Factory {
     lateinit var okHttpClient: OkHttpClient
 
     @Inject
+    lateinit var stationSyncScheduler: com.armanmaurya.internetradio.data.sync.StationSyncScheduler
+
+    @Inject
     lateinit var shortcutController: com.armanmaurya.internetradio.domain.controller.ShortcutController
 
     override fun onCreate() {
@@ -27,6 +30,7 @@ class RadioApplication : Application(), SingletonImageLoader.Factory {
             GlobalExceptionHandler(this, defaultHandler)
         )
         shortcutController.initialize()
+        stationSyncScheduler.start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

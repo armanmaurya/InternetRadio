@@ -132,6 +132,11 @@ abstract class RepositoryModule {
     abstract fun bindTransactionRunner(impl: RoomTransactionRunner): TransactionRunner
 
     @Binds
+    abstract fun bindStationSyncRepository(
+        impl: com.armanmaurya.internetradio.data.sync.StationSyncRepositoryImpl
+    ): com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
+
+    @Binds
     abstract fun bindPlayerLayoutRepository(
         impl: com.armanmaurya.internetradio.data.repository.PlayerLayoutRepositoryImpl
     ): com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository

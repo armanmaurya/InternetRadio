@@ -5,6 +5,7 @@ import com.armanmaurya.internetradio.data.local.dao.StationDao
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.StationSyncUpdate
 import com.armanmaurya.internetradio.data.local.entity.toEntity
 import com.armanmaurya.internetradio.domain.library.model.toLibraryStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
@@ -196,6 +197,7 @@ class RecentRepositoryImplTest {
         override suspend fun isStationInLibraryDirect(stationUuid: String): Boolean = stationUuid in stations
         override suspend fun updateDetails(details: StationDetailsUpdate) {}
         override suspend fun updatePosition(stationUuid: String, position: String) {}
+        override suspend fun updateSynced(update: StationSyncUpdate) {}
         override suspend fun deleteStationById(stationUuid: String) {
             stations.remove(stationUuid)
         }
