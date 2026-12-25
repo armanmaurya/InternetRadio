@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
+import androidx.tv.material3.Icon
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
@@ -177,6 +180,7 @@ internal fun TvSignInPage(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onRestart: () -> Unit,
+    onUseEmail: () -> Unit,
     onDone: () -> Unit
 ) {
     val start by rememberUpdatedState(onStart)
@@ -194,7 +198,10 @@ internal fun TvSignInPage(
 
     SettingsColumnWide(title = stringResource(R.string.tv_sign_in_title)) {
         when (state) {
-            DeviceSignInState.Starting -> Status(stringResource(R.string.tv_sign_in_starting), loading = true)
+            DeviceSignInState.Starting -> Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Status(stringResource(R.string.tv_sign_in_starting), loading = true)
+                UseEmailButton(onUseEmail)
+            }
 
             is DeviceSignInState.Waiting -> Row(
                 horizontalArrangement = Arrangement.spacedBy(48.dp),
@@ -214,6 +221,12 @@ internal fun TvSignInPage(
                         modifier = Modifier.padding(start = 40.dp, top = 4.dp, bottom = 4.dp)
                     )
                     Step(3, stringResource(R.string.tv_sign_in_step_approve))
+                    Text(
+                        text = stringResource(R.string.tv_sign_in_in_app),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 40.dp)
+                    )
                     Spacer(Modifier.height(12.dp))
                     val waiting = stringResource(R.string.tv_sign_in_waiting)
                     Status(
@@ -221,6 +234,8 @@ internal fun TvSignInPage(
                         loading = true,
                         isError = state.error != null
                     )
+                    Spacer(Modifier.height(12.dp))
+                    UseEmailButton(onUseEmail)
                 }
                 QrCode(
                     text = state.signIn.verificationUriComplete,
@@ -231,13 +246,15 @@ internal fun TvSignInPage(
             DeviceSignInState.Denied -> Ended(
                 message = stringResource(R.string.tv_sign_in_denied),
                 action = stringResource(R.string.tv_sign_in_new_code),
-                onAction = onRestart
+                onAction = onRestart,
+                onUseEmail = onUseEmail
             )
 
             is DeviceSignInState.Failed -> Ended(
                 message = cloudErrorText(state.error),
                 action = stringResource(R.string.account_try_again),
-                onAction = onRestart
+                onAction = onRestart,
+                onUseEmail = onUseEmail
             )
 
             DeviceSignInState.SignedIn -> Status(
@@ -279,9 +296,19 @@ private fun Status(text: String, loading: Boolean, isError: Boolean = false) {
     }
 }
 
-/** Denied or failed: the reason, and one button to start over, focused so OK presses it. */
+/** Signing in on the TV with an emailed code, for those who'd rather not use a phone. */
 @Composable
-private fun Ended(message: String, action: String, onAction: () -> Unit) {
+private fun UseEmailButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(onClick = onClick, modifier = modifier) {
+        Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.tv_sign_in_use_email))
+    }
+}
+
+/** Denied or failed: the reason, and a button to start over, focused so OK presses it. */
+@Composable
+private fun Ended(message: String, action: String, onAction: () -> Unit, onUseEmail: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(message) {
         try {
@@ -295,7 +322,10 @@ private fun Ended(message: String, action: String, onAction: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
-        Button(onClick = onAction, modifier = Modifier.focusRequester(focus)) { Text(action) }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(onClick = onAction, modifier = Modifier.focusRequester(focus)) { Text(action) }
+            UseEmailButton(onUseEmail)
+        }
     }
 }
 

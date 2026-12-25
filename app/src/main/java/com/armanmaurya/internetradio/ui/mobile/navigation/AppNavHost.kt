@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.ui.mobile.screens.edit.EditStationScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.AccountScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.LinkTvScreen
+import com.armanmaurya.internetradio.ui.shared.viewmodels.LinkTvViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
 import com.armanmaurya.internetradio.domain.account.model.AccountState
@@ -164,6 +166,7 @@ fun AppNavHost(
                     onReplaceStations = syncViewModel::replaceWithBackup,
                     onDontSync = syncViewModel::dontSync,
                     onBackupFailureShown = syncViewModel::backupFailureShown,
+                    onLinkTv = { navController.navigate(AppDestination.LinkTv.createRoute()) { launchSingleTop = true } },
                     onSignOut = accountViewModel::signOut,
                     onDeleteAccount = accountViewModel::deleteAccount,
                     onDeleteErrorShown = accountViewModel::clearDeleteError,
@@ -171,6 +174,30 @@ fun AppNavHost(
                     contentPadding = contentPadding
                 )
             }
+        }
+        composable(
+            route = AppDestination.LinkTv.route,
+            arguments = listOf(navArgument(LinkTvViewModel.ARG_CODE) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })
+        ) {
+            val linkTvViewModel: LinkTvViewModel = hiltViewModel()
+            val accountState by linkTvViewModel.accountState.collectAsStateWithLifecycle()
+            val linkState by linkTvViewModel.uiState.collectAsStateWithLifecycle()
+            LinkTvScreen(
+                accountState = accountState,
+                uiState = linkState,
+                onCodeChange = linkTvViewModel::setCode,
+                onLookUp = linkTvViewModel::lookUp,
+                onLink = linkTvViewModel::link,
+                onDeny = linkTvViewModel::deny,
+                onEditCode = linkTvViewModel::editCode,
+                onSignIn = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
+                onClose = { navController.popBackStack(AppDestination.LinkTv.route, inclusive = true) },
+                contentPadding = contentPadding
+            )
         }
         composable(AppDestination.LyricsProviders.route) {
             val settingsEntry = remember(it) { navController.getBackStackEntry(AppDestination.Settings.route) }
@@ -336,13 +363,19 @@ fun AppNavHost(
 
 /**
  * Opens the Account screen when sign-in completes, closing every sign-in step at once, so Back
- * returns to where sign-in started.
+ * returns to where sign-in started. Sign-in that "Link a TV" asked for goes back there instead.
  */
 @Composable
 private fun LeaveSignInWhenSignedIn(accountViewModel: AccountViewModel, navController: NavHostController) {
     val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
     LaunchedEffect(accountState) {
         if (accountState is AccountState.SignedIn) {
+            // "Link a TV" is only left for sign-in while signed out, so it is under it.
+            val fromLinkTv = runCatching { navController.getBackStackEntry(AppDestination.LinkTv.route) }.isSuccess
+            if (fromLinkTv) {
+                navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
+                return@LaunchedEffect
+            }
             navController.navigate(AppDestination.Account.route) {
                 popUpTo(AppDestination.SignIn.route) { inclusive = true }
                 launchSingleTop = true

@@ -764,14 +764,11 @@
     <string name="account_signed_in">Autentificat</string>
     <string name="account_sign_out">Deconectare</string>
     <string name="account_sign_out_title">Vrei să te deconectezi?</string>
-    <string name="account_email_title">Continuă prin e-mail</string>
     <string name="account_email_message">Îți vom trimite prin e-mail un cod de autentificare. Ești nou pe site? Îți vom crea un cont.</string>
     <string name="account_email_label">E-mail</string>
-    <string name="account_send_code">Trimite codul</string>
     <string name="account_code_title">Introdu codul</string>
     <string name="account_code_message">Am trimis un cod din 6 cifre către %1$s</string>
     <string name="account_code_wrong">Codul nu este corect. Încearcă din nou.</string>
-    <string name="account_verify">Verifică</string>
     <string name="account_resend">Trimite din nou codul</string>
     <string name="account_resend_in">Retrimite codul în %1$ds</string>
     <string name="account_change_email">Schimbă adresa de e-mail</string>

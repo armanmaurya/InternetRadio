@@ -7,6 +7,8 @@ import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
+import com.armanmaurya.internetradio.domain.account.model.LinkDeviceResult
+import com.armanmaurya.internetradio.domain.account.model.LookUpDeviceResult
 import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +49,8 @@ class DeviceSignInUseCaseTest {
             polledCodes += signIn.userCode
             return polls.removeAt(0)
         }
+        override suspend fun lookUpDevice(code: String): LookUpDeviceResult = LookUpDeviceResult.InvalidCode
+        override suspend fun linkDevice(code: String, approve: Boolean): LinkDeviceResult = LinkDeviceResult.InvalidCode
         override suspend fun signOut() {}
         override suspend fun deleteAccount() = DeleteAccountResult.Deleted
     }

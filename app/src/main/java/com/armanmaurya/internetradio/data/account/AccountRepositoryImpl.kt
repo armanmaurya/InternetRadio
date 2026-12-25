@@ -11,6 +11,10 @@ import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
+import com.armanmaurya.internetradio.domain.account.model.DeviceLinkRequest
+import com.armanmaurya.internetradio.domain.account.model.LinkCode
+import com.armanmaurya.internetradio.domain.account.model.LinkDeviceResult
+import com.armanmaurya.internetradio.domain.account.model.LookUpDeviceResult
 import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
@@ -24,6 +28,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -119,6 +125,38 @@ class AccountRepositoryImpl @Inject constructor(
             is CloudResult.Failed -> DeviceSignInPoll.Failed(result.error)
         }
 
+    override suspend fun lookUpDevice(code: String): LookUpDeviceResult =
+        when (val result = cloudClient.call { api.lookUpDevice(LinkCode.normalize(code)) }) {
+            is CloudResult.Success -> LookUpDeviceResult.Found(
+                DeviceLinkRequest(
+                    deviceName = result.value.deviceName.orEmpty(),
+                    code = LinkCode.normalize(result.value.userCode ?: code),
+                    expiresAt = result.value.expiresAt?.let(::parseInstant)
+                )
+            )
+            is CloudResult.Rejected ->
+                if (result.code == INVALID_USER_CODE) LookUpDeviceResult.InvalidCode
+                else LookUpDeviceResult.Failed(CloudError.Server)
+            is CloudResult.Failed -> LookUpDeviceResult.Failed(result.error)
+        }
+
+    override suspend fun linkDevice(code: String, approve: Boolean): LinkDeviceResult {
+        val request = ApproveDeviceRequest(LinkCode.normalize(code), approve)
+        return when (val result = cloudClient.send { api.approveDevice(request) }) {
+            is CloudResult.Success -> LinkDeviceResult.Done
+            is CloudResult.Rejected ->
+                if (result.code == INVALID_USER_CODE) LinkDeviceResult.InvalidCode
+                else LinkDeviceResult.Failed(CloudError.Server)
+            is CloudResult.Failed -> LinkDeviceResult.Failed(result.error)
+        }
+    }
+
+    private fun parseInstant(text: String): Long? = try {
+        OffsetDateTime.parse(text).toInstant().toEpochMilli()
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
     // Finishes even if the screen that asked is closed
     override suspend fun signOut() = withContext(NonCancellable) {
         val token = sessionStore.session.first()?.token
@@ -146,5 +184,6 @@ class AccountRepositoryImpl @Inject constructor(
     private companion object {
         /** The server's default, in case an answer leaves it out. */
         const val DEFAULT_INTERVAL_SECONDS = 5
+        const val INVALID_USER_CODE = "invalid_user_code"
     }
 }

@@ -764,14 +764,11 @@
     <string name="account_signed_in">Sesión iniciada</string>
     <string name="account_sign_out">Cerrar sesión</string>
     <string name="account_sign_out_title">¿Cerrar sesión?</string>
-    <string name="account_email_title">Continuar con correo electrónico</string>
     <string name="account_email_message">Te enviaremos un código de inicio de sesión por correo. ¿Eres nuevo aquí? Crearemos una cuenta para ti.</string>
     <string name="account_email_label">Correo electrónico</string>
-    <string name="account_send_code">Enviar código</string>
     <string name="account_code_title">Introduce el código</string>
     <string name="account_code_message">Hemos enviado un código de 6 dígitos a %1$s</string>
     <string name="account_code_wrong">El código no es correcto. Inténtalo de nuevo.</string>
-    <string name="account_verify">Verificar</string>
     <string name="account_resend">Reenviar código</string>
     <string name="account_resend_in">Reenviar código en %1$ds</string>
     <string name="account_change_email">Cambiar correo electrónico</string>

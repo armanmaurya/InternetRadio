@@ -8,6 +8,9 @@ import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.domain.account.model.DeleteAccountResult
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
+import com.armanmaurya.internetradio.domain.account.model.DeviceLinkRequest
+import com.armanmaurya.internetradio.domain.account.model.LinkDeviceResult
+import com.armanmaurya.internetradio.domain.account.model.LookUpDeviceResult
 import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
@@ -239,5 +242,50 @@ class AccountRepositoryImplTest {
         store.save("u1", "me@mail.com", "secret-token")
         assertFalse(store.session.first().toString().contains("secret-token"))
         assertFalse(repositoryFor("").isAvailable)
+    }
+
+    @Test
+    fun `linking a TV looks its code up, then approves or denies it, signed in`() = runBlocking {
+        store.save("u1", "me@mail.com", "t1")
+        reply(200, """{"device_name":"Living room TV","user_code":"WDJB-MJHT","expires_at":"2026-12-25T10:15:00+05:30"}""")
+        assertEquals(
+            LookUpDeviceResult.Found(DeviceLinkRequest("Living room TV", "WDJBMJHT", 1_798_173_900_000L)),
+            repository.lookUpDevice("wdjb mjht")
+        )
+        val lookup = nextRequest()
+        assertEquals("/v1/auth/device/WDJBMJHT", lookup.url.encodedPath)
+        assertEquals("Bearer t1", lookup.headers["Authorization"])
+
+        reply(204)
+        assertEquals(LinkDeviceResult.Done, repository.linkDevice("WDJB-MJHT", approve = true))
+        val approve = nextRequest()
+        assertEquals("/v1/auth/device/approve", approve.url.encodedPath)
+        assertEquals("""{"user_code":"WDJBMJHT","approve":true}""", approve.body!!.utf8())
+
+        reply(204)
+        assertEquals(LinkDeviceResult.Done, repository.linkDevice("WDJBMJHT", approve = false))
+        assertEquals("""{"user_code":"WDJBMJHT","approve":false}""", nextRequest().body!!.utf8())
+    }
+
+    @Test
+    fun `a TV code that is wrong, used or expired is told apart from other problems`() = runBlocking {
+        store.save("u1", "me@mail.com", "t1")
+        reply(404, error("invalid_user_code"))
+        assertEquals(LookUpDeviceResult.InvalidCode, repository.lookUpDevice("WDJBMJHT"))
+        reply(404, error("invalid_user_code"))
+        assertEquals(LinkDeviceResult.InvalidCode, repository.linkDevice("WDJBMJHT", approve = true))
+        reply(429, error("rate_limited"), "Retry-After" to "60")
+        assertEquals(LookUpDeviceResult.Failed(CloudError.TooManyRequests(60)), repository.lookUpDevice("WDJBMJHT"))
+        reply(400, error("invalid_request"))
+        assertEquals(LinkDeviceResult.Failed(CloudError.Server), repository.linkDevice("WDJBMJHT", approve = true))
+    }
+
+    @Test
+    fun `a missing or odd expiry still finds the TV`() = runBlocking {
+        reply(200, """{"device_name":"TV","user_code":"WDJB-MJHT","expires_at":"soon"}""")
+        assertEquals(
+            LookUpDeviceResult.Found(DeviceLinkRequest("TV", "WDJBMJHT", null)),
+            repository.lookUpDevice("WDJBMJHT")
+        )
     }
 }

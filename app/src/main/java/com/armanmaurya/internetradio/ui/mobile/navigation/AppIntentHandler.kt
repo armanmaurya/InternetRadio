@@ -74,7 +74,16 @@ fun AppIntentHandler(
 
     LaunchedEffect(Unit) {
         intentFlow.collect { intent ->
-            if (intent.action == ShortcutController.ACTION_PLAY_STATION) {
+            val linkCode = linkTvCode(intent)
+            if (linkCode != null) {
+                // Handled once, so turning the phone doesn't open it again.
+                intent.action = null
+                intent.data = null
+                navController.navigate(AppDestination.LinkTv.createRoute(linkCode)) {
+                    popUpTo(AppDestination.LinkTv.route) { inclusive = true }
+                    launchSingleTop = true
+                }
+            } else if (intent.action == ShortcutController.ACTION_PLAY_STATION) {
                 intent.action = null
                 playerViewModel.markShortcutPlaybackInitiated()
                 // Older shortcuts also carry a station JSON copy; shortcuts only play library stations, so it is ignored
@@ -122,3 +131,18 @@ fun AppIntentHandler(
         }
     }
 }
+
+/**
+ * The code in a link to the server's device page, as the TV's QR code is, such as
+ * https://api.radiocloudnetwork.com/device?code=WDJBMJHT. Empty if the link has no code; null
+ * for anything else.
+ */
+internal fun linkTvCode(intent: Intent): String? {
+    if (intent.action != Intent.ACTION_VIEW) return null
+    val uri = intent.data ?: return null
+    if (uri.scheme != "http" && uri.scheme != "https") return null
+    if (uri.path?.trimEnd('/') != DEVICE_PATH) return null
+    return uri.getQueryParameter("code").orEmpty()
+}
+
+private const val DEVICE_PATH = "/device"

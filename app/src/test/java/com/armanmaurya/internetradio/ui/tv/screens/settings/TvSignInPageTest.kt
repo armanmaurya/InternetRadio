@@ -44,6 +44,7 @@ class TvSignInPageTest {
                 onStart = { events += "start" },
                 onStop = { events += "stop" },
                 onRestart = { events += "restart" },
+                onUseEmail = { events += "email" },
                 onDone = { events += "done" }
             )
         }

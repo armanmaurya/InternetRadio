@@ -80,7 +80,7 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 
 /** Sub-pages opened from the main settings list, Google TV style (drill in, Back returns). */
 private enum class SettingsPage {
-    SIGN_IN, SIGN_OUT, SYNC_CHOICE,
+    SIGN_IN, SIGN_IN_EMAIL, SIGN_IN_CODE, SIGN_OUT, SYNC_CHOICE,
     COLOR, SCREENSAVER, DEFAULT_TAB, TRACK_HISTORY_LIMIT, RECENT_LIMIT, EQUALIZER, MAX_RETRY, VOLUME_BOOST_WARNING, IMPORT, EXPORT, IMPORT_SOURCE
 }
 
@@ -184,10 +184,36 @@ fun SettingsScreen(
         syncViewModel.backupFailureShown()
     }
 
+    // Signing in with email: the code page opens once a code is on its way, and the pages close
+    // once signed in.
+    val emailSignIn by accountViewModel.uiState.collectAsState()
+    LaunchedEffect(accountViewModel) {
+        accountViewModel.codeSent.collect {
+            if (openPage == SettingsPage.SIGN_IN_EMAIL) openPage = SettingsPage.SIGN_IN_CODE
+        }
+    }
+    val signedInText = signedInEmail?.let { stringResource(R.string.tv_sign_in_done, it) }
+    LaunchedEffect(signedInEmail) {
+        if (signedInEmail != null &&
+            (openPage == SettingsPage.SIGN_IN_EMAIL || openPage == SettingsPage.SIGN_IN_CODE)
+        ) {
+            Toast.makeText(context, signedInText, Toast.LENGTH_LONG).show()
+            returnFocusTo = SettingsPage.SIGN_IN
+            openPage = null
+        }
+    }
+
     BackHandler(enabled = openPage != null) {
-        if (openPage == SettingsPage.IMPORT) importViewModel.cancel()
-        if (openPage == SettingsPage.EXPORT) exportViewModel.cancel()
-        closePage()
+        when (openPage) {
+            // Back steps through signing in with email, to the QR code it started from.
+            SettingsPage.SIGN_IN_CODE -> openPage = SettingsPage.SIGN_IN_EMAIL
+            SettingsPage.SIGN_IN_EMAIL -> openPage = SettingsPage.SIGN_IN
+            else -> {
+                if (openPage == SettingsPage.IMPORT) importViewModel.cancel()
+                if (openPage == SettingsPage.EXPORT) exportViewModel.cancel()
+                closePage()
+            }
+        }
     }
 
     when (val page = openPage) {
@@ -235,7 +261,22 @@ fun SettingsScreen(
             onStart = deviceSignInViewModel::start,
             onStop = deviceSignInViewModel::stop,
             onRestart = deviceSignInViewModel::restart,
+            onUseEmail = { openPage = SettingsPage.SIGN_IN_EMAIL },
             onDone = ::closePage
+        )
+
+        SettingsPage.SIGN_IN_EMAIL -> TvEmailSignInPage(
+            uiState = emailSignIn,
+            onEmailChange = accountViewModel::setEmail,
+            onSendCode = accountViewModel::sendCode
+        )
+
+        SettingsPage.SIGN_IN_CODE -> TvEmailCodePage(
+            uiState = emailSignIn,
+            onCodeChange = accountViewModel::setCode,
+            onVerify = accountViewModel::verifyCode,
+            onResend = accountViewModel::resendCode,
+            onChangeEmail = { openPage = SettingsPage.SIGN_IN_EMAIL }
         )
 
         SettingsPage.SIGN_OUT -> {

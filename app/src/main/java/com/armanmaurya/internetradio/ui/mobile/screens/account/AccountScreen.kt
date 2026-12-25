@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -76,6 +77,7 @@ fun AccountScreen(
     onReplaceStations: (Uri) -> Unit,
     onDontSync: () -> Unit,
     onBackupFailureShown: () -> Unit,
+    onLinkTv: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onDeleteErrorShown: () -> Unit,
@@ -148,6 +150,14 @@ fun AccountScreen(
                     onReplace = onReplaceStations,
                     onDontSync = onDontSync,
                     onBackupFailureShown = onBackupFailureShown
+                )
+                Spacer(Modifier.height(16.dp))
+                AccountRow(
+                    title = stringResource(R.string.link_tv_title),
+                    subtitle = stringResource(R.string.link_tv_row_subtitle),
+                    icon = Icons.Default.Tv,
+                    shape = RoundedCornerShape(24.dp),
+                    onClick = onLinkTv
                 )
                 Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -6,6 +6,8 @@ import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
+import com.armanmaurya.internetradio.domain.account.model.LinkDeviceResult
+import com.armanmaurya.internetradio.domain.account.model.LookUpDeviceResult
 import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
 import kotlinx.coroutines.flow.Flow
 
@@ -25,6 +27,12 @@ interface AccountRepository {
 
     /** Asks whether [signIn] was approved, and signs in if it was. */
     suspend fun pollDeviceSignIn(signIn: DeviceSignIn): DeviceSignInPoll
+
+    /** Finds the device that shows [code], so the user can check it before linking it. */
+    suspend fun lookUpDevice(code: String): LookUpDeviceResult
+
+    /** Signs the device showing [code] in to this account if [approve], or turns it away. */
+    suspend fun linkDevice(code: String, approve: Boolean): LinkDeviceResult
 
     /** Signs out on this device right away, even offline. */
     suspend fun signOut()

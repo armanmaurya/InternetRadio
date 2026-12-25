@@ -9,6 +9,8 @@ import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignIn
 import com.armanmaurya.internetradio.domain.account.model.DeviceSignInPoll
 import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResult
+import com.armanmaurya.internetradio.domain.account.model.LinkDeviceResult
+import com.armanmaurya.internetradio.domain.account.model.LookUpDeviceResult
 import com.armanmaurya.internetradio.domain.account.repository.AccountRepository
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import kotlinx.coroutines.Dispatchers
@@ -197,6 +199,8 @@ private class FakeAccountRepository : AccountRepository {
     override suspend fun startDeviceSignIn(): StartDeviceSignInResult = StartDeviceSignInResult.Failed(CloudError.Server)
     override suspend fun pollDeviceSignIn(signIn: DeviceSignIn): DeviceSignInPoll = DeviceSignInPoll.Expired
 
+    override suspend fun lookUpDevice(code: String): LookUpDeviceResult = LookUpDeviceResult.InvalidCode
+    override suspend fun linkDevice(code: String, approve: Boolean): LinkDeviceResult = LinkDeviceResult.InvalidCode
     override suspend fun signOut() {
         state.value = AccountState.SignedOut
     }

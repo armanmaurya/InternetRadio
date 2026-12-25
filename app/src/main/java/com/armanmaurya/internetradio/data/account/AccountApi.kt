@@ -5,8 +5,10 @@ import com.google.gson.annotations.SerializedName
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 interface AccountApi {
     @POST("v1/auth/code")
@@ -29,7 +31,28 @@ interface AccountApi {
     /** Answers like [verifyCode] once the sign-in is approved, and with an error code until then. */
     @POST("v1/auth/device/token")
     suspend fun pollDeviceSignIn(@Body request: DeviceTokenRequest): Response<VerifyCodeResponse>
+
+    /** The device showing [userCode], for the signed-in user to check before linking it. */
+    @GET("v1/auth/device/{user_code}")
+    suspend fun lookUpDevice(@Path("user_code") userCode: String): Response<DeviceLookupResponse>
+
+    /** Approves or denies the device showing the code; its next poll then gets its answer. */
+    @POST("v1/auth/device/approve")
+    suspend fun approveDevice(@Body request: ApproveDeviceRequest): Response<Unit>
 }
+
+@Keep
+data class DeviceLookupResponse(
+    @SerializedName("device_name") val deviceName: String?,
+    @SerializedName("user_code") val userCode: String?,
+    @SerializedName("expires_at") val expiresAt: String?
+)
+
+@Keep
+data class ApproveDeviceRequest(
+    @SerializedName("user_code") val userCode: String,
+    @SerializedName("approve") val approve: Boolean
+)
 
 @Keep
 data class DeviceSignInRequest(@SerializedName("device_name") val deviceName: String)

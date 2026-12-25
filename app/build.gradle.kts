@@ -1,3 +1,4 @@
+import java.net.URI
 import java.nio.file.Files
 
 plugins {
@@ -5,6 +6,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     id("com.google.dagger.hilt.android")
+}
+
+/**
+ * The server's device page, which the TV's QR code links to, opens "Link a TV" in the phone app.
+ * Release links are verified against the server's assetlinks.json, so they skip the chooser.
+ */
+fun com.android.build.api.dsl.ApplicationBuildType.linkTvPlaceholders(cloudUrl: String) {
+    val uri = URI(cloudUrl)
+    manifestPlaceholders["linkTvScheme"] = uri.scheme
+    manifestPlaceholders["linkTvHost"] = uri.host
 }
 
 android {
@@ -93,6 +104,7 @@ android {
             // "adb reverse tcp:8080 tcp:8080" and build with -PcloudUrl=http://localhost:8080
             val cloudUrl = providers.gradleProperty("cloudUrl").getOrElse("http://10.0.2.2:8080")
             buildConfigField("String", "CLOUD_URL", "\"$cloudUrl\"")
+            linkTvPlaceholders(cloudUrl)
         }
         create("nightly") {
             initWith(getByName("release"))
@@ -104,6 +116,7 @@ android {
         release {
             // The production server. Nightly builds start from release, so they use it too.
             buildConfigField("String", "CLOUD_URL", "\"https://api.radiocloudnetwork.com\"")
+            linkTvPlaceholders("https://api.radiocloudnetwork.com")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -144,6 +144,7 @@ class SignInScreensTest {
                 onReplaceStations = {},
                 onDontSync = {},
                 onBackupFailureShown = {},
+                onLinkTv = {},
                 onSignOut = { done += "sign out" },
                 onDeleteAccount = { done += "delete" },
                 onDeleteErrorShown = {},
