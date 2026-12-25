@@ -94,6 +94,7 @@ class PlayerViewModel @Inject constructor(
     private val stopRecordingUseCase: StopRecordingUseCase,
     private val recordingRepository: com.armanmaurya.internetradio.domain.repository.RecordingRepository,
     private val lyricsRepository: com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository,
+    private val observeLyrics: com.armanmaurya.internetradio.domain.lyrics.usecase.ObserveLyricsUseCase,
     private val playerLayoutRepository: com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository,
     retryStateTracker: RetryStateTracker
 ) : ViewModel() {
@@ -167,34 +168,22 @@ class PlayerViewModel @Inject constructor(
                 } else {
                     emit(LyricsUiState.Loading)
                     val query = LyricsQuery(effectiveTrack, effectiveArtist)
-                    val searchResult = lyricsRepository.search(query)
-                    if (searchResult is LyricsSearchResult.Unavailable) {
-                        emit(LyricsUiState.Error)
-                        return@flow
-                    }
-
-                    val candidates = (searchResult as? LyricsSearchResult.Found)?.candidates.orEmpty()
-                    val chosenLyrics = if (data.selectedProviderId != null) {
-                        val matching = candidates.firstOrNull { it.providerInfo.id.equals(data.selectedProviderId, ignoreCase = true) }
-                        matching ?: lyricsRepository.getFromProvider(data.selectedProviderId, query)
-                    } else {
-                        (searchResult as? LyricsSearchResult.Found)?.selected
-                    }
-
-                    if (chosenLyrics != null) {
-                        val stationUuid = playbackSession.value.currentStation?.stationUuid
-                        val currentTitle = effectiveTrack
-                        if (stationUuid != null && currentTitle != null && chosenLyrics.locator != null) {
-                            trackHistoryRepository.updateLyricsLocatorByTitle(stationUuid, currentTitle, chosenLyrics.locator)
+                    var shownLyrics: Lyrics? = null
+                    observeLyrics(query, data.selectedProviderId).collect { result ->
+                        when (result) {
+                            is LyricsSearchResult.Found -> {
+                                shownLyrics = result.selected
+                                emit(LyricsUiState.Success(result.selected, result.candidates))
+                            }
+                            LyricsSearchResult.NotFound -> emit(LyricsUiState.NotAvailable)
+                            LyricsSearchResult.Unavailable -> emit(LyricsUiState.Error)
                         }
-                        val allCandidates = if (candidates.none { it.providerInfo.id.equals(chosenLyrics.providerInfo.id, ignoreCase = true) }) {
-                            candidates + chosenLyrics
-                        } else {
-                            candidates
-                        }
-                        emit(LyricsUiState.Success(chosenLyrics, allCandidates))
-                    } else {
-                        emit(LyricsUiState.NotAvailable)
+                    }
+                    // Remember which lyrics this play settled on, once the search is done.
+                    val locator = shownLyrics?.locator
+                    val stationUuid = playbackSession.value.currentStation?.stationUuid
+                    if (stationUuid != null && locator != null) {
+                        trackHistoryRepository.updateLyricsLocatorByTitle(stationUuid, effectiveTrack, locator)
                     }
                 }
             }

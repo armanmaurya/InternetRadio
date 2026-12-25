@@ -11,10 +11,14 @@ import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
 import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,30 +45,41 @@ class LyricsRepositoryImpl @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?) = size > CACHE_SIZE
     }
 
-    override suspend fun search(query: LyricsQuery): LyricsSearchResult =
+    override suspend fun search(query: LyricsQuery): LyricsSearchResult = observe(query).last()
+
+    override fun observe(query: LyricsQuery): Flow<LyricsSearchResult> = channelFlow {
         try {
-            searchAllProviders(query)
+            searchAllProviders(query) { send(it) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Lyrics search failed for '${query.trackTitle}': ${e.message}")
-            LyricsSearchResult.Unavailable
+            send(LyricsSearchResult.Unavailable)
         }
+    }
 
-    private suspend fun searchAllProviders(rawQuery: LyricsQuery): LyricsSearchResult {
+    private suspend fun searchAllProviders(
+        rawQuery: LyricsQuery,
+        report: suspend (LyricsSearchResult) -> Unit
+    ) {
         val cleanedTrack = TrackSanitizer.sanitizeTrackInfo(rawQuery.trackTitle)
-        if (cleanedTrack.isBlank()) return LyricsSearchResult.NotFound
+        if (cleanedTrack.isBlank()) {
+            report(LyricsSearchResult.NotFound)
+            return
+        }
         val cleanedArtist = rawQuery.artistName?.let { TrackSanitizer.sanitizeTrackInfo(it) }
         val key = "${cleanedTrack.lowercase()}|${cleanedArtist?.lowercase().orEmpty()}"
 
         when (val entry = cachedLookup(key)) {
             is CacheEntry.Found -> {
                 Log.d(TAG, "Cache HIT for '$key' -> [${entry.lyrics.providerInfo.displayName}] (${entry.allCandidates.size} candidates)")
-                return LyricsSearchResult.Found(entry.lyrics, entry.allCandidates)
+                report(LyricsSearchResult.Found(entry.lyrics, entry.allCandidates))
+                return
             }
             is CacheEntry.NotFound -> {
                 Log.d(TAG, "Cache HIT (not found) for '$key'")
-                return LyricsSearchResult.NotFound
+                report(LyricsSearchResult.NotFound)
+                return
             }
             null -> Unit
         }
@@ -89,78 +104,79 @@ class LyricsRepositoryImpl @Inject constructor(
 
         Log.d(TAG, "Active providers (parallel query): ${sortedProviders.map { it.info.displayName }}")
 
-        val candidates = coroutineScope {
-            sortedProviders.mapIndexed { index, provider ->
-                async {
-                    try {
-                        Log.d(TAG, "Querying provider [${provider.info.displayName}]...")
-                        val result = withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
-                            provider.searchLyrics(query)
-                        }
-                        if (result != null) {
-                            Log.d(TAG, "Provider [${provider.info.displayName}] returned (hasWordSync=${result.hasWordSync}, syncedLines=${result.syncedLyrics?.size ?: 0}, isPlain=${!result.plainLyrics.isNullOrBlank()})")
-                            CandidateResult(index, provider, result)
-                        } else {
-                            Log.d(TAG, "Provider [${provider.info.displayName}] had no lyrics or timed out.")
-                            null
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: LyricsFetchException) {
-                        Log.w(TAG, "Provider [${provider.info.displayName}] failed: ${e.message}")
-                        null
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Provider [${provider.info.displayName}] error: ${e.message}")
-                        null
+        // Answers arrive in any order; each usable one is reported with the best match so far, so the
+        // UI can show lyrics right away and switch when a better kind (word > line > plain) or a
+        // higher-ranked provider of the same kind answers.
+        val candidates = mutableListOf<CandidateResult>()
+        val lock = Mutex()
+        coroutineScope {
+            sortedProviders.forEachIndexed { index, provider ->
+                launch {
+                    val lyrics = queryProvider(provider, query) ?: return@launch
+                    lock.withLock {
+                        candidates += CandidateResult(index, provider, lyrics)
+                        candidates.sortBy { it.index }
+                        report(LyricsSearchResult.Found(bestOf(candidates), candidates.map { it.lyrics }))
                     }
                 }
-            }.awaitAll().filterNotNull()
+            }
         }
 
-        // Compare all responses:
-        // Tier 0: Word-Synced lyrics (highest quality)
-        // Tier 1: Line-Synced lyrics
-        // Tier 2: Plain lyrics
-        // Tie-breaker within each tier: User priority order (lowest index)
-        val bestCandidate = candidates
-            .filter { it.lyrics.hasWordSync || !it.lyrics.syncedLyrics.isNullOrEmpty() || !it.lyrics.plainLyrics.isNullOrBlank() }
-            .minWithOrNull(
-                compareBy(
-                    { candidate ->
-                        when {
-                            candidate.lyrics.hasWordSync -> 0
-                            !candidate.lyrics.syncedLyrics.isNullOrEmpty() -> 1
-                            else -> 2
-                        }
-                    },
-                    { candidate -> candidate.index }
-                )
-            )
-
-        val allCandidatesList = candidates
-            .map { it.lyrics }
-            .filter { it.hasWordSync || !it.syncedLyrics.isNullOrEmpty() || !it.plainLyrics.isNullOrBlank() }
-
-        val finalLyrics = bestCandidate?.lyrics
+        val finalLyrics = candidates.takeIf { it.isNotEmpty() }?.let { bestOf(it) }
         if (finalLyrics != null) {
-            val syncType = when {
-                finalLyrics.hasWordSync -> "word-synced"
-                !finalLyrics.syncedLyrics.isNullOrEmpty() -> "line-synced"
-                else -> "plain"
-            }
-            Log.i(TAG, "SUCCESS: Selected best $syncType lyrics from [${finalLyrics.providerInfo.displayName}]. Locator: ${finalLyrics.locator}")
+            Log.i(TAG, "SUCCESS: Selected best ${finalLyrics.syncKind()} lyrics from [${finalLyrics.providerInfo.displayName}]. Locator: ${finalLyrics.locator}")
         } else {
             Log.w(TAG, "No lyrics found from any provider for '$cleanedTrack'")
         }
 
         synchronized(cache) {
-            cache[key] = if (finalLyrics != null) CacheEntry.Found(finalLyrics, allCandidatesList) else CacheEntry.NotFound(System.currentTimeMillis())
+            cache[key] = if (finalLyrics != null) {
+                CacheEntry.Found(finalLyrics, candidates.map { it.lyrics })
+            } else {
+                CacheEntry.NotFound(System.currentTimeMillis())
+            }
         }
-        return if (finalLyrics != null) {
-            LyricsSearchResult.Found(finalLyrics, allCandidatesList)
-        } else {
-            LyricsSearchResult.NotFound
+        if (finalLyrics == null) report(LyricsSearchResult.NotFound)
+    }
+
+    /** One provider's usable answer, or null when it has none, fails or times out. */
+    private suspend fun queryProvider(provider: LyricsProvider, query: LyricsQuery): Lyrics? =
+        try {
+            Log.d(TAG, "Querying provider [${provider.info.displayName}]...")
+            val result = withTimeoutOrNull(SEARCH_TIMEOUT_MS) { provider.searchLyrics(query) }
+            if (result != null) {
+                Log.d(TAG, "Provider [${provider.info.displayName}] returned (hasWordSync=${result.hasWordSync}, syncedLines=${result.syncedLyrics?.size ?: 0}, isPlain=${!result.plainLyrics.isNullOrBlank()})")
+            } else {
+                Log.d(TAG, "Provider [${provider.info.displayName}] had no lyrics or timed out.")
+            }
+            result?.takeIf { it.isUsable() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: LyricsFetchException) {
+            Log.w(TAG, "Provider [${provider.info.displayName}] failed: ${e.message}")
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "Provider [${provider.info.displayName}] error: ${e.message}")
+            null
         }
+
+    /** Word-synced beats line-synced beats plain; within a kind, the user's provider order decides. */
+    private fun bestOf(candidates: List<CandidateResult>): Lyrics =
+        candidates.minWith(compareBy({ it.lyrics.syncTier() }, { it.index })).lyrics
+
+    private fun Lyrics.isUsable(): Boolean =
+        hasWordSync || !syncedLyrics.isNullOrEmpty() || !plainLyrics.isNullOrBlank()
+
+    private fun Lyrics.syncTier(): Int = when {
+        hasWordSync -> 0
+        !syncedLyrics.isNullOrEmpty() -> 1
+        else -> 2
+    }
+
+    private fun Lyrics.syncKind(): String = when (syncTier()) {
+        0 -> "word-synced"
+        1 -> "line-synced"
+        else -> "plain"
     }
 
     override suspend fun getFromProvider(providerId: String, query: LyricsQuery): Lyrics? {

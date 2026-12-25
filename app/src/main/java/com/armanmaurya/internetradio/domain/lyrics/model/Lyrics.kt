@@ -13,14 +13,35 @@ data class Lyrics(
 ) {
     /**
      * A synced lyric line. [words] is present only for word-synced lyrics (LRCLIB Lyricsfile, etc.);
-     * joining their texts gives [text].
+     * joining their texts gives [text]. [backgroundWords] are backing vocals sung over or after the
+     * line, with their own timing (Apple-style TTML); they are not part of [text].
      */
     data class Line(
         val timestampMs: Long,
         val text: String,
         val endMs: Long? = null,
-        val words: List<Word>? = null
-    )
+        val words: List<Word>? = null,
+        val backgroundWords: List<Word>? = null
+    ) {
+        /** The backing vocals as text, or null when the line has none. */
+        val backgroundText: String?
+            get() = backgroundWords?.joinToString("") { it.text }?.trim()?.takeIf { it.isNotEmpty() }
+
+        /** [text] plus any backing vocals in brackets, for plain text and LRC files. */
+        val textWithBackground: String
+            get() = backgroundText?.let { "$text ($it)" } ?: text
+
+        /** The backing vocals as a timed line of their own, or null when the line has none. */
+        fun backgroundLine(): Line? {
+            val words = backgroundWords?.takeIf { it.isNotEmpty() } ?: return null
+            return Line(
+                timestampMs = words.first().startMs,
+                text = backgroundText ?: return null,
+                endMs = words.last().endMs,
+                words = words
+            )
+        }
+    }
 
     /** A timed word (or segment) inside a lyric line. [text] includes its trailing space, if any. */
     data class Word(val startMs: Long, val endMs: Long?, val text: String)
@@ -48,7 +69,7 @@ data class Lyrics(
             val min = totalSec / 60
             val sec = totalSec % 60
             val cs = (line.timestampMs % 1000) / 10
-            sb.append(String.format(java.util.Locale.US, "[%02d:%02d.%02d]%s\n", min, sec, cs, line.text))
+            sb.append(String.format(java.util.Locale.US, "[%02d:%02d.%02d]%s\n", min, sec, cs, line.textWithBackground))
         }
         return sb.toString()
     }
@@ -58,7 +79,7 @@ data class Lyrics(
      */
     fun toPlainContent(): String {
         if (!plainLyrics.isNullOrBlank()) return plainLyrics
-        return syncedLyrics?.joinToString("\n") { it.text }.orEmpty()
+        return syncedLyrics?.joinToString("\n") { it.textWithBackground }.orEmpty()
     }
 }
 

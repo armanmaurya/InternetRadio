@@ -96,7 +96,7 @@ class UnisonLyricsProvider @Inject constructor(
             else -> null
         }
 
-        val plain = parsedLines?.joinToString("\n") { it.text } ?: rawLyrics
+        val plain = parsedLines?.joinToString("\n") { it.textWithBackground } ?: rawLyrics
         val token = id?.toString() ?: "$queryTrack|${queryArtist.orEmpty()}"
 
         return Lyrics(

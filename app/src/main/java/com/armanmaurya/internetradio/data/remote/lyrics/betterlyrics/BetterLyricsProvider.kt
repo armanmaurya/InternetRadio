@@ -38,7 +38,7 @@ class BetterLyricsProvider @Inject constructor(
 
         return try {
             val response = betterLyricsApi.getLyrics(song = cleanedTrack, artist = cleanedArtist)
-            val result = response.data?.toLyrics(cleanedTrack, cleanedArtist)
+            val result = response.toLyrics(cleanedTrack, cleanedArtist)
             if (result != null) {
                 Log.i("LyricsEngine", "[Better Lyrics] Found lyrics (syncedLines=${result.syncedLyrics?.size ?: 0})")
             } else {
@@ -67,7 +67,7 @@ class BetterLyricsProvider @Inject constructor(
 
         return try {
             val response = betterLyricsApi.getLyrics(song = track, artist = artist)
-            response.data?.toLyrics(track, artist)
+            response.toLyrics(track, artist)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -80,20 +80,21 @@ class BetterLyricsProvider @Inject constructor(
         }
     }
 
-    private fun BetterLyricsData.toLyrics(queryTrack: String, queryArtist: String?): Lyrics? {
-        val rawLyrics = lyrics?.trim() ?: return null
-        if (rawLyrics.isBlank()) return null
+    private fun BetterLyricsResponse.toLyrics(queryTrack: String, queryArtist: String?): Lyrics? {
+        val rawLyrics = document ?: return null
 
-        val isTtml = format.equals("ttml", ignoreCase = true) || rawLyrics.startsWith("<")
-        val isLrc = format.equals("lrc", ignoreCase = true) || rawLyrics.startsWith("[")
+        val isTtml = rawLyrics.startsWith("<")
+        val isLrc = rawLyrics.startsWith("[")
 
         val parsedLines = when {
             isTtml -> TtmlParser.parse(rawLyrics).takeIf { it.isNotEmpty() }
             isLrc -> LrcParser.parseLrc(rawLyrics).takeIf { it.isNotEmpty() }
             else -> null
         }
+        // A TTML document that didn't parse has no readable text to fall back on.
+        if (isTtml && parsedLines == null) return null
 
-        val plain = parsedLines?.joinToString("\n") { it.text } ?: rawLyrics
+        val plain = parsedLines?.joinToString("\n") { it.textWithBackground } ?: rawLyrics
         val token = "$queryTrack|${queryArtist.orEmpty()}"
 
         return Lyrics(
@@ -102,8 +103,8 @@ class BetterLyricsProvider @Inject constructor(
             rawLrc = if (parsedLines != null && isLrc) rawLyrics else null,
             providerInfo = info,
             locatorToken = token,
-            trackTitle = song ?: queryTrack,
-            artistName = artist ?: queryArtist
+            trackTitle = queryTrack,
+            artistName = queryArtist
         )
     }
 

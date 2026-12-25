@@ -12,6 +12,7 @@ import com.armanmaurya.internetradio.domain.model.RecordingFolder
 import com.armanmaurya.internetradio.domain.model.RecordingTrack
 import com.armanmaurya.internetradio.domain.lyrics.model.LyricsSearchResult
 import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
+import com.armanmaurya.internetradio.domain.lyrics.usecase.ObserveLyricsUseCase
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.usecase.recording.DeleteRecordingUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.GetRecordingFoldersUseCase
@@ -76,6 +77,7 @@ class RecordingPlayerViewModel @Inject constructor(
     private val deleteRecordingUseCase: DeleteRecordingUseCase,
     private val recordingRepository: RecordingRepository,
     private val lyricsRepository: LyricsRepository,
+    private val observeLyrics: ObserveLyricsUseCase,
     private val playerLayoutRepository: com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository
 ) : ViewModel() {
 
@@ -163,29 +165,12 @@ class RecordingPlayerViewModel @Inject constructor(
                 } else {
                     emit(LyricsUiState.Loading)
                     val query = LyricsQuery(effectiveTitle, effectiveArtist)
-                    val searchResult = lyricsRepository.search(query)
-                    if (searchResult is LyricsSearchResult.Unavailable) {
-                        emit(LyricsUiState.Error)
-                        return@flow
-                    }
-
-                    val candidates = (searchResult as? LyricsSearchResult.Found)?.candidates.orEmpty()
-                    val chosen = if (key.selectedProviderId != null) {
-                        candidates.firstOrNull { it.providerInfo.id.equals(key.selectedProviderId, ignoreCase = true) }
-                            ?: lyricsRepository.getFromProvider(key.selectedProviderId, query)
-                    } else {
-                        (searchResult as? LyricsSearchResult.Found)?.selected
-                    }
-
-                    if (chosen != null) {
-                        val allCandidates = if (candidates.none { it.providerInfo.id.equals(chosen.providerInfo.id, ignoreCase = true) }) {
-                            candidates + chosen
-                        } else {
-                            candidates
+                    observeLyrics(query, key.selectedProviderId).collect { result ->
+                        when (result) {
+                            is LyricsSearchResult.Found -> emit(LyricsUiState.Success(result.selected, result.candidates))
+                            LyricsSearchResult.NotFound -> emit(LyricsUiState.NotAvailable)
+                            LyricsSearchResult.Unavailable -> emit(LyricsUiState.Error)
                         }
-                        emit(LyricsUiState.Success(chosen, allCandidates))
-                    } else {
-                        emit(LyricsUiState.NotAvailable)
                     }
                 }
             }

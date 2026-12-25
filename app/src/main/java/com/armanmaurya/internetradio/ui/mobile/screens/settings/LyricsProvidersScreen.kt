@@ -57,6 +57,7 @@ data class LyricsProviderUiModel(
 val ALL_LYRICS_PROVIDERS = listOf(
     LyricsProviderUiModel("betterlyrics", "Better Lyrics", "Time-synced TTML & word-level lyrics"),
     LyricsProviderUiModel("unison", "Unison", "Crowdsourced community-timed lyrics"),
+    LyricsProviderUiModel("lrcred", "lrc.red", "Word-synced lyrics archive matched by recording"),
     LyricsProviderUiModel("lyricsplus", "LyricsPlus", "Multi-source synchronized lyrics relay"),
     LyricsProviderUiModel("kugou", "KuGou", "Large library with time-synced LRC files"),
     LyricsProviderUiModel("lrclib", "LRCLIB", "Open-source synced and plain lyrics database")

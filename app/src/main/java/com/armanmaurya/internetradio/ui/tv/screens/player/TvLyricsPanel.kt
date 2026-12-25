@@ -1,6 +1,7 @@
 package com.armanmaurya.internetradio.ui.tv.screens.player
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -70,6 +71,7 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.domain.lyrics.model.startedWordCount
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
@@ -259,8 +261,23 @@ private fun SyncedLyrics(
         isFollowPaused = false
     }
 
+    // Better lyrics can replace these mid-song: hide the swap behind a short fade and open at the
+    // line being sung. A new song simply starts at the top.
+    val contentAlpha = remember { Animatable(1f) }
+    var shownLines by remember { mutableStateOf(lines) }
     LaunchedEffect(lines, trackStartTime) {
-        listState.scrollToItem(0)
+        val isReplacement = shownLines !== lines
+        shownLines = lines
+        if (isReplacement) contentAlpha.snapTo(0f)
+        currentTimeMs = getCurrentPosition() - trackStartTime
+        val songTime = currentTimeMs + syncOffsetMs
+        val index = lines.indexOfLast { songTime >= it.timestampMs }.coerceAtLeast(0)
+        if (index == 0) {
+            listState.scrollToItem(0)
+        } else {
+            listState.scrollToItem(index, scrollOffset = -(listState.layoutInfo.viewportSize.height / 2))
+        }
+        if (isReplacement) launch { contentAlpha.animateTo(1f, tween(durationMillis = 400)) }
         while (true) {
             currentTimeMs = getCurrentPosition() - trackStartTime
             delay(100)
@@ -293,6 +310,7 @@ private fun SyncedLyrics(
         userScrollEnabled = false,
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = contentAlpha.value }
             .onFocusChanged {
                 isFocused = it.isFocused
                 onFocusChange(it.isFocused)
@@ -350,35 +368,28 @@ private fun SyncedLyrics(
                 animationSpec = tween(400),
                 label = "lyricColor"
             )
-            val words = line.words
-            if (isActive && !words.isNullOrEmpty()) {
-                // Word-synced: words light up as they're sung.
-                val sungCount = line.startedWordCount(currentTimeMs + syncOffsetMs)
-                val upcoming = Color.White.copy(alpha = 0.5f)
-                Text(
-                    text = buildAnnotatedString {
-                        words.forEachIndexed { i, word ->
-                            withStyle(SpanStyle(color = if (i < sungCount) Color.White else upcoming)) {
-                                append(word.text)
-                            }
-                        }
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp)
-                )
-            } else {
-                Text(
-                    text = line.text.ifBlank { "♪" },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                SungWordsText(
+                    line = line,
+                    isActive = isActive,
+                    songTimeMs = currentTimeMs + syncOffsetMs,
                     color = color,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp)
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
                 )
+                // Backing vocals: a smaller, dimmer line of their own, lit on their own timing.
+                line.backgroundLine()?.let { background ->
+                    SungWordsText(
+                        line = background,
+                        isActive = isActive,
+                        songTimeMs = currentTimeMs + syncOffsetMs,
+                        color = color.copy(alpha = color.alpha * 0.7f),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        sungColor = Color.White.copy(alpha = 0.8f),
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
         if (providerCredit != null) {
@@ -391,6 +402,45 @@ private fun SyncedLyrics(
                 )
             }
         }
+    }
+}
+
+/** A lyric line; while active and word-synced, its words light up as they're sung. */
+@Composable
+private fun SungWordsText(
+    line: Lyrics.Line,
+    isActive: Boolean,
+    songTimeMs: Long,
+    color: Color,
+    style: TextStyle,
+    fontWeight: FontWeight,
+    sungColor: Color = Color.White,
+    modifier: Modifier = Modifier
+) {
+    val words = line.words
+    if (isActive && !words.isNullOrEmpty()) {
+        val sungCount = line.startedWordCount(songTimeMs)
+        val upcoming = Color.White.copy(alpha = 0.5f)
+        Text(
+            text = buildAnnotatedString {
+                words.forEachIndexed { i, word ->
+                    withStyle(SpanStyle(color = if (i < sungCount) sungColor else upcoming)) {
+                        append(word.text)
+                    }
+                }
+            },
+            style = style,
+            fontWeight = fontWeight,
+            modifier = modifier.fillMaxWidth()
+        )
+    } else {
+        Text(
+            text = line.text.ifBlank { "♪" },
+            style = style,
+            fontWeight = fontWeight,
+            color = color,
+            modifier = modifier.fillMaxWidth()
+        )
     }
 }
 

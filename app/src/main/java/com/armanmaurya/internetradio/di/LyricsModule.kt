@@ -5,6 +5,8 @@ import com.armanmaurya.internetradio.data.remote.lyrics.betterlyrics.BetterLyric
 import com.armanmaurya.internetradio.data.remote.lyrics.kugou.KuGouApi
 import com.armanmaurya.internetradio.data.remote.lyrics.kugou.KuGouLyricsProvider
 import com.armanmaurya.internetradio.data.remote.lyrics.lrclib.LrcLibLyricsProvider
+import com.armanmaurya.internetradio.data.remote.lyrics.lrcred.LrcRedApi
+import com.armanmaurya.internetradio.data.remote.lyrics.lrcred.LrcRedLyricsProvider
 import com.armanmaurya.internetradio.data.remote.lyrics.lyricsplus.LyricsPlusApi
 import com.armanmaurya.internetradio.data.remote.lyrics.lyricsplus.LyricsPlusProvider
 import com.armanmaurya.internetradio.data.remote.lyrics.unison.UnisonApi
@@ -76,7 +78,7 @@ object LyricsNetworkModule {
     @Named("LyricsPlusRetrofit")
     fun provideLyricsPlusRetrofit(okHttpClient: OkHttpClient): Retrofit =
         Retrofit.Builder()
-            .baseUrl("https://lyricsplus.prjktla.my.id/")
+            .baseUrl("https://lyricsplus.binimum.org/")
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
@@ -85,6 +87,21 @@ object LyricsNetworkModule {
     @Singleton
     fun provideLyricsPlusApi(@Named("LyricsPlusRetrofit") retrofit: Retrofit): LyricsPlusApi =
         retrofit.create(LyricsPlusApi::class.java)
+
+    @Provides
+    @Singleton
+    @Named("LrcRedRetrofit")
+    fun provideLrcRedRetrofit(okHttpClient: OkHttpClient): Retrofit =
+        Retrofit.Builder()
+            .baseUrl("https://lrc.red/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideLrcRedApi(@Named("LrcRedRetrofit") retrofit: Retrofit): LrcRedApi =
+        retrofit.create(LrcRedApi::class.java)
 }
 
 @Module
@@ -102,6 +119,10 @@ abstract class LyricsBindingModule {
     @Binds
     @IntoSet
     abstract fun bindLyricsPlusProvider(impl: LyricsPlusProvider): LyricsProvider
+
+    @Binds
+    @IntoSet
+    abstract fun bindLrcRedProvider(impl: LrcRedLyricsProvider): LyricsProvider
 
     @Binds
     @IntoSet

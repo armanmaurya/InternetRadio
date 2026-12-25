@@ -55,6 +55,14 @@ data class AppPreferences(
     val showStationThumbnails: Boolean = true,
     /** Mobile only: when true, player widgets can't be moved, resized or removed in edit mode. */
     val isPlayerLayoutLocked: Boolean = false,
-    val lyricsProviderOrder: List<String> = listOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib"),
-    val enabledLyricsProviders: Set<String> = setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
-)
+    val lyricsProviderOrder: List<String> = DEFAULT_LYRICS_PROVIDERS,
+    val enabledLyricsProviders: Set<String> = DEFAULT_LYRICS_PROVIDERS.toSet()
+) {
+    companion object {
+        /** Every lyrics provider id, in default order. A new provider goes here to start enabled. */
+        val DEFAULT_LYRICS_PROVIDERS = listOf("betterlyrics", "unison", "lrcred", "lyricsplus", "kugou", "lrclib")
+
+        /** The providers that existed before saved settings recorded which providers the user had seen. */
+        val ORIGINAL_LYRICS_PROVIDERS = setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
+    }
+}

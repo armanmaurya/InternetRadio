@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.ResolvedTextDirection
@@ -269,7 +270,10 @@ fun LyricsTab(
                         .togetherWith(fadeOut(animationSpec = tween(200)))
                 },
                 label = "lyricsDisplayTransition",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                // Better lyrics for the same song arrive as a new Synced/Plain state: update the shown
+                // view in place (it fades and re-centers itself) instead of rebuilding it.
+                contentKey = { state -> state::class }
             ) { state ->
                 when (state) {
                     is LyricsDisplayState.Loading -> {
@@ -934,8 +938,27 @@ fun SyncedLyricsView(
     val currentTimeMsState = remember { mutableLongStateOf(0L) }
     var activeIndex by remember(trackStartTime) { mutableIntStateOf(0) }
 
+    // Lyrics can be replaced mid-song when a better version arrives: hide the swap behind a short
+    // fade and open the new lines at the one being sung. A new song simply starts at the top.
+    val contentAlpha = remember { Animatable(1f) }
+    var shownLines by remember { mutableStateOf(lines) }
     LaunchedEffect(lines, trackStartTime) {
-        listState.scrollToItem(0)
+        val isReplacement = shownLines !== lines
+        shownLines = lines
+        if (isReplacement) contentAlpha.snapTo(0f)
+
+        val songTime = getCurrentPosition() - trackStartTime + syncOffsetMs
+        val index = lines.indexOfLast { songTime >= it.timestampMs }.coerceAtLeast(0)
+        activeIndex = index
+        if (index == 0) {
+            listState.scrollToItem(0)
+        } else {
+            listState.scrollToItem(index, scrollOffset = -(listState.layoutInfo.viewportSize.height / 2))
+        }
+
+        if (isReplacement) {
+            contentAlpha.animateTo(1f, tween(durationMillis = 400))
+        }
     }
 
     LaunchedEffect(lines, trackStartTime, isPlaying, playbackSpeed) {
@@ -1016,7 +1039,10 @@ fun SyncedLyricsView(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = contentAlpha.value }
+            .padding(horizontal = 24.dp),
         contentPadding = PaddingValues(top = 48.dp, bottom = bottomPadding)
     ) {
         items(count = lines.size, key = { index -> "${lines[index].timestampMs}_$index" }) { index ->
@@ -1026,130 +1052,58 @@ fun SyncedLyricsView(
             val primaryColor = MaterialTheme.colorScheme.primary
             val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
 
-            if (isActive) {
-                var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-                val nextTimestampMs = lines.getOrNull(index + 1)?.timestampMs
-                val displayText = line.text.ifBlank { "♪" }
-                val wordRanges = remember(line, nextTimestampMs) {
-                    resolveWordRanges(line, nextTimestampMs)
+            val nextTimestampMs = lines.getOrNull(index + 1)?.timestampMs
+            val background = remember(line) { line.backgroundLine() }
+            val backgroundStyle = remember(lineStyle) { lineStyle.forBackgroundVocals() }
+
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                if (isActive) {
+                    WipeLyricText(
+                        line = line,
+                        nextTimestampMs = nextTimestampMs,
+                        songTimeMs = { currentTimeMsState.longValue + syncOffsetMs },
+                        style = lineStyle,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = lineAlign,
+                        filledColor = primaryColor,
+                        unfilledColor = dimColor
+                    )
+                } else {
+                    Text(
+                        text = line.text.ifBlank { "♪" },
+                        style = lineStyle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = dimColor,
+                        textAlign = lineAlign,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-
-                Text(
-                    text = displayText,
-                    style = lineStyle,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black, // Fully opaque mask so SrcIn preserves the primary color's alpha!
-                    textAlign = lineAlign,
-                    onTextLayout = { textLayoutResult = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                        .graphicsLayer {
-                            compositingStrategy = CompositingStrategy.Offscreen
-                        }
-                        .drawWithContent {
-                            drawContent() // Draw the opaque black text mask
-                            val currentSongTime = currentTimeMsState.longValue + syncOffsetMs
-                            val hasWords = wordRanges.isNotEmpty()
-                            val isBeforeStart = if (hasWords) {
-                                currentSongTime < wordRanges.first().startMs
-                            } else {
-                                line.sungFraction(currentSongTime, nextTimestampMs) <= 0f
-                            }
-
-                            if (isBeforeStart) {
-                                drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
-                            } else if (hasWords && currentSongTime >= wordRanges.last().endMs) {
-                                drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
-                            } else {
-                                val layoutResult = textLayoutResult ?: return@drawWithContent
-                                val lineCount = layoutResult.lineCount
-                                val split = if (hasWords) {
-                                    resolveWordWipeSplit(wordRanges, currentSongTime, layoutResult, displayText.length)
-                                } else {
-                                    null
-                                } ?: resolveLineWipeSplit(
-                                    progress = line.sungFraction(currentSongTime, nextTimestampMs),
-                                    layoutResult = layoutResult
-                                )
-
-                                val currentLine = split.lineIndex.coerceIn(0, lineCount - 1)
-                                val currentLeft = layoutResult.getLineLeft(currentLine)
-                                val currentRight = layoutResult.getLineRight(currentLine)
-                                val clampedSplitX = split.splitX.coerceIn(currentLeft, currentRight)
-
-                                val filledPath = Path().apply {
-                                    for (i in 0 until currentLine) {
-                                        addRect(
-                                            Rect(
-                                                layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
-                                                layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
-                                            )
-                                        )
-                                    }
-                                    if (split.isRtl) {
-                                        addRect(
-                                            Rect(
-                                                clampedSplitX, layoutResult.getLineTop(currentLine),
-                                                currentRight, layoutResult.getLineBottom(currentLine)
-                                            )
-                                        )
-                                    } else {
-                                        addRect(
-                                            Rect(
-                                                currentLeft, layoutResult.getLineTop(currentLine),
-                                                clampedSplitX, layoutResult.getLineBottom(currentLine)
-                                            )
-                                        )
-                                    }
-                                }
-
-                                val unfilledPath = Path().apply {
-                                    if (split.isRtl) {
-                                        addRect(
-                                            Rect(
-                                                currentLeft, layoutResult.getLineTop(currentLine),
-                                                clampedSplitX, layoutResult.getLineBottom(currentLine)
-                                            )
-                                        )
-                                    } else {
-                                        addRect(
-                                            Rect(
-                                                clampedSplitX, layoutResult.getLineTop(currentLine),
-                                                currentRight, layoutResult.getLineBottom(currentLine)
-                                            )
-                                        )
-                                    }
-                                    for (i in (currentLine + 1) until lineCount) {
-                                        addRect(
-                                            Rect(
-                                                layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
-                                                layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
-                                            )
-                                        )
-                                    }
-                                }
-
-                                clipPath(filledPath) {
-                                    drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
-                                }
-                                clipPath(unfilledPath) {
-                                    drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
-                                }
-                            }
-                        }
-                )
-            } else {
-                Text(
-                    text = line.text.ifBlank { "♪" },
-                    style = lineStyle,
-                    fontWeight = FontWeight.SemiBold,
-                    color = dimColor,
-                    textAlign = lineAlign,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                )
+                // Backing vocals: their own smaller, dimmer line under the main one, highlighted on
+                // their own timing while the line is active.
+                if (background != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    if (isActive) {
+                        WipeLyricText(
+                            line = background,
+                            nextTimestampMs = background.endMs,
+                            songTimeMs = { currentTimeMsState.longValue + syncOffsetMs },
+                            style = backgroundStyle,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = lineAlign,
+                            filledColor = primaryColor.copy(alpha = primaryColor.alpha * 0.75f),
+                            unfilledColor = dimColor.copy(alpha = dimColor.alpha * 0.7f)
+                        )
+                    } else {
+                        Text(
+                            text = background.text,
+                            style = backgroundStyle,
+                            fontWeight = FontWeight.Medium,
+                            color = dimColor.copy(alpha = dimColor.alpha * 0.7f),
+                            textAlign = lineAlign,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
         }
         item {
@@ -1163,12 +1117,144 @@ fun SyncedLyricsView(
     }
 }
 
+/** A lyric line whose sung part fills with [filledColor] word by word (or as a sweep without word timing). */
+@Composable
+private fun WipeLyricText(
+    line: Lyrics.Line,
+    nextTimestampMs: Long?,
+    songTimeMs: () -> Long,
+    style: TextStyle,
+    fontWeight: FontWeight,
+    textAlign: TextAlign,
+    filledColor: Color,
+    unfilledColor: Color
+) {
+    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val displayText = line.text.ifBlank { "♪" }
+    val wordRanges = remember(line, nextTimestampMs) {
+        resolveWordRanges(line, nextTimestampMs)
+    }
+    val primaryColor = filledColor
+    val dimColor = unfilledColor
+
+    Text(
+        text = displayText,
+        style = style,
+        fontWeight = fontWeight,
+        color = Color.Black, // Fully opaque mask so SrcIn preserves the primary color's alpha!
+        textAlign = textAlign,
+        onTextLayout = { textLayoutResult = it },
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithContent {
+                drawContent() // Draw the opaque black text mask
+                val currentSongTime = songTimeMs()
+                val hasWords = wordRanges.isNotEmpty()
+                val isBeforeStart = if (hasWords) {
+                    currentSongTime < wordRanges.first().startMs
+                } else {
+                    line.sungFraction(currentSongTime, nextTimestampMs) <= 0f
+                }
+
+                if (isBeforeStart) {
+                    drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
+                } else if (hasWords && currentSongTime >= wordRanges.last().endMs) {
+                    drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
+                } else {
+                    val layoutResult = textLayoutResult ?: return@drawWithContent
+                    val lineCount = layoutResult.lineCount
+                    val split = if (hasWords) {
+                        resolveWordWipeSplit(wordRanges, currentSongTime, layoutResult, displayText.length)
+                    } else {
+                        null
+                    } ?: resolveLineWipeSplit(
+                        progress = line.sungFraction(currentSongTime, nextTimestampMs),
+                        layoutResult = layoutResult
+                    )
+
+                    val currentLine = split.lineIndex.coerceIn(0, lineCount - 1)
+                    val currentLeft = layoutResult.getLineLeft(currentLine)
+                    val currentRight = layoutResult.getLineRight(currentLine)
+                    val clampedSplitX = split.splitX.coerceIn(currentLeft, currentRight)
+
+                    val filledPath = Path().apply {
+                        for (i in 0 until currentLine) {
+                            addRect(
+                                Rect(
+                                    layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
+                                    layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
+                                )
+                            )
+                        }
+                        if (split.isRtl) {
+                            addRect(
+                                Rect(
+                                    clampedSplitX, layoutResult.getLineTop(currentLine),
+                                    currentRight, layoutResult.getLineBottom(currentLine)
+                                )
+                            )
+                        } else {
+                            addRect(
+                                Rect(
+                                    currentLeft, layoutResult.getLineTop(currentLine),
+                                    clampedSplitX, layoutResult.getLineBottom(currentLine)
+                                )
+                            )
+                        }
+                    }
+
+                    val unfilledPath = Path().apply {
+                        if (split.isRtl) {
+                            addRect(
+                                Rect(
+                                    currentLeft, layoutResult.getLineTop(currentLine),
+                                    clampedSplitX, layoutResult.getLineBottom(currentLine)
+                                )
+                            )
+                        } else {
+                            addRect(
+                                Rect(
+                                    clampedSplitX, layoutResult.getLineTop(currentLine),
+                                    currentRight, layoutResult.getLineBottom(currentLine)
+                                )
+                            )
+                        }
+                        for (i in (currentLine + 1) until lineCount) {
+                            addRect(
+                                Rect(
+                                    layoutResult.getLineLeft(i), layoutResult.getLineTop(i),
+                                    layoutResult.getLineRight(i), layoutResult.getLineBottom(i)
+                                )
+                            )
+                        }
+                    }
+
+                    clipPath(filledPath) {
+                        drawRect(color = primaryColor, blendMode = BlendMode.SrcIn)
+                    }
+                    clipPath(unfilledPath) {
+                        drawRect(color = dimColor, blendMode = BlendMode.SrcIn)
+                    }
+                }
+            }
+    )
+}
+
+private fun TextStyle.forBackgroundVocals(): TextStyle = copy(
+    fontSize = if (fontSize.isSpecified) fontSize * 0.7f else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * 0.7f else lineHeight
+)
+
 val ALL_AVAILABLE_PROVIDERS = listOf(
     LyricsProviderInfo("lyricsplus", "LyricsPlus"),
     LyricsProviderInfo("lrclib", "LRCLIB"),
     LyricsProviderInfo("kugou", "KuGou"),
     LyricsProviderInfo("betterlyrics", "Better Lyrics"),
-    LyricsProviderInfo("unison", "Unison")
+    LyricsProviderInfo("unison", "Unison"),
+    LyricsProviderInfo("lrcred", "lrc.red")
 )
 
 private val groupTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)

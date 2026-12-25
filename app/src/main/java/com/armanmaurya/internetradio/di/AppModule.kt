@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.di
 import android.content.Context
 import androidx.room.Room
 import com.armanmaurya.internetradio.data.local.RadioDatabase
+import com.armanmaurya.internetradio.data.remote.HttpCachePolicy
 import com.armanmaurya.internetradio.data.remote.RadioBrowserApi
 import dagger.Module
 import dagger.Provides
@@ -15,6 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
@@ -32,6 +34,7 @@ object AppModule {
     private const val BASE_URL = "https://de1.api.radio-browser.info/"
     private const val APP_USER_AGENT = "InternetRadio/1.0"
     private const val CACHE_SIZE = 50 * 1024 * 1024L // 50 MB
+    private const val HTTP_CACHE_DIR = "http_cache"
 
     @Provides
     @Singleton
@@ -40,22 +43,13 @@ object AppModule {
             level = HttpLoggingInterceptor.Level.BASIC
         }
 
-        val cache = Cache(context.cacheDir, CACHE_SIZE)
+        // OkHttp must own its folder: when its index is corrupt it deletes everything in the folder.
+        val cache = Cache(File(context.cacheDir, HTTP_CACHE_DIR), CACHE_SIZE)
 
         val cacheInterceptor = Interceptor { chain ->
             val request = chain.request()
             val response = chain.proceed(request)
-            val path = request.url.encodedPath
-
-            val cacheHeader = when {
-                path.contains("stations/search") ->
-                    "public, max-age=${24 * 60 * 60}, stale-if-error=${7 * 24 * 60 * 60}"
-                path.contains("countries") ||
-                        path.contains("languages") ||
-                        path.contains("tags") ->
-                    "public, max-age=${7 * 24 * 60 * 60}, stale-if-error=${30 * 24 * 60 * 60}"
-                else -> null
-            }
+            val cacheHeader = HttpCachePolicy.cacheControlFor(request.url.host, request.url.encodedPath, response.code)
 
             if (cacheHeader != null) {
                 response.newBuilder()

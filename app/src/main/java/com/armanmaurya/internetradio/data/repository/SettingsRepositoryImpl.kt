@@ -88,6 +88,8 @@ class SettingsRepositoryImpl @Inject constructor(
         val SHOW_STATION_THUMBNAILS = booleanPreferencesKey("show_station_thumbnails")
         val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
         val ENABLED_LYRICS_PROVIDERS = androidx.datastore.preferences.core.stringSetPreferencesKey("enabled_lyrics_providers")
+        /** Provider ids that existed when ENABLED_LYRICS_PROVIDERS was last saved. */
+        val KNOWN_LYRICS_PROVIDERS = androidx.datastore.preferences.core.stringSetPreferencesKey("known_lyrics_providers")
     }
 
     override val appPreferencesFlow: Flow<AppPreferences> = context.dataStore.data
@@ -216,9 +218,8 @@ class SettingsRepositoryImpl @Inject constructor(
                 showStationThumbnails = showStationThumbnails,
                 lyricsProviderOrder = preferences[PreferencesKeys.LYRICS_PROVIDER_ORDER]
                     ?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
-                    ?: listOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib"),
-                enabledLyricsProviders = preferences[PreferencesKeys.ENABLED_LYRICS_PROVIDERS]
-                    ?: setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
+                    ?: AppPreferences.DEFAULT_LYRICS_PROVIDERS,
+                enabledLyricsProviders = enabledLyricsProviders(preferences)
             )
         }
 
@@ -492,11 +493,22 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setLyricsProviderEnabled(providerId: String, enabled: Boolean) {
         context.dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.ENABLED_LYRICS_PROVIDERS]
-                ?: setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
+            val current = enabledLyricsProviders(preferences)
             val updated = if (enabled) current + providerId else current - providerId
             preferences[PreferencesKeys.ENABLED_LYRICS_PROVIDERS] = updated
+            preferences[PreferencesKeys.KNOWN_LYRICS_PROVIDERS] = AppPreferences.DEFAULT_LYRICS_PROVIDERS.toSet()
         }
+    }
+
+    /**
+     * The saved set lists enabled providers, so a provider added in an app update isn't in it. Treat
+     * providers the user hadn't seen when they last saved it as enabled.
+     */
+    private fun enabledLyricsProviders(preferences: Preferences): Set<String> {
+        val saved = preferences[PreferencesKeys.ENABLED_LYRICS_PROVIDERS]
+            ?: return AppPreferences.DEFAULT_LYRICS_PROVIDERS.toSet()
+        val known = preferences[PreferencesKeys.KNOWN_LYRICS_PROVIDERS] ?: AppPreferences.ORIGINAL_LYRICS_PROVIDERS
+        return saved + (AppPreferences.DEFAULT_LYRICS_PROVIDERS - known)
     }
 }
 

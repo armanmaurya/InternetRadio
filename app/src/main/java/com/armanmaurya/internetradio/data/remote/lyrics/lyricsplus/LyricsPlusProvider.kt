@@ -35,12 +35,12 @@ class LyricsPlusProvider @Inject constructor(
         Log.d("LyricsEngine", "[LyricsPlus] Searching for title='$cleanedTrack', artist='$cleanedArtist'")
 
         return try {
-            val response = lyricsPlusApi.getLyrics(title = cleanedTrack, artist = cleanedArtist)
-            val result = response.toLyrics(cleanedTrack, cleanedArtist)
+            val response = fetchFromMirrors(title = cleanedTrack, artist = cleanedArtist)
+            val result = response?.toLyrics(cleanedTrack, cleanedArtist)
             if (result != null) {
                 Log.i("LyricsEngine", "[LyricsPlus] Found lyrics (syncedLines=${result.syncedLyrics?.size ?: 0})")
             } else {
-                Log.d("LyricsEngine", "[LyricsPlus] No lyrics in response: ${response.error}")
+                Log.d("LyricsEngine", "[LyricsPlus] No lyrics: ${response?.error ?: "not found"}")
             }
             result
         } catch (e: CancellationException) {
@@ -64,8 +64,7 @@ class LyricsPlusProvider @Inject constructor(
         val artist = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
 
         return try {
-            val response = lyricsPlusApi.getLyrics(title = track, artist = artist)
-            response.toLyrics(track, artist)
+            fetchFromMirrors(title = track, artist = artist)?.toLyrics(track, artist)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -76,6 +75,40 @@ class LyricsPlusProvider @Inject constructor(
         } catch (_: Exception) {
             null
         }
+    }
+
+    // The mirror that last answered goes first, so a dead mirror costs one failed call, not one per song.
+    @Volatile
+    private var preferredMirror: String = MIRRORS.first()
+
+    /**
+     * Asks each mirror in turn until one answers. A 404 is a real "not found" from a live mirror, so it
+     * ends the search; network errors, 5xx and unreadable replies move on to the next mirror. Returns
+     * null for not found; throws the last error when every mirror failed.
+     */
+    private suspend fun fetchFromMirrors(title: String, artist: String?): LyricsPlusResponse? {
+        val preferred = preferredMirror
+        var lastError: Exception? = null
+        for (mirror in listOf(preferred) + MIRRORS.filter { it != preferred }) {
+            try {
+                val response = lyricsPlusApi.getLyrics(url = "$mirror/v2/lyrics/get", title = title, artist = artist)
+                preferredMirror = mirror
+                return response
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                if (e.code() == 404) {
+                    preferredMirror = mirror
+                    return null
+                }
+                Log.w("LyricsEngine", "[LyricsPlus] Mirror $mirror answered HTTP ${e.code()}, trying next")
+                lastError = e
+            } catch (e: Exception) {
+                Log.w("LyricsEngine", "[LyricsPlus] Mirror $mirror failed: ${e.message}, trying next")
+                lastError = e
+            }
+        }
+        throw lastError ?: IOException("No LyricsPlus mirror answered")
     }
 
     private fun LyricsPlusResponse.toLyrics(queryTrack: String, queryArtist: String?): Lyrics? {
@@ -121,5 +154,11 @@ class LyricsPlusProvider @Inject constructor(
 
     companion object {
         const val ID = "lyricsplus"
+
+        /** Working mirrors as of 2026-12; others (atomix.one, the vercel.app and workers.dev ones) are gone. */
+        val MIRRORS = listOf(
+            "https://lyricsplus.binimum.org",
+            "https://lyricsplus.prjktla.my.id"
+        )
     }
 }

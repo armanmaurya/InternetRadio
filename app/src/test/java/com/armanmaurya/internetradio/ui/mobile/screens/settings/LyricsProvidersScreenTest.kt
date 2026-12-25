@@ -22,9 +22,9 @@ class LyricsProvidersScreenTest {
     val compose = createComposeRule()
 
     @Test
-    fun `displays all five lyrics providers in correct order with titles`() {
-        val providers = listOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
-        val enabled = setOf("betterlyrics", "unison", "lyricsplus", "kugou", "lrclib")
+    fun `displays all lyrics providers in correct order with titles`() {
+        val providers = listOf("betterlyrics", "unison", "lrcred", "lyricsplus", "kugou", "lrclib")
+        val enabled = providers.toSet()
 
         compose.setContent {
             LyricsProvidersScreen(
@@ -39,13 +39,13 @@ class LyricsProvidersScreenTest {
         compose.onNodeWithText("Lyrics Providers").assertIsDisplayed()
         compose.onNodeWithText("Better Lyrics").assertIsDisplayed()
         compose.onNodeWithText("Unison").assertIsDisplayed()
+        compose.onNodeWithText("lrc.red").assertIsDisplayed()
         compose.onNodeWithText("LyricsPlus").assertIsDisplayed()
         compose.onNodeWithText("KuGou").assertIsDisplayed()
         compose.onNodeWithText("LRCLIB").assertIsDisplayed()
 
-        // Verify drag handles are present for all 5 providers
         val dragHandles = compose.onAllNodesWithContentDescription("Reorder provider").fetchSemanticsNodes()
-        assertEquals(5, dragHandles.size)
+        assertEquals(providers.size, dragHandles.size)
     }
 
     @Test
