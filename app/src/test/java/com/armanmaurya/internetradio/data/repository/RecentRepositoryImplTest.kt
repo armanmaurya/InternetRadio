@@ -195,11 +195,11 @@ class RecentRepositoryImplTest {
         override fun isStationInLibrary(stationUuid: String): Flow<Int> = flowOf(0)
         override suspend fun isStationInLibraryDirect(stationUuid: String): Boolean = stationUuid in stations
         override suspend fun updateDetails(details: StationDetailsUpdate) {}
-        override suspend fun updateOrderIndex(stationUuid: String, orderIndex: Int) {}
+        override suspend fun updatePosition(stationUuid: String, position: String) {}
         override suspend fun deleteStationById(stationUuid: String) {
             stations.remove(stationUuid)
         }
-        override suspend fun nextOrderIndex(): Int = (stations.values.maxOfOrNull { it.orderIndex } ?: -1) + 1
+        override suspend fun lastPosition(): String? = stations.values.maxOfOrNull { it.position }
         override suspend fun updateStationVolume(stationUuid: String, volumeLevel: Float) {
             stations[stationUuid]?.let { stations[stationUuid] = it.copy(volumeLevel = volumeLevel) }
         }

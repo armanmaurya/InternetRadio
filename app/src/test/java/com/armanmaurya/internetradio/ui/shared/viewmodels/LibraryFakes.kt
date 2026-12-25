@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.ui.shared.viewmodels
 
+import com.armanmaurya.internetradio.domain.library.model.Positions
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.data.local.entity.toEntity
 import com.armanmaurya.internetradio.data.local.entity.toLibraryStation
@@ -25,7 +26,7 @@ internal class FakeLibraryRepository : LibraryRepository {
     override suspend fun getStation(stationId: String): RadioStation? =
         stationsFlow.value.find { it.stationUuid == stationId }
     override suspend fun getLibraryStations(): List<LibraryStation> =
-        entities.values.sortedBy { it.orderIndex }.map { it.toLibraryStation() }
+        entities.values.sortedWith(compareBy({ it.position }, { it.stationUuid })).map { it.toLibraryStation() }
     override suspend fun getLibraryStation(stationId: String): LibraryStation? = entities[stationId]?.toLibraryStation()
     override fun isInLibrary(stationId: String): Flow<Boolean> = flowOf(false)
     override suspend fun contains(stationId: String): Boolean = false
@@ -40,8 +41,9 @@ internal class FakeLibraryRepository : LibraryRepository {
     override suspend fun reorder(stationIds: List<String>) {}
     override suspend fun setVolume(stationId: String, volumeLevel: Float) {}
     override suspend fun import(station: LibraryStation) {
-        val orderIndex = entities[station.id]?.orderIndex ?: ((entities.values.maxOfOrNull { it.orderIndex } ?: -1) + 1)
-        entities[station.id] = station.toEntity(orderIndex)
+        val position = entities[station.id]?.position
+            ?: Positions.between(entities.values.maxOfOrNull { it.position }, null)
+        entities[station.id] = station.toEntity(position)
     }
 }
 

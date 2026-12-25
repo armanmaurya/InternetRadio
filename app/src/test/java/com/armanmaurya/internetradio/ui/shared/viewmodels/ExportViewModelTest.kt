@@ -45,8 +45,8 @@ class ExportViewModelTest {
         files = FakeFileSystemFacade()
         viewModel = ExportViewModel(library, history, files, FakeSystemFacade(), ApplicationProvider.getApplicationContext())
 
-        library.entities["b"] = StationEntity(stationUuid = "b", name = "Bravo", url = "https://b", orderIndex = 1)
-        library.entities["a"] = StationEntity(stationUuid = "a", name = "Alpha", url = "https://a", orderIndex = 0)
+        library.entities["b"] = StationEntity(stationUuid = "b", name = "Bravo", url = "https://b", position = "k")
+        library.entities["a"] = StationEntity(stationUuid = "a", name = "Alpha", url = "https://a", position = "V")
         history.history["a"] = listOf(
             TrackHistoryEntity(stationUuid = "a", trackTitle = "One", timestamp = 1L),
             TrackHistoryEntity(stationUuid = "a", trackTitle = "Two", timestamp = 2L)

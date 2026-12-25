@@ -2,13 +2,14 @@ package com.armanmaurya.internetradio.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.armanmaurya.internetradio.domain.library.model.LibraryStation
 import com.armanmaurya.internetradio.domain.library.model.StationDetails
 import com.armanmaurya.internetradio.domain.library.model.toRadioStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
 
-@Entity(tableName = "stations")
+@Entity(tableName = "stations", indices = [Index("position")])
 data class StationEntity(
     @PrimaryKey val stationUuid: String,
     val name: String,
@@ -33,8 +34,9 @@ data class StationEntity(
     @ColumnInfo(defaultValue = "0")
     val isFavorite: Boolean = false,
     val addedAt: Long? = null,
-    @ColumnInfo(defaultValue = "0")
-    val orderIndex: Int = 0,
+    /** Place in the custom order, see [com.armanmaurya.internetradio.domain.library.model.Positions]. */
+    @ColumnInfo(defaultValue = "")
+    val position: String = "",
     val lastPlayedAt: Long? = null,
     @ColumnInfo(defaultValue = "1.0")
     val volumeLevel: Float = 1.0f
@@ -66,7 +68,7 @@ fun StationEntity.toLibraryStation() = LibraryStation(
 )
 
 // The stations table only holds library stations; recents live in recent_stations
-fun LibraryStation.toEntity(orderIndex: Int = 0) = StationEntity(
+fun LibraryStation.toEntity(position: String = "") = StationEntity(
     stationUuid = id,
     name = details.name,
     url = details.url,
@@ -84,7 +86,7 @@ fun LibraryStation.toEntity(orderIndex: Int = 0) = StationEntity(
     isCustom = isCustom,
     isFavorite = true,
     addedAt = addedAt,
-    orderIndex = orderIndex,
+    position = position,
     lastPlayedAt = lastPlayedAt,
     volumeLevel = volumeLevel
 )

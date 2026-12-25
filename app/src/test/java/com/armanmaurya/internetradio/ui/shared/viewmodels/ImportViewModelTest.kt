@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.ui.shared.viewmodels
 
+import com.armanmaurya.internetradio.domain.library.model.Positions
 import android.content.ContextWrapper
 import androidx.compose.ui.state.ToggleableState
 import com.armanmaurya.internetradio.data.backup.BackupStarredTrack
@@ -69,8 +70,14 @@ class ImportViewModelTest {
         viewModel.result.value
     }
 
+    /** The position of the [order]th place, so tests can lay stations out by number. */
+    private fun slot(order: Int) = Positions.spread(20)[order]
+
+    /** Station IDs in the library's custom order. */
+    private fun libraryOrder() = runBlocking { library.getLibraryStations().map { it.id } }
+
     private fun mine(uuid: String, name: String = "Mine", order: Int = 0) =
-        StationEntity(stationUuid = uuid, name = name, url = "https://$uuid.mine", orderIndex = order)
+        StationEntity(stationUuid = uuid, name = name, url = "https://$uuid.mine", position = slot(order))
 
     @Test
     fun newStations_comeInWhole_existingOnesKeepTheirDetails() = runBlocking {
@@ -261,7 +268,7 @@ class ImportViewModelTest {
 
         val saved = library.entities.getValue("old")
         assertEquals("From file", saved.name)
-        assertEquals(7, saved.orderIndex)
+        assertEquals(slot(7), saved.position)
         assertEquals(111L, saved.addedAt)
         assertEquals(222L, saved.lastPlayedAt)
     }
@@ -280,9 +287,7 @@ class ImportViewModelTest {
         runImport()
 
         // Saved order preserves the incoming file's order after existing library stations
-        assertEquals(5, library.entities.getValue("b").orderIndex)
-        assertEquals(6, library.entities.getValue("a").orderIndex)
-        assertEquals(4, library.entities.getValue("mine2").orderIndex)
+        assertEquals(listOf("mine1", "mine2", "b", "a"), libraryOrder())
     }
 
     @Test
@@ -305,11 +310,8 @@ class ImportViewModelTest {
 
         runImport()
 
-        assertEquals(1, library.entities.getValue("mine1").orderIndex)
-        assertEquals(2, library.entities.getValue("old").orderIndex)
-        assertEquals(5, library.entities.getValue("mine2").orderIndex)
-        assertEquals(6, library.entities.getValue("c").orderIndex)
-        assertEquals(7, library.entities.getValue("a").orderIndex)
+        assertEquals(listOf("mine1", "old", "mine2", "c", "a"), libraryOrder())
+        assertEquals(slot(2), library.entities.getValue("old").position)
         assertNull(library.entities["b"])
     }
 

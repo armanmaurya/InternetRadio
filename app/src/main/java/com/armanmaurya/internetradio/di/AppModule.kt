@@ -144,6 +144,11 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideSyncDao(database: RadioDatabase): com.armanmaurya.internetradio.data.local.dao.SyncDao =
+        database.syncDao
+
+    @Provides
+    @Singleton
     fun provideRecentStationDao(database: RadioDatabase): com.armanmaurya.internetradio.data.local.dao.RecentStationDao =
         database.recentStationDao
 
