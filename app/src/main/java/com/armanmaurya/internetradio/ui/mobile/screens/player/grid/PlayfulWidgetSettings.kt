@@ -9,12 +9,6 @@ enum class SpeakerCabinet(@StringRes val labelRes: Int) {
     THEME(R.string.player_widget_setting_material_theme)
 }
 
-enum class CassetteShell(@StringRes val labelRes: Int) {
-    CLEAR(R.string.player_widget_setting_material_clear),
-    SMOKE(R.string.player_widget_setting_material_smoke),
-    THEME(R.string.player_widget_setting_material_theme)
-}
-
 enum class PetFur(@StringRes val labelRes: Int) {
     ORANGE(R.string.player_widget_setting_fur_orange),
     GRAY(R.string.player_widget_setting_fur_gray),
@@ -34,14 +28,6 @@ object PlayfulWidgetSettings {
         key = "grille",
         titleRes = R.string.player_widget_setting_grille,
         default = false
-    )
-
-    val cassetteShell = WidgetSetting.Choice(
-        key = "shell",
-        titleRes = R.string.player_widget_setting_shell,
-        options = CassetteShell.entries,
-        default = CassetteShell.CLEAR,
-        labelRes = { it.labelRes }
     )
 
     val petFur = WidgetSetting.Choice(

@@ -242,11 +242,6 @@ object CommonWidgetSettings {
         default = false
     )
 
-    val vinylTonearm = WidgetSetting.Toggle(
-        key = "tonearm",
-        titleRes = R.string.player_widget_setting_tonearm,
-        default = true
-    )
 
     val playButtonShape = WidgetSetting.Choice(
         key = "shape",

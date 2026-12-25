@@ -45,8 +45,7 @@ class NewWidgetsRenderTest {
     )
 
     private val names = listOf(
-        "DIGITAL_CLOCK", "STACKED_CLOCK", "ANALOG_CLOCK", "MINIMAL_CLOCK", "VINYL",
-        "SPEAKERS", "CASSETTE", "DANCING_PET"
+        "DIGITAL_CLOCK", "STACKED_CLOCK", "ANALOG_CLOCK", "MINIMAL_CLOCK", "SPEAKERS", "DANCING_PET"
     )
 
     /** Renders each widget at its minimum and default size with every toggle on, then its preview. */
@@ -91,23 +90,5 @@ class NewWidgetsRenderTest {
         val widgets = RecordingWidgetRegistry.widgets.filter { it.type.name in names }
         assertEquals(names.size, widgets.size)
         renderAll(widgets, recordingData)
-    }
-
-    @Test
-    fun `tapping the record toggles playback`() {
-        val vinyl = StationWidgetRegistry.byType.getValue(StationWidgetType.VINYL)
-        compose.setContent {
-            MaterialTheme {
-                SharedTransitionLayout {
-                    Box(Modifier.size(220.dp)) {
-                        with(vinyl) {
-                            Content(PlacedWidget("v", StationWidgetType.VINYL, 0, 0, 0, 4, 4), stationData)
-                        }
-                    }
-                }
-            }
-        }
-        compose.onNodeWithContentDescription("Play").assertIsDisplayed().performClick()
-        assertEquals(1, toggles)
     }
 }

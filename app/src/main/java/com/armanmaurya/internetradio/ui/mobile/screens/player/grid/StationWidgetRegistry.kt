@@ -11,7 +11,6 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.AnalogClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.BarVisualizerWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CassetteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CollapseWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DancingPetWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DigitalClockWidget
@@ -39,10 +38,8 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.Stati
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StationTrackHistoryWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillDataSnapshot
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VinylWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VolumeWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.WaveformWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.livePositionFlow
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsLoadingFlow
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.stationEffectiveIsPlayingFlow
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -60,16 +57,6 @@ object StationWidgetRegistry {
         StationCastWidget,
         StationFavoriteWidget,
         StationArtworkWidget,
-        VinylWidget(
-            type = StationWidgetType.VINYL,
-            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
-            artwork = { data, preferTrackCover ->
-                val session by data.session.collectAsStateWithLifecycle()
-                session.trackCoverArtUri?.takeIf { preferTrackCover && it.isNotBlank() }
-                    ?: session.currentStation?.favicon?.takeIf { it.isNotBlank() }
-            },
-            onTogglePlayPause = { it.onTogglePlayPause() }
-        ),
         StationTitleWidget,
         StationEditWidget,
         TrackPillWidget(
@@ -219,16 +206,6 @@ object StationWidgetRegistry {
             type = StationWidgetType.SPEAKERS,
             audioFrameFlow = { it.audioFrame },
             isPlayingFlow = ::stationEffectiveIsPlayingFlow
-        ),
-        CassetteWidget(
-            type = StationWidgetType.CASSETTE,
-            isPlayingFlow = ::stationEffectiveIsPlayingFlow,
-            positionFlow = { livePositionFlow(it.session) },
-            labelFlow = { data ->
-                data.session.map { it.displayTrackName?.ifBlank { null } ?: it.currentStation?.name.orEmpty() }
-                    .distinctUntilChanged()
-            },
-            onTogglePlayPause = { it.onTogglePlayPause() }
         ),
         DancingPetWidget(
             type = StationWidgetType.DANCING_PET,

@@ -9,7 +9,6 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.AnalogClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.BarVisualizerWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CassetteWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.CollapseWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DancingPetWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.DigitalClockWidget
@@ -36,10 +35,8 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.Speak
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.StackedClockWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillDataSnapshot
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.TrackPillWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VinylWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.VolumeWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.WaveformWidget
-import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets.recordingPosition
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -52,16 +49,6 @@ object RecordingWidgetRegistry {
         RecordingSpeedWidget,
         RecordingGoToWidget,
         RecordingArtworkWidget,
-        VinylWidget(
-            type = RecordingWidgetType.VINYL,
-            isPlayingFlow = { it.isPlaying },
-            artwork = { data, preferTrackCover ->
-                val activeTrack by data.activeTrack.collectAsStateWithLifecycle()
-                val folderArtworkUri by data.folderArtworkUri.collectAsStateWithLifecycle()
-                activeTrack?.coverArtUrl?.takeIf { preferTrackCover && it.isNotBlank() } ?: folderArtworkUri
-            },
-            onTogglePlayPause = { it.onTogglePlayPause() }
-        ),
         RecordingTitleWidget,
         RecordingNoteWidget,
         TrackPillWidget(
@@ -179,17 +166,6 @@ object RecordingWidgetRegistry {
             type = RecordingWidgetType.SPEAKERS,
             audioFrameFlow = { it.audioFrame },
             isPlayingFlow = { it.isPlaying }
-        ),
-        CassetteWidget(
-            type = RecordingWidgetType.CASSETTE,
-            isPlayingFlow = { it.isPlaying },
-            positionFlow = { data -> combine(data.currentPositionMs, data.durationMs, ::recordingPosition) },
-            labelFlow = { data ->
-                combine(data.activeTrack, data.currentRecording) { track, recording ->
-                    track?.title?.ifBlank { null } ?: recording?.fileName.orEmpty()
-                }.distinctUntilChanged()
-            },
-            onTogglePlayPause = { it.onTogglePlayPause() }
         ),
         DancingPetWidget(
             type = RecordingWidgetType.DANCING_PET,

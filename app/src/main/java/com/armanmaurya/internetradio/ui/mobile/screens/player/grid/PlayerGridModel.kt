@@ -72,9 +72,7 @@ enum class StationWidgetType {
     STACKED_CLOCK,
     ANALOG_CLOCK,
     MINIMAL_CLOCK,
-    VINYL,
     SPEAKERS,
-    CASSETTE,
     DANCING_PET
 }
 
@@ -105,9 +103,7 @@ enum class RecordingWidgetType {
     STACKED_CLOCK,
     ANALOG_CLOCK,
     MINIMAL_CLOCK,
-    VINYL,
     SPEAKERS,
-    CASSETTE,
     DANCING_PET
 }
 
