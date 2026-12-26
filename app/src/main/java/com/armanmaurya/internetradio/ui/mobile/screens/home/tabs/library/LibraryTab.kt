@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -26,6 +27,13 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -41,6 +49,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,6 +62,10 @@ import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationCa
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationListCard
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.ToggleChip
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
+import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
+import com.armanmaurya.internetradio.ui.mobile.screens.account.syncProblem
+import com.armanmaurya.internetradio.ui.shared.viewmodels.LibrarySyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
 import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
 import sh.calvin.reorderable.*
@@ -67,6 +82,7 @@ fun LibraryContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: LibraryViewModel = hiltViewModel(),
+    syncViewModel: LibrarySyncViewModel = hiltViewModel(),
     playingStationUuid: String? = null,
     isPlaybackActive: Boolean = false,
     searchQuery: String = "",
@@ -81,6 +97,29 @@ fun LibraryContent(
     val useFilter by viewModel.useFilter.collectAsStateWithLifecycle()
     val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
     val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
+    val syncStatuses by syncViewModel.statuses.collectAsStateWithLifecycle()
+    val syncOn by syncViewModel.syncOn.collectAsStateWithLifecycle()
+    val syncing by syncViewModel.syncing.collectAsStateWithLifecycle()
+    val snackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(syncViewModel) {
+        syncViewModel.syncResults.collect { result ->
+            syncProblem(result)?.let { snackbarHostState.showSnackbar(context.getString(it)) }
+        }
+    }
+    val stationCount by syncViewModel.stationCount.collectAsStateWithLifecycle()
+    var showRemoveAll by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (showRemoveAll) {
+        RemoveAllSheet(
+            count = stationCount,
+            syncOn = syncOn,
+            onRemove = { everywhere ->
+                showRemoveAll = false
+                syncViewModel.removeAll(everywhere)
+            },
+            onDismiss = { showRemoveAll = false }
+        )
+    }
     var showSortMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var isDragLocked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
 
@@ -126,7 +165,17 @@ fun LibraryContent(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            val pullState = rememberPullToRefreshState()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pullToRefresh(
+                        isRefreshing = syncing,
+                        state = pullState,
+                        enabled = syncOn && !reorderableState.isAnyItemDragging,
+                        onRefresh = syncViewModel::syncNow
+                    )
+            ) {
                 LazyVerticalGrid(
                     state = gridState,
                     columns = if (isGridView) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
@@ -147,27 +196,40 @@ fun LibraryContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { viewModel.onGridViewChange(!isGridView) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.animation.AnimatedContent(
-                        targetState = isGridView,
-                        label = "view_toggle"
-                    ) { isGrid ->
-                        Icon(
-                            imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.ViewModule,
-                            contentDescription = stringResource(R.string.home_toggle_view),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { viewModel.onGridViewChange(!isGridView) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = isGridView,
+                            label = "view_toggle"
+                        ) { isGrid ->
+                            Icon(
+                                imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.ViewModule,
+                                contentDescription = stringResource(R.string.home_toggle_view),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
+
+                    if (syncOn) SyncButton(syncing = syncing, onClick = syncViewModel::syncNow)
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.width(8.dp))
+
+                // Scrolls when a narrow phone or a long translation can't fit every chip.
+                Row(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     ToggleChip(
                         text = if (useFilter) stringResource(R.string.home_filters_active) else stringResource(R.string.home_use_filters),
                         onClick = { viewModel.toggleFilter() },
@@ -227,64 +289,54 @@ fun LibraryContent(
                             },
                             trailingIcon = if (showSortMenu) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown
                         )
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_sort_played)) },
-                                onClick = { 
-                                    if (sortOption == LibrarySortOption.RECENTLY_PLAYED) {
-                                        viewModel.setSortOption(LibrarySortOption.LEAST_RECENTLY_PLAYED)
-                                    } else {
-                                        viewModel.setSortOption(LibrarySortOption.RECENTLY_PLAYED)
-                                    }
-                                    showSortMenu = false
-                                },
-                                trailingIcon = {
-                                    if (sortOption == LibrarySortOption.RECENTLY_PLAYED) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_down), contentDescription = stringResource(R.string.home_cd_descending), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                    else if (sortOption == LibrarySortOption.LEAST_RECENTLY_PLAYED) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_up), contentDescription = stringResource(R.string.home_cd_ascending), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_sort_added)) },
-                                onClick = { 
-                                    if (sortOption == LibrarySortOption.RECENTLY_ADDED) {
-                                        viewModel.setSortOption(LibrarySortOption.OLDEST_ADDED)
-                                    } else {
-                                        viewModel.setSortOption(LibrarySortOption.RECENTLY_ADDED)
-                                    }
-                                    showSortMenu = false
-                                },
-                                trailingIcon = {
-                                    if (sortOption == LibrarySortOption.RECENTLY_ADDED) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_down), contentDescription = stringResource(R.string.home_cd_descending), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                    else if (sortOption == LibrarySortOption.OLDEST_ADDED) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_up), contentDescription = stringResource(R.string.home_cd_ascending), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_sort_name)) },
-                                onClick = { 
-                                    if (sortOption == LibrarySortOption.NAME_A_Z) {
-                                        viewModel.setSortOption(LibrarySortOption.NAME_Z_A)
-                                    } else {
-                                        viewModel.setSortOption(LibrarySortOption.NAME_A_Z)
-                                    }
-                                    showSortMenu = false
-                                },
-                                trailingIcon = {
-                                    if (sortOption == LibrarySortOption.NAME_A_Z) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_down), contentDescription = stringResource(R.string.library_cd_sort_a_z), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                    else if (sortOption == LibrarySortOption.NAME_Z_A) Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_sort_up), contentDescription = stringResource(R.string.library_cd_sort_z_a), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_sort_custom)) },
-                                onClick = { 
-                                    viewModel.setSortOption(LibrarySortOption.CUSTOM)
-                                    showSortMenu = false
-                                },
-                                trailingIcon = if (sortOption == LibrarySortOption.CUSTOM) { { Icon(Icons.Default.Check, "Active") } } else null
+                        val directionIcon: @Composable (down: Boolean, description: String) -> Unit = { down, description ->
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(if (down) R.drawable.ic_sort_down else R.drawable.ic_sort_up),
+                                contentDescription = description,
+                                modifier = Modifier.size(androidx.compose.material3.MenuDefaults.TrailingIconSize)
                             )
                         }
+                        val descending = stringResource(R.string.home_cd_descending)
+                        val ascending = stringResource(R.string.home_cd_ascending)
+                        val aToZ = stringResource(R.string.library_cd_sort_a_z)
+                        val zToA = stringResource(R.string.library_cd_sort_z_a)
+                        // Tapping the current sort again flips its direction.
+                        fun sortEntry(label: String, first: LibrarySortOption, second: LibrarySortOption, firstText: String, secondText: String) =
+                            com.armanmaurya.internetradio.ui.mobile.components.MenuEntry(
+                                label = label,
+                                selected = sortOption == first || sortOption == second,
+                                trailing = when (sortOption) {
+                                    first -> { { directionIcon(true, firstText) } }
+                                    second -> { { directionIcon(false, secondText) } }
+                                    else -> null
+                                },
+                                onClick = { viewModel.setSortOption(if (sortOption == first) second else first) }
+                            )
+                        com.armanmaurya.internetradio.ui.mobile.components.ExpressiveMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false },
+                            groups = listOf(
+                                listOf(
+                                    sortEntry(stringResource(R.string.home_sort_played), LibrarySortOption.RECENTLY_PLAYED, LibrarySortOption.LEAST_RECENTLY_PLAYED, descending, ascending),
+                                    sortEntry(stringResource(R.string.home_sort_added), LibrarySortOption.RECENTLY_ADDED, LibrarySortOption.OLDEST_ADDED, descending, ascending),
+                                    sortEntry(stringResource(R.string.home_sort_name), LibrarySortOption.NAME_A_Z, LibrarySortOption.NAME_Z_A, aToZ, zToA),
+                                    com.armanmaurya.internetradio.ui.mobile.components.MenuEntry(
+                                        label = stringResource(R.string.home_sort_custom),
+                                        selected = sortOption == LibrarySortOption.CUSTOM,
+                                        onClick = { viewModel.setSortOption(LibrarySortOption.CUSTOM) }
+                                    )
+                                ),
+                                listOf(
+                                    com.armanmaurya.internetradio.ui.mobile.components.menuEntry(
+                                        label = stringResource(R.string.library_remove_all),
+                                        icon = Icons.Default.DeleteSweep,
+                                        destructive = true,
+                                        enabled = stationCount > 0,
+                                        onClick = { showRemoveAll = true }
+                                    )
+                                )
+                            )
+                        )
                     }
                 }
             }
@@ -319,7 +371,9 @@ fun LibraryContent(
                                 recordingDuration = duration,
                                 isReconnecting = isReconnecting,
                                 onRecordClick = { onToggleRecording(station) },
-                                onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null
+                                onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null,
+                                syncStatus = syncStatuses[station.stationUuid],
+                                onDeviceOnlyChange = if (syncOn) { deviceOnly -> syncViewModel.setDeviceOnly(station.stationUuid, deviceOnly) } else null
                             )
                         } else {
                             StationListCard(
@@ -336,7 +390,9 @@ fun LibraryContent(
                                 recordingDuration = duration,
                                 isReconnecting = isReconnecting,
                                 onRecordClick = { onToggleRecording(station) },
-                                onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null
+                                onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null,
+                                syncStatus = syncStatuses[station.stationUuid],
+                                onDeviceOnlyChange = if (syncOn) { deviceOnly -> syncViewModel.setDeviceOnly(station.stationUuid, deviceOnly) } else null
                             )
                         }
                     }
@@ -404,7 +460,71 @@ fun LibraryContent(
                 )
             }
         } // AnimatedVisibility closes
+
+        PullToRefreshDefaults.LoadingIndicator(
+            state = pullState,
+            isRefreshing = syncing,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                // Above the add button.
+                .padding(bottom = 16.dp + contentPadding.calculateBottomPadding() + 64.dp)
+        )
     } // Box closes
     } // else closes
 } // Crossfade closes
 } // LibraryContent closes
+
+/** Syncs the library now; shows a loading indicator in place of the icon until it is done. */
+@Composable
+private fun SyncButton(syncing: Boolean, onClick: () -> Unit) {
+    val syncingLabel = stringResource(R.string.account_sync_syncing)
+    Box(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(enabled = !syncing, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (syncing) {
+            LoadingIndicator(
+                modifier = Modifier.size(24.dp).semantics { contentDescription = syncingLabel },
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Sync,
+                contentDescription = stringResource(R.string.account_sync_now),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * Asks before emptying the library. While sync is on, the user picks whether the account and
+ * other devices lose the stations too, or only this device does (which turns sync off).
+ */
+@Composable
+internal fun RemoveAllSheet(count: Int, syncOn: Boolean, onRemove: (everywhere: Boolean) -> Unit, onDismiss: () -> Unit) {
+    val cancel = SheetAction(stringResource(R.string.general_cancel), SheetAction.Style.TEXT, onClick = onDismiss)
+    ConfirmSheet(
+        icon = Icons.Default.DeleteSweep,
+        title = androidx.compose.ui.res.pluralStringResource(R.plurals.library_remove_all_title, count, count),
+        message = stringResource(if (syncOn) R.string.library_remove_all_sync_message else R.string.library_remove_all_message),
+        actions = if (syncOn) listOf(
+            SheetAction(stringResource(R.string.library_remove_all_everywhere), SheetAction.Style.DESTRUCTIVE, onClick = { onRemove(true) }),
+            SheetAction(stringResource(R.string.library_remove_all_device), SheetAction.Style.TONAL, onClick = { onRemove(false) }),
+            cancel
+        ) else listOf(
+            SheetAction(stringResource(R.string.library_remove_all_confirm), SheetAction.Style.DESTRUCTIVE, onClick = { onRemove(true) }),
+            cancel
+        ),
+        onDismiss = onDismiss
+    )
+}

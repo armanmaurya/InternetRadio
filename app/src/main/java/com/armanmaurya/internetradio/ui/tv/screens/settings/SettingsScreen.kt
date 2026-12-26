@@ -1,5 +1,10 @@
 package com.armanmaurya.internetradio.ui.tv.screens.settings
 
+import com.armanmaurya.internetradio.domain.account.model.AccountState
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
+import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
+import com.armanmaurya.internetradio.ui.shared.viewmodels.DeviceSignInViewModel
+import com.armanmaurya.internetradio.ui.shared.viewmodels.StationSyncViewModel
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,6 +80,7 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 
 /** Sub-pages opened from the main settings list, Google TV style (drill in, Back returns). */
 private enum class SettingsPage {
+    SIGN_IN, SIGN_IN_EMAIL, SIGN_IN_CODE, SIGN_OUT, SYNC_CHOICE,
     COLOR, SCREENSAVER, DEFAULT_TAB, TRACK_HISTORY_LIMIT, RECENT_LIMIT, EQUALIZER, MAX_RETRY, VOLUME_BOOST_WARNING, IMPORT, EXPORT, IMPORT_SOURCE
 }
 
@@ -99,7 +105,15 @@ fun SettingsScreen(
     val equalizerUiState by equalizerViewModel.uiState.collectAsState()
     val importViewModel: ImportViewModel = hiltViewModel()
     val exportViewModel: ExportViewModel = hiltViewModel()
+    val accountViewModel: AccountViewModel = hiltViewModel()
+    val syncViewModel: StationSyncViewModel = hiltViewModel()
+    val deviceSignInViewModel: DeviceSignInViewModel = hiltViewModel()
+    val accountState by accountViewModel.accountState.collectAsState()
+    val syncState by syncViewModel.state.collectAsState()
+    val signInState by deviceSignInViewModel.state.collectAsState()
+    val backupFailed by syncViewModel.backupFailed.collectAsState()
     val context = LocalContext.current
+    val signedInEmail = (accountState as? AccountState.SignedIn)?.account?.email
 
     // How an import ended, shown once its page has closed.
     val importResult by importViewModel.result.collectAsState()
@@ -151,10 +165,55 @@ fun SettingsScreen(
         openPage = null
     }
 
+    // The first sync asks how to start; the TV asks on its own page, once each time it comes up.
+    val choicePending = (syncState as? StationSyncState.On)?.choice != null
+    LaunchedEffect(choicePending) {
+        if (choicePending && openPage == null) openPage = SettingsPage.SYNC_CHOICE
+        if (!choicePending && openPage == SettingsPage.SYNC_CHOICE) openPage = null
+    }
+    val backupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let(syncViewModel::replaceWithBackup)
+    }
+    val backupUnavailable = stringResource(R.string.tv_sync_backup_unavailable)
+    val backupFailedText = stringResource(R.string.account_sync_backup_failed)
+    LaunchedEffect(backupFailed) {
+        if (!backupFailed) return@LaunchedEffect
+        Toast.makeText(context, backupFailedText, Toast.LENGTH_LONG).show()
+        syncViewModel.backupFailureShown()
+    }
+
+    // Signing in with email: the code page opens once a code is on its way, and the pages close
+    // once signed in.
+    val emailSignIn by accountViewModel.uiState.collectAsState()
+    LaunchedEffect(accountViewModel) {
+        accountViewModel.codeSent.collect {
+            if (openPage == SettingsPage.SIGN_IN_EMAIL) openPage = SettingsPage.SIGN_IN_CODE
+        }
+    }
+    val signedInText = signedInEmail?.let { stringResource(R.string.tv_sign_in_done, it) }
+    LaunchedEffect(signedInEmail) {
+        if (signedInEmail != null &&
+            (openPage == SettingsPage.SIGN_IN_EMAIL || openPage == SettingsPage.SIGN_IN_CODE)
+        ) {
+            Toast.makeText(context, signedInText, Toast.LENGTH_LONG).show()
+            returnFocusTo = SettingsPage.SIGN_IN
+            openPage = null
+        }
+    }
+
     BackHandler(enabled = openPage != null) {
-        if (openPage == SettingsPage.IMPORT) importViewModel.cancel()
-        if (openPage == SettingsPage.EXPORT) exportViewModel.cancel()
-        closePage()
+        when (openPage) {
+            // Back steps through signing in with email, to the QR code it started from.
+            SettingsPage.SIGN_IN_CODE -> openPage = SettingsPage.SIGN_IN_EMAIL
+            SettingsPage.SIGN_IN_EMAIL -> openPage = SettingsPage.SIGN_IN
+            else -> {
+                if (openPage == SettingsPage.IMPORT) importViewModel.cancel()
+                if (openPage == SettingsPage.EXPORT) exportViewModel.cancel()
+                closePage()
+            }
+        }
     }
 
     when (val page = openPage) {
@@ -178,8 +237,92 @@ fun SettingsScreen(
                 openPage = SettingsPage.EXPORT
             },
             onImport = { openPage = SettingsPage.IMPORT_SOURCE },
-            onAboutClick = onAboutClick
+            onAboutClick = onAboutClick,
+            accountSection = if (!accountViewModel.isAvailable) null else { focusOf ->
+                TvAccountSection(
+                    account = accountState,
+                    sync = syncState,
+                    signInFocus = focusOf(SettingsPage.SIGN_IN),
+                    signOutFocus = focusOf(SettingsPage.SIGN_OUT),
+                    chooseFocus = focusOf(SettingsPage.SYNC_CHOICE),
+                    onSignIn = { openPage = SettingsPage.SIGN_IN },
+                    onSignOut = { openPage = SettingsPage.SIGN_OUT },
+                    onSetSync = syncViewModel::setEnabled,
+                    onSyncNow = syncViewModel::syncNow,
+                    onChoose = { openPage = SettingsPage.SYNC_CHOICE },
+                    onFixIds = syncViewModel::fixIds
+                )
+            }
         )
+
+        SettingsPage.SIGN_IN -> TvSignInPage(
+            state = signInState,
+            signedInEmail = signedInEmail,
+            onStart = deviceSignInViewModel::start,
+            onStop = deviceSignInViewModel::stop,
+            onRestart = deviceSignInViewModel::restart,
+            onUseEmail = { openPage = SettingsPage.SIGN_IN_EMAIL },
+            onDone = ::closePage
+        )
+
+        SettingsPage.SIGN_IN_EMAIL -> TvEmailSignInPage(
+            uiState = emailSignIn,
+            onEmailChange = accountViewModel::setEmail,
+            onSendCode = accountViewModel::sendCode
+        )
+
+        SettingsPage.SIGN_IN_CODE -> TvEmailCodePage(
+            uiState = emailSignIn,
+            onCodeChange = accountViewModel::setCode,
+            onVerify = accountViewModel::verifyCode,
+            onResend = accountViewModel::resendCode,
+            onChangeEmail = { openPage = SettingsPage.SIGN_IN_EMAIL }
+        )
+
+        SettingsPage.SIGN_OUT -> {
+            val email = when (val account = accountState) {
+                is AccountState.SignedIn -> account.account.email
+                is AccountState.LoginExpired -> account.account.email
+                else -> ""
+            }
+            SettingsConfirmPage(
+                title = stringResource(R.string.account_sign_out_title),
+                message = email + "\n" + stringResource(R.string.account_sign_out_message),
+                confirmLabel = stringResource(R.string.account_sign_out),
+                dismissLabel = stringResource(R.string.general_cancel),
+                onConfirm = {
+                    accountViewModel.signOut()
+                    closePage()
+                },
+                onDismiss = ::closePage
+            )
+        }
+
+        SettingsPage.SYNC_CHOICE -> {
+            val question = (syncState as? StationSyncState.On)?.choice
+            if (question == null) {
+                LaunchedEffect(Unit) { closePage() }
+            } else {
+                TvSyncChoicePage(
+                    question = question,
+                    email = signedInEmail.orEmpty(),
+                    onAdd = {
+                        syncViewModel.addStations()
+                        closePage()
+                    },
+                    onReplace = {
+                        closePage()
+                        launchPicker(backupUnavailable) {
+                            backupLauncher.launch(context.getString(R.string.account_sync_backup_file))
+                        }
+                    },
+                    onDontSync = {
+                        syncViewModel.dontSync()
+                        closePage()
+                    }
+                )
+            }
+        }
 
         SettingsPage.COLOR -> {
             val colors = AppColor.entries.filter { it != AppColor.CUSTOM }
@@ -342,7 +485,8 @@ private fun SettingsMainList(
     onAppLanguageClick: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    accountSection: (@Composable (focusOf: (SettingsPage) -> FocusRequester) -> Unit)? = null
 ) {
     val rowFocus = remember { SettingsPage.entries.associateWith { FocusRequester() } }
 
@@ -365,6 +509,9 @@ private fun SettingsMainList(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (accountSection != null) {
+                item { accountSection { rowFocus.getValue(it) } }
+            }
             item { SettingsSectionHeader(stringResource(R.string.settings_appearance_section)) }
             item {
                 SettingsRow(

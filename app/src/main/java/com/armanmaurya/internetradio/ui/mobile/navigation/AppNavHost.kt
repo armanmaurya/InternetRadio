@@ -28,9 +28,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.ui.mobile.screens.edit.EditStationScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.AccountScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.LinkTvScreen
+import com.armanmaurya.internetradio.ui.shared.viewmodels.LinkTvViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
+import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
+import com.armanmaurya.internetradio.ui.shared.viewmodels.StationSyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import androidx.navigation.navArgument
@@ -89,6 +94,7 @@ fun AppNavHost(
                 onCheckUpdatesClick = onCheckUpdates,
                 onLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
                 onSignInClick = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
+                onAccountClick = { navController.navigate(AppDestination.Account.route) { launchSingleTop = true } },
                 onEqualizerClick = { navController.navigate(AppDestination.Equalizer.route) },
                 onLyricsProvidersClick = { navController.navigate(AppDestination.LyricsProviders.route) },
                 onImportClick = { navController.navigate(AppDestination.ImportStations.route) },
@@ -131,6 +137,65 @@ fun AppNavHost(
         composable(AppDestination.Equalizer.route) {
             EqualizerScreen(
                 onBackClick = { navController.popBackStack() },
+                contentPadding = contentPadding
+            )
+        }
+        composable(AppDestination.Account.route) {
+            val accountViewModel: AccountViewModel = hiltViewModel()
+            val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+            val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
+            val syncViewModel: StationSyncViewModel = hiltViewModel()
+            val syncState by syncViewModel.state.collectAsStateWithLifecycle()
+            val backupFailed by syncViewModel.backupFailed.collectAsStateWithLifecycle()
+            // Signed out, deleted or expired; null only means it isn't known yet
+            LaunchedEffect(accountState) {
+                if (accountState != null && accountState !is AccountState.SignedIn) {
+                    navController.popBackStack(AppDestination.Account.route, inclusive = true)
+                }
+            }
+            (accountState as? AccountState.SignedIn)?.let { state ->
+                AccountScreen(
+                    email = state.account.email,
+                    deleteState = deleteState,
+                    syncState = syncState,
+                    backupFailed = backupFailed,
+                    onSyncEnabledChange = syncViewModel::setEnabled,
+                    onSyncNow = syncViewModel::syncNow,
+                    onFixIds = syncViewModel::fixIds,
+                    onAddStations = syncViewModel::addStations,
+                    onReplaceStations = syncViewModel::replaceWithBackup,
+                    onDontSync = syncViewModel::dontSync,
+                    onBackupFailureShown = syncViewModel::backupFailureShown,
+                    onLinkTv = { navController.navigate(AppDestination.LinkTv.createRoute()) { launchSingleTop = true } },
+                    onSignOut = accountViewModel::signOut,
+                    onDeleteAccount = accountViewModel::deleteAccount,
+                    onDeleteErrorShown = accountViewModel::clearDeleteError,
+                    onBackClick = { navController.popBackStack(AppDestination.Account.route, inclusive = true) },
+                    contentPadding = contentPadding
+                )
+            }
+        }
+        composable(
+            route = AppDestination.LinkTv.route,
+            arguments = listOf(navArgument(LinkTvViewModel.ARG_CODE) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })
+        ) {
+            val linkTvViewModel: LinkTvViewModel = hiltViewModel()
+            val accountState by linkTvViewModel.accountState.collectAsStateWithLifecycle()
+            val linkState by linkTvViewModel.uiState.collectAsStateWithLifecycle()
+            LinkTvScreen(
+                accountState = accountState,
+                uiState = linkState,
+                onCodeChange = linkTvViewModel::setCode,
+                onLookUp = linkTvViewModel::lookUp,
+                onLink = linkTvViewModel::link,
+                onDeny = linkTvViewModel::deny,
+                onEditCode = linkTvViewModel::editCode,
+                onSignIn = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
+                onClose = { navController.popBackStack(AppDestination.LinkTv.route, inclusive = true) },
                 contentPadding = contentPadding
             )
         }
@@ -296,13 +361,25 @@ fun AppNavHost(
     }
 }
 
-/** Closes every sign-in step at once, whichever one is showing when sign-in completes. */
+/**
+ * Opens the Account screen when sign-in completes, closing every sign-in step at once, so Back
+ * returns to where sign-in started. Sign-in that "Link a TV" asked for goes back there instead.
+ */
 @Composable
 private fun LeaveSignInWhenSignedIn(accountViewModel: AccountViewModel, navController: NavHostController) {
-    val signedInEmail by accountViewModel.signedInEmail.collectAsStateWithLifecycle()
-    LaunchedEffect(signedInEmail) {
-        if (signedInEmail != null) {
-            navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
+    val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+    LaunchedEffect(accountState) {
+        if (accountState is AccountState.SignedIn) {
+            // "Link a TV" is only left for sign-in while signed out, so it is under it.
+            val fromLinkTv = runCatching { navController.getBackStackEntry(AppDestination.LinkTv.route) }.isSuccess
+            if (fromLinkTv) {
+                navController.popBackStack(AppDestination.SignIn.route, inclusive = true)
+                return@LaunchedEffect
+            }
+            navController.navigate(AppDestination.Account.route) {
+                popUpTo(AppDestination.SignIn.route) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 }

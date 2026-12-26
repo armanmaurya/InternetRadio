@@ -2,6 +2,7 @@ package com.armanmaurya.internetradio.data.local.migration
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.armanmaurya.internetradio.domain.library.model.Positions
 
 object DatabaseMigrations {
 
@@ -248,5 +249,110 @@ object DatabaseMigrations {
         }
     }
 
-    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+    /**
+     * Stations get a text `position` in place of `orderIndex`, for sync, keeping their order.
+     * Adds the tables that sync uses; they stay empty until the user turns sync on.
+     */
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `stations_new` (
+                    `stationUuid` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `urlResolved` TEXT NOT NULL,
+                    `favicon` TEXT NOT NULL,
+                    `tags` TEXT NOT NULL,
+                    `countryCode` TEXT NOT NULL,
+                    `languageCodes` TEXT NOT NULL DEFAULT '',
+                    `codec` TEXT NOT NULL,
+                    `bitrate` INTEGER NOT NULL,
+                    `homepage` TEXT NOT NULL DEFAULT '',
+                    `iso3166_2` TEXT,
+                    `geoLat` REAL,
+                    `geoLong` REAL,
+                    `isCustom` INTEGER NOT NULL DEFAULT 0,
+                    `isFavorite` INTEGER NOT NULL DEFAULT 0,
+                    `addedAt` INTEGER,
+                    `position` TEXT NOT NULL DEFAULT '',
+                    `lastPlayedAt` INTEGER,
+                    `volumeLevel` REAL NOT NULL DEFAULT 1.0,
+                    PRIMARY KEY(`stationUuid`)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                INSERT INTO `stations_new` (
+                    `stationUuid`, `name`, `url`, `urlResolved`, `favicon`, `tags`, `countryCode`,
+                    `languageCodes`, `codec`, `bitrate`, `homepage`, `iso3166_2`, `geoLat`, `geoLong`,
+                    `isCustom`, `isFavorite`, `addedAt`, `lastPlayedAt`, `volumeLevel`
+                )
+                SELECT
+                    `stationUuid`, `name`, `url`, `urlResolved`, `favicon`, `tags`, `countryCode`,
+                    `languageCodes`, `codec`, `bitrate`, `homepage`, `iso3166_2`, `geoLat`, `geoLong`,
+                    `isCustom`, `isFavorite`, `addedAt`, `lastPlayedAt`, `volumeLevel`
+                FROM `stations`
+            """.trimIndent())
+            val order = mutableListOf<String>()
+            database.query("SELECT `stationUuid` FROM `stations` ORDER BY `orderIndex`, `stationUuid`").use { cursor ->
+                while (cursor.moveToNext()) order += cursor.getString(0)
+            }
+            order.zip(Positions.spread(order.size)).forEach { (stationUuid, position) ->
+                database.execSQL(
+                    "UPDATE `stations_new` SET `position` = ? WHERE `stationUuid` = ?",
+                    arrayOf<Any>(position, stationUuid)
+                )
+            }
+            database.execSQL("DROP TABLE `stations`")
+            database.execSQL("ALTER TABLE `stations_new` RENAME TO `stations`")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_stations_position` ON `stations` (`position`)")
+
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_copy` (
+                    `kind` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `data` TEXT NOT NULL,
+                    `position` TEXT NOT NULL,
+                    `addedAt` INTEGER,
+                    `removed` INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(`kind`, `id`)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_state` (
+                    `kind` TEXT NOT NULL,
+                    `accountId` TEXT NOT NULL,
+                    `since` INTEGER NOT NULL DEFAULT 0,
+                    `pendingRequest` TEXT,
+                    `lastSyncedAt` INTEGER,
+                    PRIMARY KEY(`kind`)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_refused` (
+                    `kind` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `op` TEXT NOT NULL,
+                    `reason` TEXT NOT NULL,
+                    `dataHash` TEXT NOT NULL,
+                    PRIMARY KEY(`kind`, `id`)
+                )
+            """.trimIndent())
+        }
+    }
+
+    /** Stations the user keeps on this device only. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_excluded` (
+                    `kind` TEXT NOT NULL,
+                    `id` TEXT NOT NULL,
+                    `removeFromAccount` INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(`kind`, `id`)
+                )
+            """.trimIndent())
+        }
+    }
+
+    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
 }

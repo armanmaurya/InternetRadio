@@ -13,12 +13,17 @@ import com.armanmaurya.internetradio.data.local.dao.PlayerLayoutDao
 import com.armanmaurya.internetradio.data.local.dao.RecentStationDao
 import com.armanmaurya.internetradio.data.local.dao.ScheduleDao
 import com.armanmaurya.internetradio.data.local.dao.StationDao
+import com.armanmaurya.internetradio.data.local.dao.SyncDao
 import com.armanmaurya.internetradio.data.local.dao.TrackHistoryDao
 import com.armanmaurya.internetradio.data.local.dao.StarredTrackDao
 import com.armanmaurya.internetradio.data.local.entity.PlayerLayoutEntity
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.ScheduleEntity
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
+import com.armanmaurya.internetradio.data.local.entity.SyncExcludedEntity
+import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
+import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
 import com.armanmaurya.internetradio.data.local.migration.DatabaseMigrations
@@ -30,9 +35,13 @@ import com.armanmaurya.internetradio.data.local.migration.DatabaseMigrations
         TrackHistoryEntity::class,
         ScheduleEntity::class,
         StarredTrackEntity::class,
-        PlayerLayoutEntity::class
+        PlayerLayoutEntity::class,
+        SyncCopyEntity::class,
+        SyncStateEntity::class,
+        SyncRefusedEntity::class,
+        SyncExcludedEntity::class
     ],
-    version = 13,
+    version = 15,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = RadioDatabase.Migration1To2Spec::class),
@@ -78,11 +87,14 @@ abstract class RadioDatabase : RoomDatabase() {
     abstract val starredTrackDao: StarredTrackDao
     abstract val scheduleDao: ScheduleDao
     abstract val playerLayoutDao: PlayerLayoutDao
+    abstract val syncDao: SyncDao
 
     companion object {
         val MIGRATION_3_4 = DatabaseMigrations.MIGRATION_3_4
         val MIGRATION_10_11 = DatabaseMigrations.MIGRATION_10_11
         val MIGRATION_11_12 = DatabaseMigrations.MIGRATION_11_12
         val MIGRATION_12_13 = DatabaseMigrations.MIGRATION_12_13
+        val MIGRATION_13_14 = DatabaseMigrations.MIGRATION_13_14
+        val MIGRATION_14_15 = DatabaseMigrations.MIGRATION_14_15
     }
 }

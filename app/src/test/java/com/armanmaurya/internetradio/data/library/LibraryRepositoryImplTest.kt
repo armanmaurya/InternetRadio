@@ -85,8 +85,8 @@ class LibraryRepositoryImplTest {
     @Test
     fun `stations added at the same time get different places`() = runBlocking {
         (1..10).map { async { repository.addCustom(StationDetails(name = "S$it", url = "http://$it")) } }.awaitAll()
-        val indexes = db.stationDao.getAllFavoriteEntities().map { it.orderIndex }
-        assertEquals((0..10).toList(), indexes.sorted())
+        val positions = db.stationDao.getAllFavoriteEntities().map { it.position }
+        assertEquals(11, positions.toSet().size)
     }
 
     @Test

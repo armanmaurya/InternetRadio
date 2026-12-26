@@ -28,8 +28,6 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -433,57 +431,30 @@ internal fun <T> SavedLayoutsBottomSheet(
                                         contentDescription = null
                                     )
                                 }
-                                DropdownMenu(
+                                com.armanmaurya.internetradio.ui.mobile.components.ExpressiveMenu(
                                     expanded = menuExpanded,
-                                    onDismissRequest = { menuExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.player_grid_rename)) },
-                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            renamingTarget = item
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.player_grid_duplicate)) },
-                                        leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onDuplicateLayout(item.id, copyLabel)
-                                        }
-                                    )
-                                    if (onExportSavedLayout != null) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.player_grid_export_short)) },
-                                            leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onDismiss()
-                                                onExportSavedLayout(item.id)
+                                    onDismissRequest = { menuExpanded = false },
+                                    groups = listOf(
+                                        listOfNotNull(
+                                            com.armanmaurya.internetradio.ui.mobile.components.menuEntry(stringResource(R.string.player_grid_rename), Icons.Default.Edit, onClick = { renamingTarget = item }),
+                                            com.armanmaurya.internetradio.ui.mobile.components.menuEntry(stringResource(R.string.player_grid_duplicate), Icons.Default.ContentCopy, onClick = { onDuplicateLayout(item.id, copyLabel) }),
+                                            onExportSavedLayout?.let { export ->
+                                                com.armanmaurya.internetradio.ui.mobile.components.menuEntry(stringResource(R.string.player_grid_export_short), Icons.Default.FileUpload, onClick = {
+                                                    onDismiss()
+                                                    export(item.id)
+                                                })
                                             }
+                                        ),
+                                        listOf(
+                                            com.armanmaurya.internetradio.ui.mobile.components.menuEntry(
+                                                label = stringResource(R.string.player_grid_delete),
+                                                icon = Icons.Default.DeleteOutline,
+                                                destructive = true,
+                                                onClick = { onDeleteLayout(item.id) }
+                                            )
                                         )
-                                    }
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(R.string.player_grid_delete),
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.DeleteOutline,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onDeleteLayout(item.id)
-                                        }
                                     )
-                                }
+                                )
                             }
                         }
                     }

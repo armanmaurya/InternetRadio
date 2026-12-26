@@ -1,3 +1,4 @@
+import java.net.URI
 import java.nio.file.Files
 
 plugins {
@@ -5,6 +6,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     id("com.google.dagger.hilt.android")
+}
+
+/**
+ * The server's device page, which the TV's QR code links to, opens "Link a TV" in the phone app.
+ * Release links are verified against the server's assetlinks.json, so they skip the chooser.
+ */
+fun com.android.build.api.dsl.ApplicationBuildType.linkTvPlaceholders(cloudUrl: String) {
+    val uri = URI(cloudUrl)
+    manifestPlaceholders["linkTvScheme"] = uri.scheme
+    manifestPlaceholders["linkTvHost"] = uri.host
 }
 
 android {
@@ -48,6 +59,9 @@ android {
             versionName = "$versionName-$date"
         }
 
+        // Our own server, for accounts. Builds without an address don't offer to sign in.
+        buildConfigField("String", "CLOUD_URL", "\"\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -86,6 +100,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // The server on this computer, as the emulator sees it. For a phone on USB, run
+            // "adb reverse tcp:8080 tcp:8080" and build with -PcloudUrl=http://localhost:8080
+            val cloudUrl = providers.gradleProperty("cloudUrl").getOrElse("http://10.0.2.2:8080")
+            buildConfigField("String", "CLOUD_URL", "\"$cloudUrl\"")
+            linkTvPlaceholders(cloudUrl)
         }
         create("nightly") {
             initWith(getByName("release"))
@@ -95,6 +114,9 @@ android {
             matchingFallbacks += listOf("release")
         }
         release {
+            // The production server. Nightly builds start from release, so they use it too.
+            buildConfigField("String", "CLOUD_URL", "\"https://api.radiocloudnetwork.com\"")
+            linkTvPlaceholders("https://api.radiocloudnetwork.com")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -143,6 +165,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.androidx.navigation.runtime.ktx)
@@ -158,6 +181,8 @@ dependencies {
     implementation(libs.androidx.hilt.hilt.navigation.compose)
 
     implementation(libs.retrofit)
+    // Draws the QR code the TV shows for signing in with a phone
+    implementation(libs.zxing.core)
     implementation(libs.converter.gson)
 
     implementation(libs.coil.compose)
@@ -195,6 +220,7 @@ dependencies {
     "playImplementation"("com.google.android.play:app-update-ktx:2.1.0")
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 
     testImplementation(libs.robolectric)

@@ -75,6 +75,8 @@ import kotlinx.coroutines.android.awaitFrame
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -176,6 +178,8 @@ fun HomeScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
     val coroutineScope = rememberCoroutineScope()
     val contentFocusRequester = remember { FocusRequester() }
+    // Until the content has had focus once, the drawer is where focus starts.
+    var contentHadFocus by remember { mutableStateOf(false) }
     
     val playbackState by playerViewModel.uiState.collectAsStateWithLifecycle()
     
@@ -260,6 +264,20 @@ fun HomeScreen(
                 drawerContent = { drawerValue ->
                     Column(
                         modifier = Modifier
+                            // When the focused item in the content goes away (a page swaps its
+                            // layout, a list reloads), Android hands focus to the first focusable
+                            // view, which is the drawer, and focus in the drawer opens it. Only
+                            // pressing Left moves into the drawer; focus handed back any other way
+                            // stays in the content.
+                            .focusProperties {
+                                onEnter = {
+                                    if (contentHadFocus && requestedFocusDirection != FocusDirection.Left) {
+                                        cancelFocusChange()
+                                        contentFocusRequester.requestFocus()
+                                    }
+                                }
+                            }
+                            .focusGroup()
                             .fillMaxHeight()
                             .widthIn(max = 280.dp)
                             .background(
@@ -694,6 +712,7 @@ fun HomeScreen(
                         .padding(start = contentPadding)
                         .focusRequester(contentFocusRequester)
                         .focusRestorer()
+                        .onFocusChanged { if (it.hasFocus) contentHadFocus = true }
                 ) {
                     val start = startDestination
                     if (start != null) AppNavHost(

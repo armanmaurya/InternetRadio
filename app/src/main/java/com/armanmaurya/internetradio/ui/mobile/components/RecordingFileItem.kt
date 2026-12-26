@@ -221,54 +221,36 @@ fun RecordingFileItem(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    DropdownMenu(
+                    ExpressiveMenu(
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        if (onSelect != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.recording_select)) },
-                                onClick = {
-                                    showMenu = false
-                                    onSelect()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null)
-                                }
+                        onDismissRequest = { showMenu = false },
+                        groups = listOf(
+                            listOfNotNull(
+                                onSelect?.let { menuEntry(stringResource(R.string.recording_select), Icons.Default.CheckCircle, onClick = it) },
+                                if (onSaveNote != null) menuEntry(
+                                    label = stringResource(
+                                        if (recording.note.isNullOrBlank()) R.string.recording_add_note else R.string.recording_edit_note
+                                    ),
+                                    icon = Icons.AutoMirrored.Filled.Notes,
+                                    onClick = {
+                                        noteDraft = recording.note.orEmpty()
+                                        isEditingNote = true
+                                    }
+                                ) else null
+                            ),
+                            listOf(
+                                menuEntry(
+                                    label = stringResource(R.string.delete_recording),
+                                    icon = Icons.Default.Delete,
+                                    destructive = true,
+                                    onClick = {
+                                        isDeleting = true
+                                        onDelete()
+                                    }
+                                )
                             )
-                        }
-                        if (onSaveNote != null) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            if (recording.note.isNullOrBlank()) R.string.recording_add_note
-                                            else R.string.recording_edit_note
-                                        )
-                                    )
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    noteDraft = recording.note.orEmpty()
-                                    isEditingNote = true
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.AutoMirrored.Filled.Notes, contentDescription = null)
-                                }
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.delete_recording)) },
-                            onClick = {
-                                showMenu = false
-                                isDeleting = true
-                                onDelete()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Delete, contentDescription = null)
-                            }
                         )
-                    }
+                    )
                 }
             }
         }

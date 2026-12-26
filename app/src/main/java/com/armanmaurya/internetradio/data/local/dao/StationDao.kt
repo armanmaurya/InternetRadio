@@ -3,6 +3,8 @@ package com.armanmaurya.internetradio.data.local.dao
 import androidx.room.*
 import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.StationSyncUpdate
+import com.armanmaurya.internetradio.domain.library.model.Positions
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -37,7 +39,7 @@ interface StationDao {
     @Query("SELECT * FROM stations WHERE isFavorite = 1 ORDER BY coalesce(lastPlayedAt, 0) ASC, addedAt ASC")
     fun getFavoritesByLeastRecentlyPlayed(): Flow<List<StationEntity>>
 
-    @Query("SELECT * FROM stations WHERE isFavorite = 1 ORDER BY orderIndex ASC")
+    @Query("SELECT * FROM stations WHERE isFavorite = 1 ORDER BY position ASC, stationUuid ASC")
     fun getFavoritesByCustomOrder(): Flow<List<StationEntity>>
 
     @Query("SELECT * FROM stations WHERE isFavorite = 1 ORDER BY addedAt DESC")
@@ -53,8 +55,12 @@ interface StationDao {
     @Update(entity = StationEntity::class)
     suspend fun updateDetails(details: StationDetailsUpdate)
 
-    @Query("UPDATE stations SET orderIndex = :orderIndex WHERE stationUuid = :stationUuid")
-    suspend fun updateOrderIndex(stationUuid: String, orderIndex: Int)
+    /** Writes only the synced columns, keeping volume and play times. */
+    @Update(entity = StationEntity::class)
+    suspend fun updateSynced(update: StationSyncUpdate)
+
+    @Query("UPDATE stations SET position = :position WHERE stationUuid = :stationUuid")
+    suspend fun updatePosition(stationUuid: String, position: String)
 
     /**
      * Puts the given stations in the given order. They only trade places among themselves, so
@@ -62,35 +68,40 @@ interface StationDao {
      */
     @Transaction
     suspend fun reorder(stationUuids: List<String>) {
-        val current = getAllFavoriteEntities().sortedBy { it.orderIndex }
+        val current = getAllFavoriteEntities().sortedWith(compareBy({ it.position }, { it.stationUuid }))
         val known = current.map { it.stationUuid }.toSet()
         val moving = stationUuids.filter { it in known }.distinct()
         val movingIds = moving.toSet()
         val next = moving.iterator()
-        val oldIndexes = current.associate { it.stationUuid to it.orderIndex }
-        current.map { if (it.stationUuid in movingIds) next.next() else it.stationUuid }
-            .forEachIndexed { index, stationUuid ->
-                if (oldIndexes[stationUuid] != index) updateOrderIndex(stationUuid, index)
-            }
+        val order = current.map { if (it.stationUuid in movingIds) next.next() else it.stationUuid }
+        // Only the stations that actually moved get a new position.
+        Positions.reassign(order, current.associate { it.stationUuid to it.position })
+            .forEach { (stationUuid, position) -> updatePosition(stationUuid, position) }
     }
 
     @Transaction
     suspend fun insertLastIfAbsent(station: StationEntity) {
         if (getStationById(station.stationUuid) == null) {
-            insertStation(station.copy(orderIndex = nextOrderIndex()))
+            insertStation(station.copy(position = nextPosition()))
         }
     }
 
     /** Replaces the station but keeps its place, or adds it after every other station. */
     @Transaction
     suspend fun replaceOrInsertLast(station: StationEntity) {
-        val orderIndex = getStationById(station.stationUuid)?.orderIndex ?: nextOrderIndex()
-        insertStation(station.copy(orderIndex = orderIndex))
+        val position = getStationById(station.stationUuid)?.position ?: nextPosition()
+        insertStation(station.copy(position = position))
     }
 
-    /** The order index that puts a new station after every station already in the library. */
-    @Query("SELECT COALESCE(MAX(orderIndex), -1) + 1 FROM stations")
-    suspend fun nextOrderIndex(): Int
+    @Query("SELECT MAX(position) FROM stations")
+    suspend fun lastPosition(): String?
+
+    /** The position that puts a new station after every station already in the library. */
+    suspend fun nextPosition(): String = Positions.between(lastPosition(), null)
+
+    /** Dates stations saved before the app kept them, so they don't sync as 1970. */
+    @Query("UPDATE stations SET addedAt = :now WHERE addedAt IS NULL")
+    suspend fun fillMissingAddedAt(now: Long)
 
     @Query("DELETE FROM stations WHERE stationUuid = :stationUuid")
     suspend fun deleteStationById(stationUuid: String)

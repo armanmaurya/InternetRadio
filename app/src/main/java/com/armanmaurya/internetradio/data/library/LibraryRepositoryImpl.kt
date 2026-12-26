@@ -43,7 +43,7 @@ class LibraryRepositoryImpl @Inject constructor(
         stationDao.getStationById(stationId)?.toDomain()
 
     override suspend fun getLibraryStations(): List<LibraryStation> =
-        stationDao.getAllFavoriteEntities().sortedBy { it.orderIndex }.map { it.toLibraryStation() }
+        stationDao.getAllFavoriteEntities().sortedWith(compareBy({ it.position }, { it.stationUuid })).map { it.toLibraryStation() }
 
     override suspend fun getLibraryStation(stationId: String): LibraryStation? =
         stationDao.getStationById(stationId)?.toLibraryStation()

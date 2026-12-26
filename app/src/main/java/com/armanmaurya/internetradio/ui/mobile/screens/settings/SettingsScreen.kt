@@ -3,7 +3,6 @@ package com.armanmaurya.internetradio.ui.mobile.screens.settings
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -158,6 +157,7 @@ fun SettingsScreen(
     onCheckUpdatesClick: () -> Unit = {},
     onLanguageClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
+    onAccountClick: () -> Unit = {},
     onEqualizerClick: () -> Unit = {},
     onLyricsProvidersClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
@@ -229,13 +229,12 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
-            // Sign-in is still a mock, so release builds must not offer it.
-            if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-                val signedInEmail by accountViewModel.signedInEmail.collectAsState()
+            val accountState by accountViewModel.accountState.collectAsState()
+            if (accountViewModel.isAvailable) accountState?.let { state ->
                 AccountCard(
-                    signedInEmail = signedInEmail,
+                    state = state,
                     onSignInClick = onSignInClick,
-                    onSignOut = accountViewModel::signOut,
+                    onAccountClick = onAccountClick,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             }

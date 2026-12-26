@@ -71,99 +71,104 @@ fun BrowseScreen(
         }
 
         LaunchedEffect(shouldLoadMore.value) {
-            if (shouldLoadMore.value && !uiState.isLoading && !uiState.isNextPageLoading && uiState.canLoadMore) {
+            if (shouldLoadMore.value && uiState.stations.isNotEmpty() && !uiState.isLoading && !uiState.isNextPageLoading && uiState.canLoadMore) {
                 viewModel.loadMoreStations()
             }
         }
 
-        if (uiState.stations.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                when {
-                    uiState.isLoading -> androidx.compose.material3.CircularProgressIndicator()
-                    uiState.searchQuery.isNotBlank() -> Text(
-                        text = stringResource(R.string.home_no_stations_found_for, uiState.searchQuery),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    else -> Text(
-                        text = stringResource(R.string.home_no_stations_found),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Fixed(4),
-                contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp, end = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    val orderOptions = listOf(
-                        "votes" to stringResource(R.string.home_votes),
-                        "clickcount" to stringResource(R.string.home_clicks),
-                        "clicktrend" to stringResource(R.string.home_trend),
-                        "name" to stringResource(R.string.general_name)
-                    )
-                    var orderExpanded by remember { mutableStateOf(false) }
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(4),
+            contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp, end = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                val orderOptions = listOf(
+                    "votes" to stringResource(R.string.home_votes),
+                    "clickcount" to stringResource(R.string.home_clicks),
+                    "clicktrend" to stringResource(R.string.home_trend),
+                    "name" to stringResource(R.string.general_name)
+                )
+                var orderExpanded by remember { mutableStateOf(false) }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        Box {
-                            Button(
-                                onClick = { orderExpanded = true },
-                                colors = ButtonDefaults.colors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-                                Text(
-                                    text = orderOptions.find { it.first == uiState.order }?.second ?: uiState.order
-                                )
-                                Icon(
-                                    imageVector = if (uiState.reverse) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                                    contentDescription = if (uiState.reverse) stringResource(R.string.home_descending) else stringResource(R.string.home_ascending),
-                                    modifier = Modifier.padding(start = 6.dp).size(18.dp)
-                                )
-                            }
-                            if (orderExpanded) {
-                                TvSelectionDialog(
-                                    title = stringResource(R.string.library_cd_sort_options),
-                                    options = orderOptions.map { (value, label) ->
-                                        val isCurrent = uiState.order == value
-                                        TvSelectionOption(
-                                            label = label,
-                                            selected = isCurrent,
-                                            // Picking the current order again flips the direction.
-                                            onClick = {
-                                                if (isCurrent) viewModel.onReverseChange(!uiState.reverse)
-                                                else viewModel.onOrderChange(value)
-                                            },
-                                            trailing = if (isCurrent) {
-                                                {
-                                                    Icon(
-                                                        imageVector = if (uiState.reverse) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                                                        contentDescription = stringResource(if (uiState.reverse) R.string.home_cd_descending else R.string.home_cd_ascending)
-                                                    )
-                                                }
-                                            } else null
-                                        )
-                                    },
-                                    onDismiss = { orderExpanded = false }
-                                )
-                            }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Box {
+                        Button(
+                            onClick = { orderExpanded = true },
+                            colors = ButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Sort,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
+                            Text(
+                                text = orderOptions.find { it.first == uiState.order }?.second ?: uiState.order
+                            )
+                            Icon(
+                                imageVector = if (uiState.reverse) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                                contentDescription = if (uiState.reverse) stringResource(R.string.home_descending) else stringResource(R.string.home_ascending),
+                                modifier = Modifier.padding(start = 6.dp).size(18.dp)
+                            )
+                        }
+                        if (orderExpanded) {
+                            TvSelectionDialog(
+                                title = stringResource(R.string.library_cd_sort_options),
+                                options = orderOptions.map { (value, label) ->
+                                    val isCurrent = uiState.order == value
+                                    TvSelectionOption(
+                                        label = label,
+                                        selected = isCurrent,
+                                        // Picking the current order again flips the direction.
+                                        onClick = {
+                                            if (isCurrent) viewModel.onReverseChange(!uiState.reverse)
+                                            else viewModel.onOrderChange(value)
+                                        },
+                                        trailing = if (isCurrent) {
+                                            {
+                                                Icon(
+                                                    imageVector = if (uiState.reverse) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                                                    contentDescription = stringResource(if (uiState.reverse) R.string.home_cd_descending else R.string.home_cd_ascending)
+                                                )
+                                            }
+                                        } else null
+                                    )
+                                },
+                                onDismiss = { orderExpanded = false }
+                            )
                         }
                     }
                 }
+            }
 
+            if (uiState.stations.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(top = 64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        when {
+                            uiState.isLoading -> CircularProgressIndicator()
+                            uiState.searchQuery.isNotBlank() -> Text(
+                                text = stringResource(R.string.home_no_stations_found_for, uiState.searchQuery),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            else -> Text(
+                                text = stringResource(R.string.home_no_stations_found),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
                 itemsIndexed(
                     items = uiState.stations,
                     key = { _, station -> station.stationUuid }

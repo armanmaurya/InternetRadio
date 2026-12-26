@@ -5,6 +5,7 @@ import com.armanmaurya.internetradio.data.local.dao.StationDao
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.StationDetailsUpdate
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.StationSyncUpdate
 import com.armanmaurya.internetradio.data.local.entity.toEntity
 import com.armanmaurya.internetradio.domain.library.model.toLibraryStation
 import com.armanmaurya.internetradio.domain.model.RadioStation
@@ -195,11 +196,13 @@ class RecentRepositoryImplTest {
         override fun isStationInLibrary(stationUuid: String): Flow<Int> = flowOf(0)
         override suspend fun isStationInLibraryDirect(stationUuid: String): Boolean = stationUuid in stations
         override suspend fun updateDetails(details: StationDetailsUpdate) {}
-        override suspend fun updateOrderIndex(stationUuid: String, orderIndex: Int) {}
+        override suspend fun updatePosition(stationUuid: String, position: String) {}
+        override suspend fun updateSynced(update: StationSyncUpdate) {}
+        override suspend fun fillMissingAddedAt(now: Long) {}
         override suspend fun deleteStationById(stationUuid: String) {
             stations.remove(stationUuid)
         }
-        override suspend fun nextOrderIndex(): Int = (stations.values.maxOfOrNull { it.orderIndex } ?: -1) + 1
+        override suspend fun lastPosition(): String? = stations.values.maxOfOrNull { it.position }
         override suspend fun updateStationVolume(stationUuid: String, volumeLevel: Float) {
             stations[stationUuid]?.let { stations[stationUuid] = it.copy(volumeLevel = volumeLevel) }
         }

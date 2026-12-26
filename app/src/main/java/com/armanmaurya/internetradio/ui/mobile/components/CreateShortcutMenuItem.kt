@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +25,11 @@ val LocalShortcutController = staticCompositionLocalOf<ShortcutController?> { nu
 /**
  * "Create shortcut" for a library station, or a disabled "Shortcut added" when the station
  * already has one. Checked each time the menu opens, since the user can remove the icon any time.
+ * Null outside the mobile app (previews).
  */
 @Composable
-fun CreateShortcutMenuItem(
-    station: RadioStation,
-    onDismissMenu: () -> Unit
-) {
-    val shortcutController = LocalShortcutController.current ?: return
+fun rememberShortcutMenuEntry(station: RadioStation): MenuEntry? {
+    val shortcutController = LocalShortcutController.current ?: return null
     val context = LocalContext.current
     var hasShortcut by remember(station.stationUuid) { mutableStateOf<Boolean?>(null) }
 
@@ -40,26 +37,16 @@ fun CreateShortcutMenuItem(
         hasShortcut = shortcutController.hasShortcut(station.stationUuid)
     }
 
-    DropdownMenuItem(
-        text = {
-            Text(
-                stringResource(
-                    if (hasShortcut == true) R.string.action_shortcut_added else R.string.action_create_shortcut
-                )
-            )
-        },
+    return menuEntry(
+        label = stringResource(
+            if (hasShortcut == true) R.string.action_shortcut_added else R.string.action_create_shortcut
+        ),
+        icon = if (hasShortcut == true) Icons.Default.Check else Icons.Default.Add,
+        enabled = hasShortcut == false,
         onClick = {
-            onDismissMenu()
             if (!shortcutController.pinStationShortcut(station)) {
                 Toast.makeText(context, R.string.shortcut_not_supported, Toast.LENGTH_SHORT).show()
             }
-        },
-        enabled = hasShortcut == false,
-        leadingIcon = {
-            Icon(
-                imageVector = if (hasShortcut == true) Icons.Default.Check else Icons.Default.Add,
-                contentDescription = null
-            )
         }
     )
 }

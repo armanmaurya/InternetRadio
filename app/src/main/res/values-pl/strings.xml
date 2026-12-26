@@ -781,14 +781,11 @@
     <string name="account_signed_in">Zalogowano</string>
     <string name="account_sign_out">Wyloguj się</string>
     <string name="account_sign_out_title">Wylogować się?</string>
-    <string name="account_email_title">Kontynuuj przez e-mail</string>
     <string name="account_email_message">Wyślemy Ci e-mailem kod logowania. Jesteś tu po raz pierwszy? Utworzymy dla Ciebie konto.</string>
     <string name="account_email_label">E-mail</string>
-    <string name="account_send_code">Wyślij kod</string>
     <string name="account_code_title">Wpisz kod</string>
     <string name="account_code_message">Wysłaliśmy 6-cyfrowy kod na adres %1$s</string>
     <string name="account_code_wrong">Ten kod jest niepoprawny. Spróbuj ponownie.</string>
-    <string name="account_verify">Zweryfikuj</string>
     <string name="account_resend">Wyślij kod ponownie</string>
     <string name="account_resend_in">Wyślij kod ponownie za %1$d s</string>
     <string name="account_change_email">Zmień adres e-mail</string>

@@ -36,8 +36,8 @@ class ExportScreenTest {
     private val played = mutableListOf<RadioStation>()
 
     private fun show() {
-        library.entities["a"] = StationEntity(stationUuid = "a", name = "Alpha", url = "https://a", orderIndex = 0)
-        library.entities["b"] = StationEntity(stationUuid = "b", name = "Bravo", url = "https://b", orderIndex = 1)
+        library.entities["a"] = StationEntity(stationUuid = "a", name = "Alpha", url = "https://a", position = "V")
+        library.entities["b"] = StationEntity(stationUuid = "b", name = "Bravo", url = "https://b", position = "k")
         history.history["a"] = listOf(TrackHistoryEntity(stationUuid = "a", trackTitle = "One", timestamp = 1L))
         val viewModel = ExportViewModel(library, history, FakeFileSystemFacade(), FakeSystemFacade(), context)
         viewModel.load()
