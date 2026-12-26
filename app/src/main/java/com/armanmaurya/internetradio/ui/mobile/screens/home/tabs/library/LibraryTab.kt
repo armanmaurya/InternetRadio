@@ -27,6 +27,13 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -42,6 +49,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,6 +64,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.home.components.ToggleChi
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
 import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
+import com.armanmaurya.internetradio.ui.mobile.screens.account.syncProblem
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibrarySyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
 import com.armanmaurya.internetradio.domain.library.model.LibrarySortOption
@@ -88,6 +99,14 @@ fun LibraryContent(
     val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
     val syncStatuses by syncViewModel.statuses.collectAsStateWithLifecycle()
     val syncOn by syncViewModel.syncOn.collectAsStateWithLifecycle()
+    val syncing by syncViewModel.syncing.collectAsStateWithLifecycle()
+    val snackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(syncViewModel) {
+        syncViewModel.syncResults.collect { result ->
+            syncProblem(result)?.let { snackbarHostState.showSnackbar(context.getString(it)) }
+        }
+    }
     val stationCount by syncViewModel.stationCount.collectAsStateWithLifecycle()
     var showRemoveAll by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (showRemoveAll) {
@@ -146,7 +165,17 @@ fun LibraryContent(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            val pullState = rememberPullToRefreshState()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pullToRefresh(
+                        isRefreshing = syncing,
+                        state = pullState,
+                        enabled = syncOn && !reorderableState.isAnyItemDragging,
+                        onRefresh = syncViewModel::syncNow
+                    )
+            ) {
                 LazyVerticalGrid(
                     state = gridState,
                     columns = if (isGridView) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
@@ -167,27 +196,40 @@ fun LibraryContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { viewModel.onGridViewChange(!isGridView) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.animation.AnimatedContent(
-                        targetState = isGridView,
-                        label = "view_toggle"
-                    ) { isGrid ->
-                        Icon(
-                            imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.ViewModule,
-                            contentDescription = stringResource(R.string.home_toggle_view),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { viewModel.onGridViewChange(!isGridView) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = isGridView,
+                            label = "view_toggle"
+                        ) { isGrid ->
+                            Icon(
+                                imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.ViewModule,
+                                contentDescription = stringResource(R.string.home_toggle_view),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
+
+                    if (syncOn) SyncButton(syncing = syncing, onClick = syncViewModel::syncNow)
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.width(8.dp))
+
+                // Scrolls when a narrow phone or a long translation can't fit every chip.
+                Row(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     ToggleChip(
                         text = if (useFilter) stringResource(R.string.home_filters_active) else stringResource(R.string.home_use_filters),
                         onClick = { viewModel.toggleFilter() },
@@ -418,10 +460,51 @@ fun LibraryContent(
                 )
             }
         } // AnimatedVisibility closes
+
+        PullToRefreshDefaults.LoadingIndicator(
+            state = pullState,
+            isRefreshing = syncing,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                // Above the add button.
+                .padding(bottom = 16.dp + contentPadding.calculateBottomPadding() + 64.dp)
+        )
     } // Box closes
     } // else closes
 } // Crossfade closes
 } // LibraryContent closes
+
+/** Syncs the library now; shows a loading indicator in place of the icon until it is done. */
+@Composable
+private fun SyncButton(syncing: Boolean, onClick: () -> Unit) {
+    val syncingLabel = stringResource(R.string.account_sync_syncing)
+    Box(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(enabled = !syncing, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (syncing) {
+            LoadingIndicator(
+                modifier = Modifier.size(24.dp).semantics { contentDescription = syncingLabel },
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Sync,
+                contentDescription = stringResource(R.string.account_sync_now),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 
 /**
  * Asks before emptying the library. While sync is on, the user picks whether the account and

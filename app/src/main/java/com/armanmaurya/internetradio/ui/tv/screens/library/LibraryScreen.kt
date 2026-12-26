@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.armanmaurya.internetradio.ui.tv.screens.library
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +23,11 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +46,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -51,6 +60,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.armanmaurya.internetradio.R
@@ -59,7 +69,12 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.tv.components.StationCard
 import com.armanmaurya.internetradio.ui.tv.components.TvSelectionDialog
 import com.armanmaurya.internetradio.ui.tv.components.TvSelectionOption
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
+import com.armanmaurya.internetradio.ui.mobile.screens.account.syncProblem
+import com.armanmaurya.internetradio.ui.shared.viewmodels.LibrarySyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun LibraryScreen(
@@ -69,8 +84,10 @@ fun LibraryScreen(
     onStationClick: (List<RadioStation>, Int, String) -> Unit,
     onAddStation: () -> Unit,
     onEditStation: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    syncViewModel: LibrarySyncViewModel = hiltViewModel()
 ) {
+    val syncOn by syncViewModel.syncOn.collectAsStateWithLifecycle()
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val useFilter by viewModel.useFilter.collectAsStateWithLifecycle()
     val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
@@ -252,15 +269,18 @@ fun LibraryScreen(
                         }
                     }
 
-                    Button(
-                        onClick = onAddStation,
-                        colors = ButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(stringResource(R.string.edit_station_add_station))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (syncOn) SyncButton(syncViewModel)
+                        Button(
+                            onClick = onAddStation,
+                            colors = ButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(stringResource(R.string.edit_station_add_station))
+                        }
                     }
                 }
             }
@@ -385,6 +405,49 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+}
+
+/** Syncs the library now, and says on the button itself how that is going. */
+@Composable
+private fun SyncButton(viewModel: LibrarySyncViewModel) {
+    val syncing by viewModel.syncing.collectAsStateWithLifecycle()
+    var justSynced by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.syncResults.collectLatest { result ->
+            syncProblem(result)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            justSynced = result == StationSyncResult.Synced
+            delay(3_000)
+            justSynced = false
+        }
+    }
+    // Stays enabled while syncing, so it keeps the focus.
+    Button(
+        onClick = viewModel::syncNow,
+        colors = ButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        if (syncing) {
+            LoadingIndicator(modifier = Modifier.padding(end = 8.dp).size(24.dp), color = LocalContentColor.current)
+        } else {
+            Icon(
+                imageVector = if (justSynced) Icons.Default.Check else Icons.Default.Sync,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+        Text(
+            stringResource(
+                when {
+                    syncing -> R.string.account_sync_syncing
+                    justSynced -> R.string.account_sync_just_now
+                    else -> R.string.account_sync_now
+                }
+            )
+        )
     }
 }
 

@@ -872,6 +872,8 @@
     </plurals>
     <string name="account_sync_unsyncable_message">Its ID is from an older version of the app. Fix gives it a new one; its history and schedules stay with it.</string>
     <string name="account_sync_fix">Fix</string>
+    <string name="library_sync_offline">You\'re offline. It will sync when you\'re back online.</string>
+    <string name="library_sync_needs_choice">Choose how to start syncing on the Account screen</string>
     <string name="station_sync_synced">Synced to account</string>
     <string name="station_sync_waiting">Waiting to sync</string>
     <string name="station_sync_account_full">Not synced: account is full</string>

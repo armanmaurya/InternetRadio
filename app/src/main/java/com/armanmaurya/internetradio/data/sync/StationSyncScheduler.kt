@@ -3,36 +3,32 @@ package com.armanmaurya.internetradio.data.sync
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.armanmaurya.internetradio.data.local.dao.StationDao
-import com.armanmaurya.internetradio.domain.cloud.model.CloudError
-import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /**
- * Decides when to sync while the app runs: when sync turns on or the app starts, shortly after
- * the library changes, when the connection comes back after an offline attempt, and every 15
- * minutes to pick up changes from other devices.
+ * Decides when to sync while the app runs, with as few requests as it can: when the user opens the
+ * app or turns sync on, every 15 minutes while the app is on screen, shortly after the library
+ * changes, and when the connection comes back after an offline attempt. In the background it only
+ * sends changes made here. After server errors it waits longer each time. Syncs the user asks for
+ * go to the repository directly and never wait.
  */
 @Singleton
 class StationSyncScheduler @Inject constructor(
@@ -42,34 +38,28 @@ class StationSyncScheduler @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    @OptIn(FlowPreview::class)
     fun start() {
         scope.launch {
-            repository.state.map { it is StationSyncState.On }.distinctUntilChanged().collectLatest { on ->
-                if (!on) return@collectLatest
-                repository.sync()
-                coroutineScope {
-                    launch {
-                        stationDao.getFavoritesByCustomOrder().drop(1).debounce(AFTER_CHANGE).collect {
-                            repository.sync(onlyIfChanged = true)
-                        }
-                    }
-                    launch {
-                        networkAvailable().collect {
-                            val state = repository.state.first()
-                            if (state is StationSyncState.On && state.error == CloudError.Offline) repository.sync()
-                        }
-                    }
-                    launch {
-                        while (true) {
-                            delay(EVERY)
-                            repository.sync()
-                        }
-                    }
-                }
-            }
+            StationSyncTiming(repository).run(
+                onScreen = appOnScreen().stateIn(scope, SharingStarted.Eagerly, false),
+                libraryChanges = stationDao.getFavoritesByCustomOrder().drop(1),
+                networkAvailable = networkAvailable()
+            )
         }
     }
+
+    private fun appOnScreen(): Flow<Boolean> = callbackFlow {
+        val lifecycle = ProcessLifecycleOwner.get().lifecycle
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> trySend(true)
+                Lifecycle.Event.ON_STOP -> trySend(false)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        awaitClose { lifecycle.removeObserver(observer) }
+    }.flowOn(Dispatchers.Main) // Lifecycle observers can only be changed on the main thread.
 
     private fun networkAvailable(): Flow<Unit> = callbackFlow {
         val manager = context.getSystemService(ConnectivityManager::class.java)
@@ -80,10 +70,5 @@ class StationSyncScheduler @Inject constructor(
         }
         manager.registerDefaultNetworkCallback(callback)
         awaitClose { manager.unregisterNetworkCallback(callback) }
-    }
-
-    private companion object {
-        val AFTER_CHANGE = 2.seconds
-        val EVERY = 15.minutes
     }
 }

@@ -3,6 +3,7 @@
 package com.armanmaurya.internetradio.ui.mobile.screens.account
 
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,7 @@ import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
 import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import com.armanmaurya.internetradio.domain.sync.model.FirstSyncQuestion
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import kotlinx.coroutines.delay
 
@@ -214,6 +216,18 @@ internal fun syncedText(lastSyncedAt: Long?): String {
     if (now - lastSyncedAt < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.account_sync_just_now)
     val ago = DateUtils.getRelativeTimeSpanString(lastSyncedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
     return stringResource(R.string.account_sync_synced, ago)
+}
+
+/** What to tell someone who asked for a sync that ended with [result], or null if it worked. */
+@StringRes
+internal fun syncProblem(result: StationSyncResult): Int? = when (result) {
+    StationSyncResult.Synced, StationSyncResult.Off -> null
+    is StationSyncResult.NeedsChoice -> R.string.library_sync_needs_choice
+    is StationSyncResult.Failed -> when (result.error) {
+        CloudError.Offline -> R.string.library_sync_offline
+        CloudError.LoginExpired -> R.string.account_sync_login_expired
+        else -> R.string.account_sync_error
+    }
 }
 
 /** Asked once, when this device and the account both have stations. */
