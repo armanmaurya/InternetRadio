@@ -10,13 +10,17 @@ import kotlinx.coroutines.flow.asSharedFlow
 import android.media.MediaMetadataRetriever
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 import com.armanmaurya.internetradio.data.recording.RecordingArtworkStore
 import com.armanmaurya.internetradio.data.recording.RecordingDurationCache
 import com.armanmaurya.internetradio.data.recording.RecordingFolderAccess
 import com.armanmaurya.internetradio.data.recording.RecordingSidecarStore
+import com.armanmaurya.internetradio.domain.controller.RecordingController
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.domain.model.RecordingFilePath
 import com.armanmaurya.internetradio.domain.model.RecordingFolder
+import com.armanmaurya.internetradio.domain.model.RecordingSession
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 
 @Singleton
@@ -26,7 +30,9 @@ class RecordingRepositoryImpl @Inject constructor(
     private val sidecarStore: RecordingSidecarStore,
     private val folderAccess: RecordingFolderAccess,
     private val artworkStore: RecordingArtworkStore,
-    private val durationCache: RecordingDurationCache
+    private val durationCache: RecordingDurationCache,
+    // A provider, because the controller needs this repository too
+    private val recordingController: Provider<RecordingController>
 ) : RecordingRepository {
 
     private val recordingsRoot: File
@@ -39,6 +45,18 @@ class RecordingRepositoryImpl @Inject constructor(
 
     private fun sanitizeFolderName(name: String): String =
         name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim()
+
+    private fun activeSession(stationFolderName: String, fileName: String): RecordingSession? {
+        val path = RecordingFilePath(stationFolderName, fileName)
+        return recordingController.get().activeSessions.value.values.firstOrNull { it.file == path }
+    }
+
+    private fun isRecordingInto(stationFolderName: String): Boolean =
+        recordingController.get().activeSessions.value.values.any { it.file?.stationFolder == stationFolderName }
+
+    /** The one still recording first, then the newest. */
+    private fun List<RecordingFile>.inListOrder(): List<RecordingFile> =
+        sortedWith(compareByDescending<RecordingFile> { it.isRecording }.thenByDescending { it.lastModified })
 
     // Keyed by station folder + file name so the cache survives switching between file and SAF URIs
     private fun durationCacheKey(stationFolderName: String, fileName: String): String =
@@ -127,8 +145,7 @@ class RecordingRepositoryImpl @Inject constructor(
 
     private fun listStationFromFiles(stationFolderName: String, stationName: String): StationListing =
         StationListing(
-            recordings = listRecordingsFromFiles(stationFolderName, stationName)
-                .sortedByDescending { it.lastModified },
+            recordings = listRecordingsFromFiles(stationFolderName, stationName).inListOrder(),
             artworkUri = artworkStore.appArtworkUri(stationFolderName)
         )
 
@@ -144,24 +161,27 @@ class RecordingRepositoryImpl @Inject constructor(
         val recordings = children.filter { isRecordingFileName(it.name) }.map { entry ->
             val sidecar = childrenByName[sidecarStore.sidecarFileName(entry.name)]
                 ?.let { sidecarStore.readSidecar(it.uri) }
+            val session = activeSession(stationFolderName, entry.name)
             RecordingFile(
                 fileName = entry.name,
                 file = File(File(recordingsRoot, stationFolderName), entry.name),
                 uri = entry.uri,
                 lastModified = entry.lastModified,
                 sizeBytes = entry.sizeBytes,
-                durationMs = getAudioDurationMs(
+                // Its length keeps growing; the session has it
+                durationMs = if (session != null) 0L else getAudioDurationMs(
                     durationCacheKey(stationFolderName, entry.name),
                     entry.lastModified,
                     entry.sizeBytes
                 ) { it.setDataSource(context, entry.uri) },
                 stationName = stationName,
                 tracks = sidecar?.tracks.orEmpty(),
-                note = sidecar?.note
+                note = sidecar?.note,
+                activeSession = session
             )
         }
         return StationListing(
-            recordings = recordings.sortedByDescending { it.lastModified },
+            recordings = recordings.inListOrder(),
             artworkUri = childrenByName[RecordingArtworkStore.ARTWORK_FILE_NAME]?.uri
         )
     }
@@ -173,20 +193,23 @@ class RecordingRepositoryImpl @Inject constructor(
 
         return files.map {
             val sidecar = sidecarStore.readSidecar(stationFolderName, it.name)
+            val session = activeSession(stationFolderName, it.name)
             RecordingFile(
                 fileName = it.name,
                 file = it,
                 uri = Uri.fromFile(it),
                 lastModified = it.lastModified(),
                 sizeBytes = it.length(),
-                durationMs = getAudioDurationMs(
+                // Its length keeps growing; the session has it
+                durationMs = if (session != null) 0L else getAudioDurationMs(
                     durationCacheKey(stationFolderName, it.name),
                     it.lastModified(),
                     it.length()
                 ) { retriever -> retriever.setDataSource(it.absolutePath) },
                 stationName = stationName,
                 tracks = sidecar?.tracks.orEmpty(),
-                note = sidecar?.note
+                note = sidecar?.note,
+                activeSession = session
             )
         }
     }
@@ -218,10 +241,11 @@ class RecordingRepositoryImpl @Inject constructor(
     }
 
     private suspend fun deleteRecordingWithSidecar(recording: RecordingFile): Boolean {
+        val stationFolderName = sanitizeFolderName(recording.stationName)
+        if (activeSession(stationFolderName, recording.fileName) != null) return false
         val deleted = fileSystemFacade.deleteAudioRecording(recording.uri)
         if (!deleted) return false
 
-        val stationFolderName = sanitizeFolderName(recording.stationName)
         sidecarStore.deleteSidecar(stationFolderName, recording.fileName)
         durationCache.remove(durationCacheKey(stationFolderName, recording.fileName))
         deleteStationFolderIfEmpty(stationFolderName)
@@ -255,7 +279,9 @@ class RecordingRepositoryImpl @Inject constructor(
         val treeUri = folderAccess.grantedTreeUri()
         stationNames.forEach { stationName ->
             val safeStationName = sanitizeFolderName(stationName)
-            val deleted = if (treeUri != null) {
+            val deleted = if (isRecordingInto(safeStationName)) {
+                false
+            } else if (treeUri != null) {
                 // Deleting the folder document removes the recordings and sidecars inside it
                 folderAccess.findStationFolder(treeUri, safeStationName)?.let { folderAccess.delete(it.uri) } ?: false
             } else {

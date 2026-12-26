@@ -9,11 +9,16 @@ import com.armanmaurya.internetradio.core.utils.AudioFormatUtils
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,7 +42,8 @@ class DefaultStreamRecorder @Inject constructor(
 ) : StreamRecorder {
 
     private val recordingHttpClient = okHttpClient.newBuilder()
-        .readTimeout(0, TimeUnit.MILLISECONDS)
+        // A dead connection can stay open without a word; quiet stations still send something every 15 s or so
+        .readTimeout(30, TimeUnit.SECONDS)
         .cache(null)
         .connectionPool(ConnectionPool(0, 1, TimeUnit.MILLISECONDS))
         .build()
@@ -65,40 +71,55 @@ class DefaultStreamRecorder @Inject constructor(
 
         val timeFormat = settingsRepository.appPreferencesFlow.first().recordingTimeFormat
         val sink = RecordingSink(fileSystemFacade, resolvedConfig.title, context, timeFormat, resolvedConfig.fileNamePrefix)
+
+        val connection = AtomicReference<Call>()
+        val client = recordingHttpClient.newBuilder()
+            .addInterceptor { chain ->
+                connection.set(chain.call())
+                chain.proceed(chain.request())
+            }
+            .build()
         try {
-            if (isHlsUrl(resolvedConfig.url)) {
-                HlsStreamRecorder(recordingHttpClient).record(
-                    config = resolvedConfig,
-                    sink = sink,
-                    onBytesWritten = onBytesWritten,
-                    onFileOpened = onFileOpened,
-                    onTrackMetadata = onTrackMetadata,
-                    onAudioProgress = onAudioProgress,
-                    onReconnectingStateChanged = onReconnectingStateChanged
-                )
-            } else {
-                DirectStreamRecorder(
-                    okHttpClient = recordingHttpClient,
-                    onHlsDetected = { hlsConfig ->
-                        HlsStreamRecorder(recordingHttpClient).record(
-                            config = hlsConfig,
-                            sink = sink,
-                            onBytesWritten = onBytesWritten,
-                            onFileOpened = onFileOpened,
-                            onTrackMetadata = onTrackMetadata,
-                            onAudioProgress = onAudioProgress,
-                            onReconnectingStateChanged = onReconnectingStateChanged
-                        )
-                    }
-                ).record(
-                    config = resolvedConfig,
-                    sink = sink,
-                    onBytesWritten = onBytesWritten,
-                    onFileOpened = onFileOpened,
-                    onTrackMetadata = onTrackMetadata,
-                    onAudioProgress = onAudioProgress,
-                    onReconnectingStateChanged = onReconnectingStateChanged
-                )
+            coroutineScope {
+                // Reading waits for the station, which may have gone silent; stopping shouldn't have to
+                val onStop = launch {
+                    try { awaitCancellation() } finally { connection.get()?.cancel() }
+                }
+                if (isHlsUrl(resolvedConfig.url)) {
+                    HlsStreamRecorder(client).record(
+                        config = resolvedConfig,
+                        sink = sink,
+                        onBytesWritten = onBytesWritten,
+                        onFileOpened = onFileOpened,
+                        onTrackMetadata = onTrackMetadata,
+                        onAudioProgress = onAudioProgress,
+                        onReconnectingStateChanged = onReconnectingStateChanged
+                    )
+                } else {
+                    DirectStreamRecorder(
+                        okHttpClient = client,
+                        onHlsDetected = { hlsConfig ->
+                            HlsStreamRecorder(client).record(
+                                config = hlsConfig,
+                                sink = sink,
+                                onBytesWritten = onBytesWritten,
+                                onFileOpened = onFileOpened,
+                                onTrackMetadata = onTrackMetadata,
+                                onAudioProgress = onAudioProgress,
+                                onReconnectingStateChanged = onReconnectingStateChanged
+                            )
+                        }
+                    ).record(
+                        config = resolvedConfig,
+                        sink = sink,
+                        onBytesWritten = onBytesWritten,
+                        onFileOpened = onFileOpened,
+                        onTrackMetadata = onTrackMetadata,
+                        onAudioProgress = onAudioProgress,
+                        onReconnectingStateChanged = onReconnectingStateChanged
+                    )
+                }
+                onStop.cancel()
             }
         } finally {
             sink.close()

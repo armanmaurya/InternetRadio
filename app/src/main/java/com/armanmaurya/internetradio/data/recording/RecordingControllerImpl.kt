@@ -10,6 +10,9 @@ import com.armanmaurya.internetradio.core.media.recorder.StreamRecorder
 import com.armanmaurya.internetradio.core.utils.TrackSanitizer
 import com.armanmaurya.internetradio.domain.controller.RecordingController
 import com.armanmaurya.internetradio.domain.model.RadioStation
+import com.armanmaurya.internetradio.core.media.recorder.RecorderException
+import com.armanmaurya.internetradio.domain.model.RecordingFailure
+import com.armanmaurya.internetradio.domain.model.RecordingFilePath
 import com.armanmaurya.internetradio.domain.model.RecordingSession
 import com.armanmaurya.internetradio.domain.model.RecordingTrack
 import com.armanmaurya.internetradio.domain.repository.CoverArtRepository
@@ -19,6 +22,7 @@ import com.armanmaurya.internetradio.service.RecordingService
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,18 +52,21 @@ class RecordingControllerImpl @Inject constructor(
     private val coverArtRepository: CoverArtRepository,
     private val sidecarStore: RecordingSidecarStore,
     private val artworkStore: RecordingArtworkStore,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val runningRecordingsStore: RunningRecordingsStore
 ) : RecordingController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val activeRecordings = mutableMapOf<String, RecordingSession>()
-    private val activeJobs = mutableMapOf<String, Job>()
+    private val activeJobs = ConcurrentHashMap<String, Job>()
 
     private val _activeSessions = MutableStateFlow<Map<String, RecordingSession>>(emptyMap())
     override val activeSessions: StateFlow<Map<String, RecordingSession>> = _activeSessions.asStateFlow()
 
     private val _recordingSavedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val recordingSavedEvent: SharedFlow<Unit> = _recordingSavedEvent.asSharedFlow()
+
+    private val _recordingFailedEvent = MutableSharedFlow<RecordingFailure>(extraBufferCapacity = 8)
+    override val recordingFailedEvent: SharedFlow<RecordingFailure> = _recordingFailedEvent.asSharedFlow()
 
     override fun startRecording(station: RadioStation, fileNamePrefix: String) {
         val intent = Intent(context, RecordingService::class.java).apply {
@@ -75,17 +82,17 @@ class RecordingControllerImpl @Inject constructor(
     }
 
     override fun startRecordingStream(station: RadioStation, fileNamePrefix: String): Boolean {
-        if (activeRecordings.containsKey(station.stationUuid)) return false
+        if (station.stationUuid in activeSessions.value) return false
 
         val durationFlow = MutableStateFlow(0L)
         val isReconnectingFlow = MutableStateFlow(false)
         val recordingSession = RecordingSession(
             station = station,
             durationSeconds = durationFlow.asStateFlow(),
-            isReconnecting = isReconnectingFlow.asStateFlow()
+            isReconnecting = isReconnectingFlow.asStateFlow(),
+            fileNamePrefix = fileNamePrefix
         )
-        activeRecordings[station.stationUuid] = recordingSession
-        _activeSessions.update { activeRecordings.toMap() }
+        updateSessions { it + (station.stationUuid to recordingSession) }
 
         val recordedTracks = Collections.synchronizedList(mutableListOf<RecordingTrack>())
         var openedStationFolder: String = station.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim()
@@ -94,6 +101,7 @@ class RecordingControllerImpl @Inject constructor(
         var artworkRequested = false
 
         val job = scope.launch {
+            var fileDeleted = false
             var currentMaxRetryDuration = 300_000L
             val prefJob = launch {
                 settingsRepository.appPreferencesFlow.collect { prefs ->
@@ -120,6 +128,8 @@ class RecordingControllerImpl @Inject constructor(
                     onFileOpened = { stationFolder, fileName ->
                         openedStationFolder = stationFolder
                         openedFileName = fileName
+                        recordingSession.file = RecordingFilePath(stationFolder, fileName)
+                        recordingRepository.notifyRecordingsChanged()
                         val snapshot = synchronized(recordedTracks) { recordedTracks.toList() }
                         if (snapshot.isNotEmpty()) {
                             sidecarStore.saveTracks(stationFolder, fileName, snapshot)
@@ -195,22 +205,36 @@ class RecordingControllerImpl @Inject constructor(
                 )
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: RecorderException.FileDeletedException) {
+                Log.w("RecordingController", "The file for ${station.name} was deleted while recording")
+                fileDeleted = true
+                _recordingFailedEvent.tryEmit(RecordingFailure(station, RecordingFailure.Reason.FILE_DELETED))
+            } catch (e: RecorderException.SinkWriteException) {
+                Log.e("RecordingController", "Couldn't save the recording of ${station.name}", e)
+                _recordingFailedEvent.tryEmit(RecordingFailure(station, RecordingFailure.Reason.CANT_SAVE))
             } catch (e: Exception) {
                 Log.e("RecordingController", "Recording interrupted for ${station.name}: ${e.message}", e)
             } finally {
                 prefJob.cancel()
-                if (recordingSession.bytesWritten > 0) {
+                if (fileDeleted) {
+                    openedFileName?.let { sidecarStore.deleteSidecar(openedStationFolder, it) }
+                    openedFileName = null
+                } else if (recordingSession.bytesWritten > 0) {
                     val finalTracks = synchronized(recordedTracks) { recordedTracks.toList() }
                     val fn = openedFileName
                     if (fn != null && finalTracks.isNotEmpty()) {
                         sidecarStore.saveTracks(openedStationFolder, fn, finalTracks)
                     }
                 }
-                onRecordingStopped(station.stationUuid, recordingSession.bytesWritten)
+                onRecordingStopped(station.stationUuid, saved = recordingSession.bytesWritten > 0 && !fileDeleted)
             }
         }
         activeJobs[station.stationUuid] = job
         return true
+    }
+
+    override fun resumeRecordings() {
+        runningRecordingsStore.load().forEach { (station, fileNamePrefix) -> startRecordingStream(station, fileNamePrefix) }
     }
 
     override fun stopRecording(uuid: String) {
@@ -222,13 +246,18 @@ class RecordingControllerImpl @Inject constructor(
         activeJobs.clear()
     }
 
-    private fun onRecordingStopped(uuid: String, bytesWritten: Long) {
-        activeRecordings.remove(uuid)
+    private fun onRecordingStopped(uuid: String, saved: Boolean) {
         activeJobs.remove(uuid)
-        _activeSessions.update { activeRecordings.toMap() }
-        if (bytesWritten > 0) {
+        updateSessions { it - uuid }
+        if (saved) {
             _recordingSavedEvent.tryEmit(Unit)
         }
         recordingRepository.notifyRecordingsChanged()
+    }
+
+    @Synchronized
+    private fun updateSessions(change: (Map<String, RecordingSession>) -> Map<String, RecordingSession>) {
+        val sessions = _activeSessions.updateAndGet(change)
+        runningRecordingsStore.save(sessions.values.associate { it.station to it.fileNamePrefix })
     }
 }

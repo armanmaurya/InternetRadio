@@ -561,6 +561,13 @@
     <string name="recordings_currently_recording">Currently Recording</string>
     <string name="recordings_saved">Saved Recordings</string>
     <string name="action_stop_recording">Stop Recording</string>
+    <string name="recording_stopped_title">Recording stopped</string>
+    <string name="recording_stopped_message">Android stopped the recording. What was recorded is saved.</string>
+    <string name="recording_not_started_title">Couldn\'t start recording</string>
+    <string name="recording_not_started_message">Android didn\'t allow recording in the background. Open the app and try again.</string>
+    <string name="recording_file_deleted_message">The recording of %1$s was deleted while it was still recording.</string>
+    <string name="recording_cant_save_message">The recording of %1$s couldn\'t be saved any further. Check that there\'s enough free storage.</string>
+    <string name="recording_in_progress">Recording • %1$s</string>
     <string name="recording_reconnecting">Reconnecting…</string>
     <string name="recording_notification_reconnecting">Connection lost, retrying… • %1$s</string>
     <string name="action_record_station">Record Station</string>

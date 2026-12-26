@@ -1,7 +1,7 @@
 package com.armanmaurya.internetradio.ui.shared.viewmodels
 
 import android.net.Uri
-import android.os.ParcelFileDescriptor
+import com.armanmaurya.internetradio.core.system.AudioRecordingFile
 import com.armanmaurya.internetradio.core.system.FileSystemFacade
 import com.armanmaurya.internetradio.core.system.SystemFacade
 import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
@@ -82,8 +82,9 @@ internal class FakeFileSystemFacade : FileSystemFacade {
     override suspend fun openOutputStream(fileUri: Uri): OutputStream? = if (canOpen) written else null
 
     override suspend fun createBackupFile(dirUri: Uri, fileName: String): OutputStream? = null
-    override suspend fun createAudioRecordingFile(folderName: String, fileName: String, mimeType: String): Pair<Uri, ParcelFileDescriptor>? = null
-    override suspend fun finalizeAudioRecordingFile(fileUri: Uri, newFileName: String) {}
+    override suspend fun createAudioRecordingFile(folderName: String, fileName: String, mimeType: String): AudioRecordingFile? = null
+    override suspend fun finishAudioRecordingFile(fileUri: Uri) {}
+    override fun audioRecordingExists(fileUri: Uri): Boolean = true
     override suspend fun deleteAudioRecording(fileUri: Uri): Boolean = false
     override suspend fun deleteAudioRecordingFolder(folderName: String): Boolean = false
     override suspend fun openInputStream(fileUri: Uri): InputStream? = null

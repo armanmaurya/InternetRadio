@@ -1,12 +1,9 @@
 package com.armanmaurya.internetradio.core.system
 
-import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
-import android.os.ParcelFileDescriptor
-import android.provider.MediaStore
 import java.io.File
 import java.io.OutputStream
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -23,33 +20,20 @@ class FileSystemFacadeImpl @Inject constructor(
         return safFsModule.openOutputStream(fileUri)
     }
 
-    override suspend fun createAudioRecordingFile(folderName: String, fileName: String, mimeType: String): Pair<Uri, ParcelFileDescriptor>? {
+    override suspend fun createAudioRecordingFile(folderName: String, fileName: String, mimeType: String): AudioRecordingFile? {
         // We pass the folderName as a query parameter in the dirUri for MediaStoreFsModule to use as relative path
         val dirUri = Uri.Builder().scheme("relative").authority("folder").appendQueryParameter("path", folderName).build()
         val fileUri = mediaStoreFsModule.createFile(dirUri, fileName, mimeType) ?: return null
         val pfd = mediaStoreFsModule.getFileDescriptor(fileUri, "rw") ?: return null
-        return Pair(fileUri, pfd)
+        return AudioRecordingFile(fileUri, pfd, mediaStoreFsModule.getFile(fileUri)?.name ?: fileName)
     }
-    
-    override suspend fun finalizeAudioRecordingFile(fileUri: Uri, newFileName: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && fileUri.scheme == "content") {
-            val updateValues = ContentValues().apply {
-                put(MediaStore.Audio.Media.DISPLAY_NAME, newFileName)
-                put(MediaStore.Audio.Media.IS_PENDING, 0)
-            }
-            try {
-                context.contentResolver.update(fileUri, updateValues, null, null)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        } else if (fileUri.scheme == "file") {
-            val partFile = File(fileUri.path!!)
-            if (partFile.exists()) {
-                val finalFile = File(partFile.parentFile, newFileName)
-                partFile.renameTo(finalFile)
-            }
-        }
+
+    override suspend fun finishAudioRecordingFile(fileUri: Uri) {
+        val file = mediaStoreFsModule.getFile(fileUri) ?: return
+        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), null, null)
     }
+
+    override fun audioRecordingExists(fileUri: Uri): Boolean = mediaStoreFsModule.exists(fileUri)
 
     override suspend fun deleteAudioRecording(fileUri: Uri): Boolean {
         // Delegate to the correct module based on URI scheme/authority

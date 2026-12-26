@@ -208,12 +208,13 @@ class RecordingPlaybackControllerImpl @Inject constructor(
     }
 
     override fun play(recording: RecordingFile, playlist: List<RecordingFile>) {
+        if (recording.isRecording) return
         // Pause live radio stream so it doesn't play concurrently
         playerController.pause()
         activePlaybackCoordinator.setMode(ActivePlaybackMode.RECORDING)
 
         val resolvedPlaylist = when {
-            playlist.isNotEmpty() -> playlist
+            playlist.isNotEmpty() -> playlist.filterNot { it.isRecording }
             _playlist.value.any { it.uri == recording.uri } -> _playlist.value
             else -> listOf(recording)
         }
