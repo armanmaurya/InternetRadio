@@ -203,7 +203,8 @@ fun RecordingsTab(
                                             modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                                         )
                                         
-                                        val isAllSelected = selectedFiles.size == stationRecordings.size && stationRecordings.isNotEmpty()
+                                        val selectable = stationRecordings.filterNot { it.isRecording }
+                                        val isAllSelected = selectedFiles.size == selectable.size && selectable.isNotEmpty()
                                         
                                         Box(
                                             modifier = Modifier
@@ -213,7 +214,7 @@ fun RecordingsTab(
                                                     if (isAllSelected) {
                                                         selectedFiles = emptySet()
                                                     } else {
-                                                        selectedFiles = stationRecordings.map { it.uri.toString() }.toSet()
+                                                        selectedFiles = selectable.map { it.uri.toString() }.toSet()
                                                     }
                                                 }
                                                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -285,6 +286,7 @@ fun RecordingsTab(
                                 selectionMode = true
                                 selectedFiles = setOf(recording.uri.toString())
                             },
+                            onStopRecording = viewModel::stopRecording,
                             onDelete = {
                                 onDeleteRecording(recording)
                             },

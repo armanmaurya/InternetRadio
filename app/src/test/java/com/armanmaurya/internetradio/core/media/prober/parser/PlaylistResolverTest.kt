@@ -112,4 +112,14 @@ class PlaylistResolverTest {
         val result = PlaylistResolver.parsePlaylistContent(hlsManifest, "http://stream.example.com/stream")
         org.junit.Assert.assertNull(result)
     }
+
+    @Test
+    fun `a list with lengths is still a list, not HLS`() {
+        for (length in listOf("0", "10", "-1")) {
+            val list = "#EXTM3U\n#EXTINF:$length,ROCK ANTENNE\nhttp://stream.example.com/rock.aac\n"
+            val result = PlaylistResolver.parsePlaylistContent(list, "http://www.example.com/listen.m3u")
+            assertEquals("http://stream.example.com/rock.aac", result?.streamUrl)
+            assertEquals("ROCK ANTENNE", result?.name)
+        }
+    }
 }

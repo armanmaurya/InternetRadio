@@ -101,9 +101,9 @@ object PlaylistResolver {
 
         // 4. M3U format (non-HLS)
         if (extracted == null && (trimmed.startsWith("#EXTM3U", ignoreCase = true) || baseUrl.lowercase().contains(".m3u"))) {
-            // Avoid treating an actual HLS media/master manifest as a simple M3U redirect
-            val isHlsManifest = trimmed.contains("#EXT-X-", ignoreCase = true) ||
-                    Regex("""(?i)#EXTINF:\s*\d""").containsMatchIn(trimmed)
+            // Avoid treating an actual HLS media/master manifest as a simple M3U redirect. Only those
+            // have #EXT-X- tags; an #EXTINF, also with a length such as 0, is in simple ones too.
+            val isHlsManifest = trimmed.contains("#EXT-X-", ignoreCase = true)
             if (!isHlsManifest) {
                 var title: String? = null
                 for (line in content.lines()) {
@@ -112,7 +112,7 @@ object PlaylistResolver {
                         title = trimmedLine.substringAfter(",").trim().takeIf { it.isNotBlank() }
                     } else if (trimmedLine.isNotBlank() && !trimmedLine.startsWith("#")) {
                         val lowerTarget = trimmedLine.lowercase().substringBefore("?")
-                        if (!lowerTarget.endsWith(".ts") && !lowerTarget.endsWith(".aac") && !lowerTarget.endsWith(".m4s")) {
+                        if (!lowerTarget.endsWith(".ts") && !lowerTarget.endsWith(".m4s")) {
                             val resolvedUrl = resolveRelativeUrl(baseUrl, trimmedLine)
                             extracted = ResolvedPlaylist(resolvedUrl, title)
                         }

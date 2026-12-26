@@ -9,6 +9,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +34,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.armanmaurya.internetradio.R
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.domain.model.RecordingSession
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.PlayingVisualizer
 import java.util.Locale
 
@@ -50,8 +54,20 @@ fun RecordingFileItem(
     onSaveNote: ((String?) -> Unit)? = null,
     /** Adds a "Select" menu item, for places where a long press is already taken. */
     onSelect: (() -> Unit)? = null,
+    /** Stops a recording still in progress; null leaves out the button. */
+    onStopRecording: ((stationUuid: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    recording.activeSession?.let { session ->
+        ActiveRecordingItem(
+            fileName = recording.fileName,
+            session = session,
+            onStop = onStopRecording?.let { stop -> { stop(session.station.stationUuid) } },
+            modifier = modifier
+        )
+        return
+    }
+
     val sizeMb = recording.sizeBytes / (1024 * 1024f)
     val timeStr = DateUtils.getRelativeTimeSpanString(
         recording.lastModified,
@@ -298,4 +314,68 @@ fun RecordingFileItem(
             )
         }
     }
+}
+
+/** A file still being recorded. It can only be stopped: it isn't ready to play, select or delete. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ActiveRecordingItem(
+    fileName: String,
+    session: RecordingSession,
+    onStop: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val seconds by session.durationSeconds.collectAsStateWithLifecycle()
+    val isReconnecting by session.isReconnecting.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = fileName,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RecordingDot()
+                Text(
+                    text = if (isReconnecting) {
+                        stringResource(R.string.recording_reconnecting)
+                    } else {
+                        stringResource(R.string.recording_in_progress, DateUtils.formatElapsedTime(seconds))
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        if (onStop != null) {
+            IconButton(onClick = onStop) {
+                Icon(
+                    imageVector = Icons.Default.Stop,
+                    contentDescription = stringResource(R.string.action_stop_recording),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+/** Marks something that is being recorded right now. */
+@Composable
+fun RecordingDot(modifier: Modifier = Modifier) {
+    Box(modifier.size(8.dp).background(MaterialTheme.colorScheme.error, CircleShape))
 }

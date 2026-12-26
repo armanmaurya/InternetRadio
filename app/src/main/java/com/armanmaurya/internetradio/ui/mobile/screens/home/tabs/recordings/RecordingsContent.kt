@@ -39,7 +39,10 @@ import androidx.compose.ui.res.painterResource
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.armanmaurya.internetradio.ui.mobile.components.RecordingDot
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
@@ -351,10 +354,11 @@ fun RecordingsContent(
                                         )
                                         
                                         val isAllSelected = if (selectedStationName == null) {
-                                            selectedFolders.size == folders.size && folders.isNotEmpty()
+                                            selectedFolders.isNotEmpty() && selectedFolders.size == folders.count { !it.isRecording }
                                         } else {
                                             val currentFolder = folders.find { it.stationName == selectedStationName }
-                                            currentFolder != null && selectedFiles.size == currentFolder.recordings.size && currentFolder.recordings.isNotEmpty()
+                                            currentFolder != null && selectedFiles.isNotEmpty() &&
+                                                selectedFiles.size == currentFolder.recordings.count { !it.isRecording }
                                         }
                                         
                                         Box(
@@ -367,11 +371,11 @@ fun RecordingsContent(
                                                         selectedFiles = emptySet()
                                                     } else {
                                                         if (selectedStationName == null) {
-                                                            selectedFolders = folders.map { it.stationName }.toSet()
+                                                            selectedFolders = folders.filterNot { it.isRecording }.map { it.stationName }.toSet()
                                                         } else {
                                                             val currentFolder = folders.find { it.stationName == selectedStationName }
                                                             if (currentFolder != null) {
-                                                                selectedFiles = currentFolder.recordings.map { it.uri.toString() }.toSet()
+                                                                selectedFiles = currentFolder.recordings.filterNot { it.isRecording }.map { it.uri.toString() }.toSet()
                                                             }
                                                         }
                                                     }
@@ -505,6 +509,8 @@ fun RecordingsContent(
                                                     .combinedClickable(
                                                         onClick = { 
                                                             if (selectionMode) {
+                                                                // A folder can't be deleted while recording into it
+                                                                if (folder.isRecording) return@combinedClickable
                                                                 if (isSelected) selectedFolders -= folder.stationName else selectedFolders += folder.stationName
                                                                 if (selectedFolders.isEmpty()) selectionMode = false
                                                             } else {
@@ -515,7 +521,7 @@ fun RecordingsContent(
                                                             }
                                                         },
                                                         onLongClick = {
-                                                            if (!selectionMode) {
+                                                            if (!selectionMode && !folder.isRecording) {
                                                                 selectionMode = true
                                                                 selectedFolders += folder.stationName
                                                             }
@@ -563,7 +569,14 @@ fun RecordingsContent(
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
-                                                if (selectionMode) {
+                                                if (folder.isRecording) {
+                                                    val recordingLabel = stringResource(R.string.recordings_currently_recording)
+                                                    RecordingDot(
+                                                        Modifier
+                                                            .padding(horizontal = 16.dp)
+                                                            .semantics { contentDescription = recordingLabel }
+                                                    )
+                                                } else if (selectionMode) {
                                                     Checkbox(
                                                         checked = isSelected,
                                                         onCheckedChange = null,
@@ -609,6 +622,7 @@ fun RecordingsContent(
                                                         selectedFiles += recording.uri.toString()
                                                     }
                                                 },
+                                                onStopRecording = onStopRecording ?: viewModel::stopRecording,
                                                 onDelete = {
                                                     viewModel.deleteRecording(recording)
                                                 },

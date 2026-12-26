@@ -30,7 +30,6 @@ class MediaStoreFsModule @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Audio.Media.IS_PENDING, 1)
                 put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
                 put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/$relativePath")
             }
@@ -45,6 +44,28 @@ class MediaStoreFsModule @Inject constructor(
             val targetFile = File(targetDir, fileName)
             targetFile.createNewFile()
             return Uri.fromFile(targetFile)
+        }
+    }
+
+    /** The file behind [fileUri], or null when Android doesn't know it any more. */
+    fun getFile(fileUri: Uri): File? {
+        if (fileUri.scheme == "file") return fileUri.path?.let(::File)
+        return try {
+            context.contentResolver.query(fileUri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0)?.let(::File) else null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** False only when Android answered that [fileUri] is gone; no answer isn't proof. */
+    fun exists(fileUri: Uri): Boolean {
+        if (fileUri.scheme == "file") return fileUri.path?.let { File(it).exists() } ?: true
+        return try {
+            context.contentResolver.query(fileUri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+                ?.use { cursor -> cursor.moveToFirst() } ?: true
+        } catch (_: Exception) {
+            true
         }
     }
 
