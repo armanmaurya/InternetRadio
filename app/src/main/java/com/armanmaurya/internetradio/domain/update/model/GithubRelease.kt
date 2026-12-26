@@ -1,4 +1,4 @@
-package com.armanmaurya.internetradio.domain.model
+package com.armanmaurya.internetradio.domain.update.model
 
 import androidx.annotation.Keep
 

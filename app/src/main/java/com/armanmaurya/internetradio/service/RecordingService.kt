@@ -12,6 +12,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.text.format.DateUtils
 import android.util.Log
 import androidx.annotation.StringRes
@@ -43,6 +44,7 @@ class RecordingService : Service() {
 
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
     private val activeNotificationIds = mutableSetOf<Int>()
+    private val notificationTurns = NotificationTurns()
 
     private var notificationJob: Job? = null
     private var updateTickerJob: Job? = null
@@ -171,14 +173,13 @@ class RecordingService : Service() {
                 cancelAllNotifications()
                 stopSelf()
             } else {
-                updateNotifications(sessions)
+                cancelStoppedNotifications(sessions)
 
-                if (updateTickerJob == null || updateTickerJob?.isActive != true) {
+                if (updateTickerJob?.isActive != true) {
                     updateTickerJob = scope.launch {
                         while (isActive) {
-                            delay(1000)
-                            val currentSessions = recordingController.activeSessions.value
-                            updateNotifications(currentSessions)
+                            updateNextNotification(recordingController.activeSessions.value)
+                            delay(NotificationTurns.TURN_MS)
                         }
                     }
                 }
@@ -209,20 +210,20 @@ class RecordingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val title = if (sessions.isEmpty()) {
-            "Preparing recording..."
-        } else {
-            "Recording ${sessions.size} station(s)"
-        }
-
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.media3_notification_small_icon)
             .setOngoing(true)
             .setGroup(GROUP_RECORDINGS)
             .setGroupSummary(true)
-            .setContentTitle(title)
+            .setContentTitle(summaryTitle(sessions))
             .setContentIntent(contentPendingIntent)
             .build()
+    }
+
+    private fun summaryTitle(sessions: Map<String, RecordingSession>): String = if (sessions.isEmpty()) {
+        "Preparing recording..."
+    } else {
+        "Recording ${sessions.size} station(s)"
     }
 
     private fun buildChildNotification(session: RecordingSession): Notification {
@@ -248,22 +249,7 @@ class RecordingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val sizeMb = session.bytesWritten / (1024f * 1024f)
-        val sizeText = String.format(Locale.US, "%.2f MB", sizeMb)
-        val timeText = DateUtils.formatElapsedTime(session.durationSeconds.value)
-        val statsText = "$timeText • $sizeText"
-
-        val isReconnecting = session.isReconnecting.value
-        val title = if (isReconnecting) {
-            "Recording: ${session.station.name} (${getString(R.string.recording_reconnecting)})"
-        } else {
-            "Recording: ${session.station.name}"
-        }
-        val contentText = if (isReconnecting) {
-            getString(R.string.recording_notification_reconnecting, statsText)
-        } else {
-            statsText
-        }
+        val (title, contentText) = childText(session)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.media3_notification_small_icon)
@@ -278,25 +264,42 @@ class RecordingService : Service() {
             .build()
     }
 
-    private fun updateNotifications(sessions: Map<String, RecordingSession>) {
-        val currentIds = sessions.keys.map { it.hashCode() }.toSet()
+    /** The title and text of a recording's notification. */
+    private fun childText(session: RecordingSession): Pair<String, String> {
+        val sizeMb = session.bytesWritten / (1024f * 1024f)
+        val sizeText = String.format(Locale.US, "%.2f MB", sizeMb)
+        val timeText = DateUtils.formatElapsedTime(session.durationSeconds.value)
+        val statsText = "$timeText • $sizeText"
 
-        val stoppedIds = activeNotificationIds - currentIds
-        stoppedIds.forEach { notificationManager?.cancel(it) }
-
-        activeNotificationIds.clear()
-        activeNotificationIds.addAll(currentIds)
-
-        notificationManager?.notify(NOTIF_ID, buildGroupSummaryNotification(sessions))
-
-        sessions.forEach { (uuid, session) ->
-            notificationManager?.notify(uuid.hashCode(), buildChildNotification(session))
+        return if (session.isReconnecting.value) {
+            "Recording: ${session.station.name} (${getString(R.string.recording_reconnecting)})" to
+                getString(R.string.recording_notification_reconnecting, statsText)
+        } else {
+            "Recording: ${session.station.name}" to statsText
         }
+    }
+
+    private fun updateNextNotification(sessions: Map<String, RecordingSession>) {
+        if (sessions.isEmpty()) return
+        val sessionsById = sessions.values.associateBy { it.station.stationUuid.hashCode() }
+        val contents = sessionsById.mapValues { childText(it.value) } + (NOTIF_ID to summaryTitle(sessions))
+        val id = notificationTurns.next(contents, SystemClock.elapsedRealtime()) ?: return
+
+        val session = sessionsById[id]
+        if (session != null) activeNotificationIds.add(id)
+        notificationManager?.notify(id, session?.let(::buildChildNotification) ?: buildGroupSummaryNotification(sessions))
+    }
+
+    private fun cancelStoppedNotifications(sessions: Map<String, RecordingSession>) {
+        val stoppedIds = activeNotificationIds - sessions.keys.map { it.hashCode() }.toSet()
+        stoppedIds.forEach { notificationManager?.cancel(it) }
+        activeNotificationIds.removeAll(stoppedIds)
     }
 
     private fun cancelAllNotifications() {
         activeNotificationIds.forEach { notificationManager?.cancel(it) }
         activeNotificationIds.clear()
+        notificationTurns.clear()
         notificationManager?.cancel(NOTIF_ID)
     }
 

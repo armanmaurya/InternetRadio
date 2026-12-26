@@ -3,9 +3,9 @@ package com.armanmaurya.internetradio.ui.shared.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.armanmaurya.internetradio.domain.controller.ShortcutController
-import com.armanmaurya.internetradio.domain.model.GithubRelease
+import com.armanmaurya.internetradio.domain.update.model.GithubRelease
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
-import com.armanmaurya.internetradio.domain.repository.UpdateRepository
+import com.armanmaurya.internetradio.domain.update.repository.UpdateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

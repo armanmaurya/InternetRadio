@@ -22,7 +22,7 @@ import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 import com.armanmaurya.internetradio.domain.repository.StationRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
-import com.armanmaurya.internetradio.domain.repository.UpdateRepository
+import com.armanmaurya.internetradio.domain.update.repository.UpdateRepository
 import com.armanmaurya.internetradio.domain.repository.TransactionRunner
 import dagger.Binds
 import dagger.Module

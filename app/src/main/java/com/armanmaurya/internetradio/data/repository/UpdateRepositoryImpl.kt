@@ -1,13 +1,13 @@
 package com.armanmaurya.internetradio.data.repository
 
-import com.armanmaurya.internetradio.domain.model.GithubRelease
+import com.armanmaurya.internetradio.domain.update.model.GithubRelease
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import javax.inject.Inject
-import com.armanmaurya.internetradio.domain.repository.UpdateRepository
+import com.armanmaurya.internetradio.domain.update.repository.UpdateRepository
 
 class UpdateRepositoryImpl @Inject constructor(
     private val okHttpClient: OkHttpClient
