@@ -860,7 +860,7 @@
     <string name="account_delete_message">Löscht den Account %1$s permanent und alles was darin gespeichert ist. Sender und gespeicherte Titel auf diesem Gerät werden nicht gelöscht.</string>
     <string name="account_deleting">Löscht…</string>
     <string name="account_sync_title">Synchronisiere Sender und gespeicherte Titel</string>
-    <string name="account_sync_subtitle">Hält diese identisch auf all deinen Geräten. Sender und Titel auf diesem Gerät werden zu deinem Account hinzugefügt.</string>
+    <string name="account_sync_subtitle">Hält deinen Account und alle deine Geräte synchron.</string>
     <string name="account_sync_now">Jetzt synchronisieren</string>
     <string name="account_sync_syncing">Synchronisiert…</string>
     <string name="account_sync_synced">%1$s synchronisiert</string>
