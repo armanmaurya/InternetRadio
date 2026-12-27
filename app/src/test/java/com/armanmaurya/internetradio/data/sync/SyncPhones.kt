@@ -56,6 +56,7 @@ class SyncPhones : ExternalResource() {
     private val server = MockWebServer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val phones = mutableListOf<Phone>()
+    private var logins = 0
 
     override fun before() {
         folder.create()
@@ -65,7 +66,8 @@ class SyncPhones : ExternalResource() {
                 val body = request.body!!.utf8()
                 requests += body
                 waitAt[requests.size]?.let { return MockResponse.Builder().code(429).addHeader("Retry-After", it).build() }
-                val response = rules.sync(SyncJson.sinceOf(body), SyncJson.changesOf(body))
+                val login = request.headers["Authorization"].orEmpty()
+                val response = rules.sync(SyncJson.sinceOf(body), SyncJson.changesOf(body), login, SyncJson.batchOf(body))
                 if (requests.size == loseAnswerTo) return MockResponse.Builder().code(502).build()
                 return MockResponse.Builder().code(200).body(encode(response)).build()
             }
@@ -80,15 +82,14 @@ class SyncPhones : ExternalResource() {
         folder.delete()
     }
 
-    fun phone(name: String) = Phone(name).also { phones += it }
+    fun phone(name: String, signedIn: Boolean = true) = Phone(name, signedIn).also { phones += it }
 
-    inner class Phone(name: String) {
+    inner class Phone(name: String, signedIn: Boolean = true) {
         val db: RadioDatabase = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(), RadioDatabase::class.java
         ).allowMainThreadQueries().build()
-        val store = SessionStore(
-            PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") }
-        )
+        private val preferences = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") }
+        val store = SessionStore(preferences)
         internal val alarms = FakeScheduleController()
         private val cloud = CloudClient(server.url("/").toString(), OkHttpClient(), store)
         val sync = StationSyncRepositoryImpl(cloud, store, db, ScheduleRepositoryImpl(db.scheduleDao), alarms)
@@ -101,12 +102,12 @@ class SyncPhones : ExternalResource() {
         )
 
         init {
-            signIn()
+            if (signedIn) signIn()
         }
 
         /** Signs in and turns sync on. */
         fun signIn() = runBlocking {
-            store.save(ACCOUNT, "me@example.com", "token")
+            store.save(ACCOUNT, "me@example.com", "token-${logins++}")
             store.setStationSync(true)
         }
 
@@ -148,11 +149,11 @@ class SyncPhones : ExternalResource() {
             )
         }
 
-        /** Corrects a title as the app does: a song that has it already goes. */
+        /** Corrects a title as the app does: if another song has it already, this one goes. */
         fun correct(song: StarredTrackEntity, title: String) = runBlocking {
-            db.starredTrackDao.findStarredTrack(song.stationUuid, title)?.takeIf { it.id != song.id }
-                ?.let { db.starredTrackDao.deleteStarredTrackById(it.id) }
-            db.starredTrackDao.update(song.copy(trackTitle = title))
+            val same = db.starredTrackDao.findStarredTrack(song.stationUuid, title)
+            if (same != null && same.id != song.id) db.starredTrackDao.deleteStarredTrackById(song.id)
+            else db.starredTrackDao.update(song.copy(trackTitle = title))
         }
 
         fun unstar(n: Int, title: String) = runBlocking { db.starredTrackDao.deleteStarredTrack(id(n), title) }
@@ -164,6 +165,16 @@ class SyncPhones : ExternalResource() {
         fun sync() = runBlocking { sync.sync() }
 
         fun state() = runBlocking { sync.state.first() } as StationSyncState.On
+
+        /** Everything the app keeps on this phone: each row of each table, and what the login file holds. */
+        fun stored(): Map<String, List<String>> {
+            fun rows(sql: String) = db.openHelper.readableDatabase.query(sql).use { rows ->
+                buildList { while (rows.moveToNext()) add((0 until rows.columnCount).joinToString("|") { rows.getString(it).orEmpty() }) }
+            }
+            val tables = rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+            return tables.associateWith { rows("SELECT * FROM $it") } +
+                ("login" to runBlocking { preferences.data.first() }.asMap().map { it.toString() })
+        }
     }
 
     private fun encode(response: SyncResponse): String {

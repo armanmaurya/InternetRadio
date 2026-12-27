@@ -37,9 +37,10 @@ interface StationSyncRepository {
     suspend fun fixIds(): StationSyncResult
 
     /**
-     * Forgets everything kept for syncing, on signing out or deleting the account. Signing in again
-     * is a first sync, which joins both sides: what was added while signed out reaches the account,
-     * and what was removed while signed out comes back. What the account removed goes here too.
+     * Forgets everything kept for syncing, on signing out or deleting the account. From then on the
+     * app is the same as on a device that was never signed in. Signing in again is a first sync, which
+     * joins both sides and deletes nothing here: what was added while signed out reaches the account,
+     * and what was removed while signed out comes back.
      */
     suspend fun disconnect()
 }

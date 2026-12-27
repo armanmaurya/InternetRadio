@@ -148,7 +148,7 @@ class TrackSyncTest {
     }
 
     @Test
-    fun `songs saved while signed out reach the account after signing in, and ones removed there go`() {
+    fun `songs saved while signed out reach the account after signing in, and ones removed there come back`() {
         val a = phones.phone("a")
         val b = phones.phone("b")
         a.star(1, "Kept")
@@ -162,8 +162,8 @@ class TrackSyncTest {
         b.sync()
         a.signIn()
         a.sync()
-        assertEquals(setOf("Kept", "New"), a.titles(1).toSet())
-        assertEquals(setOf("Kept", "New"), rules.tracks.map { it.track.title }.toSet())
+        assertEquals(setOf("Kept", "New", "Removed"), a.titles(1).toSet())
+        assertEquals(setOf("Kept", "New", "Removed"), rules.tracks.map { it.track.title }.toSet())
     }
 
     @Test

@@ -24,7 +24,9 @@ class SyncSimulationTest(seed: Int) {
     val phones = SyncPhones()
 
     private data class Station(val id: String, val name: String, val position: String)
-    private data class Song(val stationId: String, val rawTitle: String, val title: String)
+    private data class Song(val stationId: String, val rawTitle: String, val title: String) {
+        val id get() = TrackSyncId.of(stationId, rawTitle, title)!!
+    }
 
     private val random = Random(seed)
     private var time = 1_000L
@@ -51,7 +53,7 @@ class SyncSimulationTest(seed: Int) {
                 val raw = "raw ${random.nextInt(4)}"
                 if (songs(n).none { it.rawTrackTitle == raw }) {
                     star(n, "Song ${random.nextInt(4)}", raw, at = time++)
-                    added.getOrPut(this, ::HashSet) += TrackSyncId.of(id(n), raw, "")!!
+                    added.getOrPut(this, ::HashSet) += Song(id(n), raw, "").id
                 }
             }
             7 -> songs(n).randomOrNull(random)?.let { correct(it, "Song ${random.nextInt(4)}") }
@@ -62,8 +64,10 @@ class SyncSimulationTest(seed: Int) {
     /** IDs of the stations and songs the user added on each phone since its last sync. */
     private val added = HashMap<Phone, MutableSet<String>>()
 
-    /** Whatever appears on the account has to be something the user added on this phone. */
+    /** Whatever appears on the account has to be something the user added on this phone, or had when signing in. */
     private fun Phone.syncAndCheck(): StationSyncResult {
+        val signingIn = runBlocking { db.syncDao.getState(STATION_KIND) } == null
+        if (signingIn) added.getOrPut(this, ::HashSet) += stations().map { it.id } + savedSongs().map { it.id }
         val before = onAccount()
         val result = sync()
         val own = added[this].orEmpty()

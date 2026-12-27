@@ -197,7 +197,7 @@ class StationSyncRepositoryImpl @Inject constructor(
                 is Sent.Answer -> result.response
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
             }
-            removeSchedules(startWith(accountId, account))
+            startWith(accountId, account)
         }
 
         // Each round sends one batch; the first also fetches what changed elsewhere.
@@ -234,13 +234,24 @@ class StationSyncRepositoryImpl @Inject constructor(
             val stationChanges = StationSyncRules.changes(library(), copy())
             stationChanges + songs.changes(stationChanges)
         }
-        val refused = (syncDao.getRefused(STATION_KIND) + syncDao.getRefused(TRACK_KIND))
-            .map { RefusedChange(it.id, it.op, it.reason, it.dataHash) }
-        val batch = StationSyncRules.nextBatch(changes, refused, SyncJson::size)
+        val batch = StationSyncRules.nextBatch(changes, refused(changes), SyncJson::size)
         if (batch.isEmpty()) return if (skipIfNothing) null else SyncJson.request(state.since, 0, emptyList())
         val request = SyncJson.request(state.since, sessionStore.nextBatch(), batch)
         syncDao.upsertState(state.copy(pendingRequest = request))
         return request
+    }
+
+    /**
+     * What the server refused of [changes]. Forgets the rest, such as a refused station that was
+     * removed here since.
+     */
+    private suspend fun refused(changes: List<SyncChange>): List<RefusedChange> = database.withTransaction {
+        val waiting = changes.mapTo(HashSet()) { it.id }
+        listOf(STATION_KIND, TRACK_KIND).flatMap { kind ->
+            val (still, over) = syncDao.getRefused(kind).partition { it.id in waiting }
+            over.map { it.id }.chunked(StationSyncRules.MAX_CHANGES).forEach { syncDao.deleteRefused(kind, it) }
+            still.map { RefusedChange(it.id, it.op, it.reason, it.dataHash) }
+        }
     }
 
     private sealed interface Sent {
@@ -291,14 +302,12 @@ class StationSyncRepositoryImpl @Inject constructor(
         syncDao.upsertRefused(refusals.refused.map { SyncRefusedEntity(kind(it.id), it.id, it.op, it.reason, it.hash) })
     }
 
-    /** The first sync with an account, from its whole library. Returns what [save] does. */
-    private suspend fun startWith(accountId: String, account: SyncResponse): List<String> = database.withTransaction {
+    /** The first sync with an account, from its whole library. It joins both sides and deletes nothing here. */
+    private suspend fun startWith(accountId: String, account: SyncResponse) = database.withTransaction {
         forget()
-        val merge = StationSyncRules.firstSync(library(), account)
-        write(merge)
-        songs.start(account)
+        write(StationSyncRules.firstSync(library(), account))
+        songs.save(sent = emptyList(), account, since = 0)
         syncDao.upsertState(SyncStateEntity(STATION_KIND, accountId, since = account.version, lastSyncedAt = now()))
-        merge.libraryDeletes
     }
 
     /** Schedules only use library stations, as when the user removes a station by hand. */
@@ -309,12 +318,14 @@ class StationSyncRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Leaves nothing of sync behind. The stations and songs stay. */
     private suspend fun forget() {
         for (kind in listOf(STATION_KIND, TRACK_KIND)) {
             syncDao.clearCopy(kind)
             syncDao.clearRefused(kind)
         }
         syncDao.clearState(STATION_KIND)
+        database.starredTrackDao.clearSyncIds()
     }
 
     private suspend fun write(merge: StationSyncRules.Merge) {

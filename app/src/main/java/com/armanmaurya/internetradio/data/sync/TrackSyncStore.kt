@@ -21,9 +21,6 @@ internal class TrackSyncStore(database: RadioDatabase) {
     suspend fun changes(stationChanges: List<SyncChange>): List<TrackChange> =
         TrackSyncRules.changes(library(), copy(), stationChanges)
 
-    /** The first sync with an account, from its whole list. */
-    suspend fun start(account: SyncResponse) = write(TrackSyncRules.firstSync(library(), account))
-
     /** Saves the answer to a request that was based on version [since]. */
     suspend fun save(sent: List<SyncChange>, response: SyncResponse, since: Long) =
         write(TrackSyncRules.merge(library(), copy(), sent, response, since))

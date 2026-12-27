@@ -16,7 +16,6 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.armanmaurya.internetradio.domain.sync.TrackSyncId
-import com.armanmaurya.internetradio.domain.sync.TrackSyncRules
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.domain.repository.SettingsRepository
 
@@ -73,30 +72,20 @@ class TrackHistoryRepositoryImpl @Inject constructor(
             if (oldStar != null) {
                 if (normalize(oldStar.trackTitle) == normalize(newTrackTitle)) {
                     if (coverArtUrl != null) starredTrackDao.update(oldStar.copy(coverArtUrl = coverArtUrl))
+                } else if (starredTrackDao.findStarredTrack(track.stationUuid, newTrackTitle) != null) {
+                    // The new title is already starred; drop the old row instead of duplicating it
+                    starredTrackDao.deleteStarredTrackById(oldStar.id)
                 } else {
-                    val renamed = oldStar.copy(
-                        trackTitle = newTrackTitle,
-                        coverArtUrl = coverArtUrl ?: oldStar.coverArtUrl
+                    starredTrackDao.update(
+                        oldStar.copy(
+                            trackTitle = newTrackTitle,
+                            coverArtUrl = coverArtUrl ?: oldStar.coverArtUrl
+                        )
                     )
-                    val same = starredTrackDao.findStarredTrack(track.stationUuid, newTrackTitle)
-                    if (same == null) starredTrackDao.update(renamed) else keepOne(renamed, same)
                 }
             }
         }
         trackHistoryDao.updateTrackMetadata(id, newTrackTitle, coverArtUrl)
-    }
-
-    /**
-     * [renamed] now has the title of [same], so only one of them stays. Every device must keep the
-     * same one, as in [TrackSyncRules]: otherwise sync would remove both.
-     */
-    private suspend fun keepOne(renamed: StarredTrackEntity, same: StarredTrackEntity) {
-        fun syncId(star: StarredTrackEntity) =
-            star.syncId ?: TrackSyncId.of(star.stationUuid, star.rawTrackTitle, star.trackTitle).orEmpty()
-
-        val (kept, dropped) = if (syncId(renamed) < syncId(same)) renamed to same else same to renamed
-        starredTrackDao.deleteStarredTrackById(dropped.id)
-        starredTrackDao.update(kept.copy(lyricsLocator = kept.lyricsLocator ?: dropped.lyricsLocator))
     }
 
     override suspend fun updateLyricsLocator(id: Long, lyricsLocator: String?) = withContext(Dispatchers.IO) {

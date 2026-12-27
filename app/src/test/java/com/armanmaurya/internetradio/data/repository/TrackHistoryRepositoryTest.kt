@@ -5,7 +5,6 @@ import com.armanmaurya.internetradio.data.local.dao.StarredTrackDao
 import com.armanmaurya.internetradio.data.local.dao.StationCount
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
-import com.armanmaurya.internetradio.domain.sync.TrackSyncId
 import com.armanmaurya.internetradio.domain.model.AppPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -175,25 +174,18 @@ class TrackHistoryRepositoryTest {
         assertTrue(history("s1").single().isStarred)
     }
 
-    /** Phones that sync could otherwise each keep another one, and so remove both everywhere. */
     @Test
-    fun updateTrackMetadata_keepsTheSameStarOnEveryPhone_whenBothTitlesAreStarred() = runBlocking {
+    fun updateTrackMetadata_keepsTheStarThatHadTheTitle_whicheverSongItIs() = runBlocking {
         val station = "960761d5-0601-11e8-ae97-52543be04c81"
-        val kept = minOf("Raw 1", "Raw 2", compareBy { TrackSyncId.of(station, it, "") })
         for ((corrected, other) in listOf("Raw 1" to "Raw 2", "Raw 2" to "Raw 1")) {
             fakeStarredDao.starred.clear()
-            fakeStarredDao.insert(
-                StarredTrackEntity(stationUuid = station, trackTitle = "Clean", rawTrackTitle = other, lyricsLocator = "lyrics")
-            )
+            fakeStarredDao.insert(StarredTrackEntity(stationUuid = station, trackTitle = "Clean", rawTrackTitle = other))
             val id = repository.logTrack(station, corrected, corrected)!!
             repository.toggleTrackStarred(station, corrected, true)
 
             repository.updateTrackMetadata(id, "Clean", null)
 
-            val star = fakeStarredDao.starred.single()
-            assertEquals(kept, star.rawTrackTitle)
-            assertEquals("Clean", star.trackTitle)
-            assertEquals("lyrics", star.lyricsLocator)
+            assertEquals(other, fakeStarredDao.starred.single().rawTrackTitle)
         }
     }
 
@@ -492,6 +484,7 @@ class TrackHistoryRepositoryTest {
         override suspend fun deleteBySyncId(syncId: String) {
             starred.removeAll { it.syncId == syncId }
         }
+        override suspend fun clearSyncIds() = starred.replaceAll { it.copy(syncId = null) }
         override fun changes(): Flow<Int> = flowOf(starred.size)
 
         override suspend fun updateAll(starredTracks: List<StarredTrackEntity>) = starredTracks.forEach { update(it) }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -217,7 +218,72 @@ class StationSyncRepositoryImplTest {
     }
 
     @Test
-    fun `a station removed from the account while this phone was signed out goes when it signs in`() {
+    fun `what didn't fit on the account no longer counts as not synced once it is removed here`() {
+        rules.maxStations = 1
+        rules.maxTracks = 1
+        val a = Phone("a")
+        (1..3).forEach { a.add(it) }
+        listOf("One", "Two", "Three").forEach { a.star(9, it) } // Not in its library
+        a.sync()
+        assertEquals(2, a.state().notSynced)
+        assertEquals(2, a.state().songsNotSynced)
+
+        a.remove((1..3).first { n -> rules.library.none { it.id == id(n) } })
+        a.unstar(9, a.titles(9).first { title -> rules.tracks.none { it.track.title == title } })
+        val before = requests.size
+        runBlocking { a.sync.sync(onlyIfChanged = true) }
+        assertEquals(1, a.state().notSynced)
+        assertEquals(1, a.state().songsNotSynced)
+        assertEquals("nothing to send", before, requests.size)
+    }
+
+    @Test
+    fun `after signing out a phone is like one that never signed in`() {
+        val a = Phone("a")
+        val never = phones.phone("never", signedIn = false)
+        for (phone in listOf(a, never)) {
+            phone.add(1)
+            phone.add(2)
+            phone.star(1, "Song")
+        }
+        a.sync()
+        assertNotEquals(never.stored(), a.stored())
+        a.signOut()
+        assertEquals(never.stored(), a.stored())
+
+        // Nothing is recorded from here on either.
+        for (phone in listOf(a, never)) {
+            phone.add(3)
+            phone.rename(1, "Renamed")
+            phone.star(3, "Other")
+            phone.unstar(1, "Song")
+            phone.remove(2)
+            assertEquals(StationSyncResult.Off, phone.sync())
+        }
+        assertEquals(never.stored(), a.stored())
+    }
+
+    @Test
+    fun `a station added here counts, even if another phone had it and removed it meanwhile`() {
+        val a = Phone("a")
+        val b = Phone("b")
+        a.add(5)
+        a.sync()
+        b.sync()
+        a.add(1, name = "A's")
+        a.sync()
+        a.remove(1)
+        a.sync()
+
+        b.add(1, name = "B's")
+        b.sync()
+        assertEquals("B's", b.station(1)?.name)
+        a.sync()
+        assertEquals("B's", a.station(1)?.name)
+    }
+
+    @Test
+    fun `signing in deletes nothing here, even if the account removed it meanwhile`() {
         val a = Phone("a")
         a.add(1)
         a.add(2)
@@ -232,10 +298,14 @@ class StationSyncRepositoryImplTest {
         a.sync()
         b.signIn()
         b.sync()
-        assertEquals(listOf(id(2)), b.order())
-        assertTrue(b.titles(1).isEmpty())
-        assertEquals(listOf(scheduleId), b.alarms.cancelledIds)
-        assertEquals(listOf(id(2)), rules.library.map { it.id })
+        assertEquals(setOf(id(1), id(2)), b.order().toSet())
+        assertEquals(listOf("Song"), b.titles(1))
+        assertEquals(listOf(scheduleId), runBlocking { b.db.scheduleDao.getSchedulesForStation(id(1)) }.map { it.id })
+
+        // What this phone has is the user's, so the account and the other phone get it again.
+        a.sync()
+        assertEquals(b.order(), a.order())
+        assertEquals(listOf("Song"), a.titles(1))
     }
 
     @Test

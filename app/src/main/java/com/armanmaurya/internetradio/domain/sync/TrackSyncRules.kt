@@ -59,6 +59,9 @@ object TrackSyncRules {
      * Saves the answer to [sent] as for stations: the account's version of a song is taken, and what
      * the account removed goes here too. Only what changed here after the request was built stays,
      * and [changes] sends it next. [since] is the version the request was based on.
+     *
+     * On the first sync with an account there is no copy yet, so both sides are joined and nothing
+     * here is deleted.
      */
     fun merge(
         library: List<SavedTrack>,
@@ -135,8 +138,4 @@ object TrackSyncRules {
 
     /** What only one saved song can have. */
     private fun SavedTrack.place() = track.stationId to track.title
-
-    /** The first sync with an account, from its whole list. Both sides are joined as for stations. */
-    fun firstSync(library: List<SavedTrack>, account: SyncResponse): Merge =
-        merge(library, copy = library.associateBy { it.id }, sent = emptyList(), response = account, since = 0)
 }

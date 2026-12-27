@@ -206,16 +206,16 @@ class TrackSyncRulesTest {
     }
 
     @Test
-    fun `the first sync joins both sides, takes the account's version and removes what it removed`() {
+    fun `the first sync joins both sides, takes the account's version and deletes nothing here`() {
         val library = listOf(song("both", title = "Mine", at = 5), song("here"), song("removed"))
         val account = answer(
             tracks = listOf(song("both", title = "Account's"), song("there")), removed = listOf("removed"), full = true
         )
-        val first = TrackSyncRules.firstSync(library, account)
+        val first = TrackSyncRules.merge(library, copy = emptyMap(), sent = emptyList(), account, since = 0)
 
         assertEquals(setOf(song("both", title = "Account's"), song("there")), first.writes.toSet())
-        assertEquals(listOf("removed"), first.deletes)
-        val after = listOf(song("both", title = "Account's"), song("there"), song("here"))
-        assertEquals(listOf(TrackChange.Star(song("here"))), changes(after, first.copy))
+        assertTrue(first.deletes.isEmpty())
+        val after = listOf(song("both", title = "Account's"), song("there"), song("here"), song("removed"))
+        assertEquals(listOf(TrackChange.Star(song("here")), TrackChange.Star(song("removed"))), changes(after, first.copy))
     }
 }

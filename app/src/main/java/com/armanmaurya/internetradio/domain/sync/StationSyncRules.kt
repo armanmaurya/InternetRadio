@@ -217,14 +217,14 @@ object StationSyncRules {
     }
 
     /**
-     * The first sync with an account, from its whole library. Both sides are joined without asking,
-     * as if the account had known what is here: its version of a station is taken, and what it removed
-     * goes. Stations only this device has go after the account's last one, and [changes] sends them.
+     * The first sync with an account, from its whole library. Both sides are joined without asking
+     * and nothing here is deleted. The account's version of a station is taken. Stations only this
+     * device has go after the account's last one, and [changes] sends them.
      */
     fun firstSync(library: List<SyncItem>, account: SyncResponse): Merge {
-        val merge = merge(library, copy = library.associateBy { it.id }, sent = emptyList(), response = account, since = 0)
+        val merge = merge(library, copy = emptyMap(), sent = emptyList(), response = account, since = 0)
         var last = account.stations.maxOfOrNull { it.position } ?: return merge
-        val own = library.filter { it.id !in merge.copy }.sortedWith(compareBy({ it.position }, { it.id })).map { item ->
+        val own = library.filter { merge.copy[it.id] == null }.sortedWith(compareBy({ it.position }, { it.id })).map { item ->
             last = Positions.between(last, null)
             item.copy(position = last)
         }

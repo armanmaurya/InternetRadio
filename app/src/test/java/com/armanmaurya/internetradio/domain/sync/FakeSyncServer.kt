@@ -9,16 +9,20 @@ import com.armanmaurya.internetradio.domain.sync.model.TrackChange
 
 /**
  * The server's sync rules from InternetRadio-cloud internal/library, apply.go and track.go, in
- * memory. The first change to arrive wins. One that no longer fits what the account has is left
- * out, and the answer always has the account's side of everything in the request.
+ * memory. The first change to arrive wins, and one that no longer fits what the account has is left
+ * out. What the user adds always counts. The answer always has the account's side of everything in
+ * the request.
  */
-class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks: Int = 15_000) {
+class FakeSyncServer(var maxStations: Int = 2_000, var maxTracks: Int = 15_000) {
     /** A station or song. Without an item it marks a removed one. */
     private class Row<T>(val item: T?, val version: Long)
 
-    private val stations = linkedMapOf<String, Row<SyncItem>>()
-    private val songs = linkedMapOf<String, Row<SavedTrack>>()
+    private var stations = LinkedHashMap<String, Row<SyncItem>>()
+    private var songs = LinkedHashMap<String, Row<SavedTrack>>()
     private var version = 0L
+
+    /** The number of the last request taken from each login. */
+    private val lastBatch = HashMap<String, Long>()
 
     /** In the user's order. */
     val library: List<SyncItem>
@@ -33,14 +37,14 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
         songs.values.removeAll { it.item == null }
     }
 
-    fun sync(since: Long, changes: List<SyncChange>): SyncResponse {
-        val batch = Batch(since)
-        changes.forEachIndexed(batch::apply)
-        batch.removeEqualTitles()
-        if (batch.changed) version++
-
+    /** Each [login] numbers its requests with [batch]. One that was taken before only gets its answer again. */
+    fun sync(since: Long, changes: List<SyncChange>, login: String = "", batch: Long = Long.MAX_VALUE): SyncResponse {
         val from = if (since > version) 0 else since // the server was restored from a backup
-        val refused = batch.refused.mapTo(HashSet()) { it.id }
+        val request = Request(from, repeat = batch <= (lastBatch[login] ?: 0))
+        changes.forEachIndexed(request::apply)
+        if (changes.isNotEmpty() && !request.repeat) request.save(login, batch)
+
+        val refused = request.refused.mapTo(HashSet()) { it.id }
         val (sentSongs, sentStations) = changes.partition { it is TrackChange }
         val (liveStations, removedStations) = answer(stations, from, sentStations, refused)
         val (liveSongs, removedSongs) = answer(songs, from, sentSongs, refused)
@@ -49,7 +53,7 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
             full = from == 0L,
             stations = liveStations,
             removed = removedStations,
-            refused = batch.refused,
+            refused = request.refused,
             tracks = liveSongs.sortedByDescending { it.starredAt },
             removedTracks = removedSongs
         )
@@ -60,14 +64,22 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
         rows: Map<String, Row<T>>, from: Long, sent: List<SyncChange>, refused: Set<String>
     ): Pair<List<T>, List<String>> {
         val ids = sent.mapTo(HashSet()) { it.id }
-        val listed = rows.filter { (id, row) -> row.version > from || (id in ids && (row.item != null || id !in refused)) }
+        val listed = rows.filter { (id, row) ->
+            when {
+                row.item != null -> row.version > from || id in ids
+                id in ids -> row.version > from || id !in refused
+                // A device that is signing in isn't told, or it would lose the user's own.
+                else -> row.version > from && from > 0
+            }
+        }
         val unknown = ids.filter { it !in rows && it !in refused }
         return listed.values.mapNotNull { it.item } to (listed.filterValues { it.item == null }.keys + unknown).sorted()
     }
 
-    private inner class Batch(private val since: Long) {
+    private inner class Request(private val since: Long, val repeat: Boolean) {
         val refused = mutableListOf<SyncRefusal>()
-        val changed get() = changedStations.isNotEmpty() || changedSongs.isNotEmpty()
+        private val stations = LinkedHashMap(this@FakeSyncServer.stations)
+        private val songs = LinkedHashMap(this@FakeSyncServer.songs)
         private val changedStations = HashSet<String>()
         private val changedSongs = LinkedHashSet<String>()
         private val titles = songs.mapNotNull { (id, row) -> row.item?.let { id to it.title() } }.toMap()
@@ -85,9 +97,19 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
             if (!accepted) refused += SyncRefusal(index, change.id, "library_full")
         }
 
+        fun save(login: String, batch: Long) {
+            removeEqualTitles()
+            this@FakeSyncServer.stations = stations
+            this@FakeSyncServer.songs = songs
+            if (changedStations.isNotEmpty() || changedSongs.isNotEmpty()) version++
+            if (batch != Long.MAX_VALUE) lastBatch[login] = batch
+        }
+
         private fun add(item: SyncItem): Boolean {
-            if (stations[item.id]?.item != null || removedElsewhere(item.id)) return true
-            if (stations.values.count { it.item != null } >= maxStations) return false
+            val row = stations[item.id]
+            if (row?.item != null) return true
+            if (repeat && item.id !in changedStations) return takenBefore(row)
+            if (!repeat && stations.values.count { it.item != null } >= maxStations) return false
             return write(item.id, item)
         }
 
@@ -112,11 +134,9 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
 
         private fun star(song: SavedTrack): Boolean {
             val row = songs[song.id]
-            val current = row?.item
             return when {
-                current != null -> writeSong(song.id, current.filled(song.track.artist, song.track.coverUrl))
-                // Removed elsewhere, and the device did not know.
-                row != null && song.id !in changedSongs && row.version > since -> true
+                row?.item != null -> writeSong(song.id, row.item.filled(song.track.artist, song.track.coverUrl))
+                repeat -> takenBefore(row)
                 removedElsewhere(song.track.stationId) -> writeSong(song.id, null)
                 songs.values.count { it.item != null } >= maxTracks -> false
                 else -> writeSong(song.id, song)
@@ -131,10 +151,10 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
         private fun unstar(id: String): Boolean = if (songs[id]?.item == null) true else writeSong(id, null)
 
         /**
-         * A station can't have a song twice. The one that had the title before this batch stays, or
-         * the first in the batch if none did.
+         * A station can't have a song twice. The one that had the title before this request stays, or
+         * the first in the request if none did.
          */
-        fun removeEqualTitles() {
+        private fun removeEqualTitles() {
             for (id in changedSongs.toList()) {
                 val title = songs.getValue(id).item?.title() ?: continue
                 if (titles[id] == title) continue
@@ -146,10 +166,13 @@ class FakeSyncServer(private val maxStations: Int = 2_000, private val maxTracks
             }
         }
 
+        /** Whether a new item that is missing now was there after the first time, or didn't fit. */
+        private fun takenBefore(row: Row<*>?) = row != null && row.version > since
+
         /** Another device removed the station, and this one did not know. */
         private fun removedElsewhere(id: String): Boolean {
             val row = stations[id] ?: return false
-            return row.item == null && id !in changedStations && row.version > since
+            return row.item == null && id !in changedStations && since > 0 && row.version > since
         }
 
         private fun write(id: String, item: SyncItem?): Boolean {

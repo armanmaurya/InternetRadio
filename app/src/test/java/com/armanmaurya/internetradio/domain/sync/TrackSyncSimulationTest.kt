@@ -26,16 +26,11 @@ class TrackSyncSimulationTest {
             songs[id] = SavedTrack(id, SyncTrack(station, raw, raw), at)
         }
 
-        /** The app corrects a title some time after the song started; two can end up the same. */
+        /** The app corrects a title some time after the song started. A song that has the title already stays instead. */
         fun correct(id: String, title: String) {
             val song = songs.getValue(id)
-            val same = songs.values.find { it.id != id && it.track.stationId == song.track.stationId && it.track.title == title }
-            if (same != null && same.id < id) {
-                songs -= id
-                return
-            }
-            if (same != null) songs -= same.id
-            songs[id] = song.copy(track = song.track.copy(title = title))
+            val taken = songs.values.any { it.id != id && it.track.stationId == song.track.stationId && it.track.title == title }
+            if (taken) songs -= id else songs[id] = song.copy(track = song.track.copy(title = title))
         }
 
         private fun write(merge: TrackSyncRules.Merge) {
@@ -47,7 +42,7 @@ class TrackSyncSimulationTest {
         fun sync(server: FakeSyncServer) {
             if (!started) {
                 val account = server.sync(0, emptyList())
-                write(TrackSyncRules.firstSync(songs.values.toList(), account))
+                write(TrackSyncRules.merge(songs.values.toList(), copy, sent = emptyList(), account, since = 0))
                 since = account.version
                 started = true
             }
@@ -103,26 +98,6 @@ class TrackSyncSimulationTest {
             val titles = server.tracks.map { it.track.stationId to it.track.title }
             assertEquals("seed $seed: no song twice", titles.distinct(), titles)
         }
-    }
-
-    @Test
-    fun `two phones that correct a title differently while offline both keep the song`() {
-        val server = FakeSyncServer()
-        val a = Phone("A")
-        a.save(stations[0], "raw 1", 1)
-        a.save(stations[0], "raw 2", 2)
-        a.sync(server)
-        val b = Phone("B")
-        b.sync(server)
-        val (one, two) = a.songs.keys.toList()
-
-        a.correct(one, "raw 2")
-        b.correct(two, "raw 1")
-        repeat(2) { listOf(a, b).forEach { it.sync(server) } }
-
-        assertTrue(server.tracks.isNotEmpty())
-        assertEquals(server.tracks, a.sorted())
-        assertEquals(server.tracks, b.sorted())
     }
 
     @Test

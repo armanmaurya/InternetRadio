@@ -70,6 +70,9 @@ interface StarredTrackDao {
     @Query("DELETE FROM starred_tracks WHERE syncId = :syncId")
     suspend fun deleteBySyncId(syncId: String)
 
+    @Query("UPDATE starred_tracks SET syncId = NULL")
+    suspend fun clearSyncIds()
+
     /** Emits whenever a saved song changes in any way. */
     @Query("SELECT COUNT(*) FROM starred_tracks")
     fun changes(): Flow<Int>

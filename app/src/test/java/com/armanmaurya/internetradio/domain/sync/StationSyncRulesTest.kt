@@ -296,12 +296,13 @@ class StationSyncRulesTest {
     }
 
     @Test
-    fun `the first sync removes what the account removed`() {
+    fun `the first sync deletes nothing here, even if the account once removed it`() {
         val account = response(listOf(item(1)), removed = listOf(id(2)), full = true)
         val first = StationSyncRules.firstSync(listOf(item(2)), account)
-        assertEquals(listOf(id(2)), first.libraryDeletes)
-        assertEquals(listOf(item(1)), first.libraryWrites)
-        assertTrue(StationSyncRules.changes(listOf(item(1)), first.copy).isEmpty())
+        assertTrue(first.libraryDeletes.isEmpty())
+        // After the account's own, like any other station only this device has.
+        assertEquals(listOf(id(1), id(2)), first.libraryWrites.sortedBy { it.position }.map { it.id })
+        assertEquals(listOf(SyncChange.Add(first.libraryWrites.last())), StationSyncRules.changes(first.libraryWrites, first.copy))
     }
 
     @Test
