@@ -567,6 +567,8 @@
     <string name="recording_not_started_message">Android didn\'t allow recording in the background. Open the app and try again.</string>
     <string name="recording_file_deleted_message">The recording of %1$s was deleted while it was still recording.</string>
     <string name="recording_cant_save_message">The recording of %1$s couldn\'t be saved any further. Check that there\'s enough free storage.</string>
+    <string name="recording_cant_connect_message">%1$s couldn\'t be reached any more, so the recording ended. Anything recorded until then is saved.</string>
+    <string name="recording_unsupported_message">%1$s can\'t be recorded. It doesn\'t send audio in a way the app supports.</string>
     <string name="recording_in_progress">Recording • %1$s</string>
     <string name="recording_reconnecting">Reconnecting…</string>
     <string name="recording_notification_reconnecting">Connection lost, retrying… • %1$s</string>

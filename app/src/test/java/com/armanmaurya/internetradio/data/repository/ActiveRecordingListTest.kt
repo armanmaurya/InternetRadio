@@ -43,7 +43,6 @@ class ActiveRecordingListTest {
         override val recordingFailedEvent = MutableSharedFlow<RecordingFailure>()
         override fun startRecording(station: RadioStation, fileNamePrefix: String) {}
         override fun startRecordingStream(station: RadioStation, fileNamePrefix: String) = true
-        override fun resumeRecordings() {}
         override fun stopRecording(uuid: String) {}
         override fun stopAllRecordings() {}
     }

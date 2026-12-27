@@ -52,12 +52,16 @@ data class RecordingSession(
 /** Where a recording is, inside Music/InternetRadio. */
 data class RecordingFilePath(val stationFolder: String, val fileName: String)
 
-/** A recording that ended by itself because it could no longer be saved. */
+/** A recording that ended although nobody stopped it. */
 data class RecordingFailure(val station: RadioStation, val reason: Reason) {
     enum class Reason {
         /** The user deleted the file from another app, such as a file manager. */
         FILE_DELETED,
         /** Writing failed, for example because the storage is full. */
-        CANT_SAVE
+        CANT_SAVE,
+        /** The station was gone for longer than the user wants to wait. */
+        CANT_CONNECT,
+        /** What the station sends isn't audio, or a kind that can't be recorded. */
+        UNSUPPORTED
     }
 }

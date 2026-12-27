@@ -13,8 +13,6 @@ interface RecordingController {
 
     fun startRecording(station: RadioStation, fileNamePrefix: String = "")
     fun startRecordingStream(station: RadioStation, fileNamePrefix: String = ""): Boolean
-    /** Goes on, in new files, with what was being recorded when Android closed the app. */
-    fun resumeRecordings()
     fun stopRecording(uuid: String)
     fun stopAllRecordings()
 }

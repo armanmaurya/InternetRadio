@@ -49,7 +49,8 @@ class RecordingService : Service() {
     private var notificationJob: Job? = null
     private var updateTickerJob: Job? = null
     private var failureJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main)
+    /** Immediate, so that it already listens for failures when the first recording starts. */
+    private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
     /** With the screen off and nothing playing, the phone would fall asleep and stop reading the stream. */
     private val wakeLock by lazy {
@@ -65,6 +66,8 @@ class RecordingService : Service() {
             val message = when (failure.reason) {
                 RecordingFailure.Reason.FILE_DELETED -> R.string.recording_file_deleted_message
                 RecordingFailure.Reason.CANT_SAVE -> R.string.recording_cant_save_message
+                RecordingFailure.Reason.CANT_CONNECT -> R.string.recording_cant_connect_message
+                RecordingFailure.Reason.UNSUPPORTED -> R.string.recording_unsupported_message
             }
             showStoppedNotification(R.string.recording_stopped_title, getString(message, failure.station.name))
         }.launchIn(scope)
@@ -88,18 +91,13 @@ class RecordingService : Service() {
                 observeSessions()
             }
             ACTION_STOP -> {
-                val uuid = intent.getStringExtra("UUID") ?: return START_STICKY
+                val uuid = intent.getStringExtra("UUID") ?: return START_NOT_STICKY
                 recordingController.stopRecording(uuid)
                 if (recordingController.activeSessions.value.isEmpty()) stopSelf()
             }
-            // Android closed the app while it was recording, and has now started this service again
-            null -> {
-                enterForeground()
-                recordingController.resumeRecordings()
-                observeSessions()
-            }
         }
-        return START_STICKY
+        // When Android closes the app, the recordings end there and don't start again by themselves
+        return START_NOT_STICKY
     }
 
     /**
