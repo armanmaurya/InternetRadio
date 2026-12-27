@@ -880,4 +880,6 @@
     <string name="cloud_error_too_many">Твърде много заявки. Опитайте отново след %1$s.</string>
     <string name="cloud_error_login_expired">Моля, влезте отново.</string>
     <string name="cloud_error_server">Възникна проблем. Моля, опитайте отново по-късно.</string>
+    <string name="recording_cant_connect_message">%1$s вече не е достъпен, така че записът приключи. Всичко записано дотогава се запазва.</string>
+    <string name="recording_unsupported_message">%1$s не може да бъде записано. Приложението не изпраща аудио по начин, поддържан от него.</string>
 </resources>
