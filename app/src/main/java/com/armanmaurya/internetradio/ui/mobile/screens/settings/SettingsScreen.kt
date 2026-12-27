@@ -131,6 +131,8 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.ExportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.ImportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.message
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
+import com.armanmaurya.internetradio.domain.account.model.Account
+import com.armanmaurya.internetradio.ui.mobile.navigation.AccountTransitionModifiers
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.AccountCard
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.ExpandableItem
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.Item
@@ -157,12 +159,13 @@ fun SettingsScreen(
     onCheckUpdatesClick: () -> Unit = {},
     onLanguageClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
-    onAccountClick: () -> Unit = {},
+    onAccountClick: (Account) -> Unit = {},
     onEqualizerClick: () -> Unit = {},
     onLyricsProvidersClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    accountTransition: AccountTransitionModifiers = AccountTransitionModifiers()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val equalizerUiState by equalizerViewModel.uiState.collectAsState()
@@ -219,7 +222,7 @@ fun SettingsScreen(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .padding(bottom = contentPadding.calculateBottomPadding()),
-        topBar = { SettingsTopBar(onBackClick = onBackClick, scrollBehavior = scrollBehavior) },
+        topBar = { SettingsTopBar(onBackClick, scrollBehavior, accountTransition.above) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
@@ -235,129 +238,132 @@ fun SettingsScreen(
                     state = state,
                     onSignInClick = onSignInClick,
                     onAccountClick = onAccountClick,
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    modifier = Modifier.padding(vertical = 8.dp).then(accountTransition.container),
+                    iconModifier = accountTransition.icon
                 )
             }
-            AppearanceSection(
-                uiState = uiState,
-                availableThemes = listOf(AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM),
-                onSetDynamicTheme = viewModel::setDynamicTheme,
-                onSetAppColor = viewModel::setAppColor,
-                onSetCustomColor = viewModel::setCustomColor,
-                onSetTheme = viewModel::setAppTheme,
-                onSetShowStationThumbnails = viewModel::setShowStationThumbnails,
-                onOpenWidgetConfig = {
-                    context.startActivity(Intent(context, NowPlayingWidgetConfigureActivity::class.java))
-                },
-                topShape = topShape,
-                middleShape = middleShape,
-                bottomShape = bottomShape
-            )
-            GeneralSection(
-                uiState = uiState,
-                languages = rememberAppLanguages(),
-                expandedItem = expandedItem,
-                onExpandedItemChange = { expandedItem = it },
-                onLanguageClick = onLanguageClick,
-                onSetDefaultTab = viewModel::setDefaultTab,
-                onSetAutoRouteToBrowseOnSearch = viewModel::setAutoRouteToBrowseOnSearch,
-                showRecentLimitDialog = showRecentLimitDialog,
-                onToggleRecentLimitDialog = { showRecentLimitDialog = !showRecentLimitDialog },
-                onSetRecentLimit = viewModel::setRecentLimit,
-                topShape = topShape,
-                middleShape = middleShape,
-                bottomShape = bottomShape
-            )
-            PlayerSection(
-                uiState = uiState,
-                expandedItem = expandedItem,
-                onExpandedItemChange = { expandedItem = it },
-                onSetAutoPlayOnStart = viewModel::setAutoPlayOnStart,
-                onSetAutoSwitchOnStreamEnd = viewModel::setAutoSwitchOnStreamEnd,
-                onSetStopOnAudioBecomingNoisy = viewModel::setStopOnAudioBecomingNoisy,
-                onSetPauseOnVolumeZero = viewModel::setPauseOnVolumeZero,
-                onSetEnableVolumeBoost = viewModel::setEnableVolumeBoost,
-                onSetKeepScreenOn = viewModel::setKeepScreenOn,
-                onSetShowCoverArtInNotification = viewModel::setShowCoverArtInNotification,
-                onSetShowStationNameInMediaTitle = viewModel::setShowStationNameInMediaTitle,
-                showHistoryLimitDialog = showHistoryLimitDialog,
-                onToggleHistoryLimitDialog = { showHistoryLimitDialog = !showHistoryLimitDialog },
-                onSetHistoryLimit = viewModel::setTrackHistoryLimit,
-                onSetMaxRetryDuration = viewModel::setMaxRetryDuration,
-                onLyricsProvidersClick = onLyricsProvidersClick,
-                topShape = topShape,
-                middleShape = middleShape,
-                bottomShape = bottomShape
-            )
-            AudioSection(
-                equalizerConfig = equalizerUiState.config,
-                onSetEqualizerEnabled = equalizerViewModel::setEnabled,
-                onEqualizerClick = onEqualizerClick,
-                singleShape = singleShape
-            )
-            RecordingSection(
-                uiState = uiState,
-                expandedItem = expandedItem,
-                onExpandedItemChange = { expandedItem = it },
-                onSetRecordingTimeFormat = viewModel::setRecordingTimeFormat,
-                singleShape = singleShape
-            )
-            ScheduleSection(
-                uiState = uiState,
-                expandedItem = expandedItem,
-                onExpandedItemChange = { expandedItem = it },
-                onSetStartOfWeek = viewModel::setStartOfWeek,
-                onSetAlarmVolumeTransitionEnabled = viewModel::setAlarmVolumeTransitionEnabled,
-                onSetAlarmVolumeTransitionSeconds = viewModel::setAlarmVolumeTransitionSeconds,
-                topShape = topShape,
-                bottomShape = bottomShape
-            )
-            BackupSection(
-                onExport = {
-                    exportViewModel.load()
-                    onExportClick()
-                },
-                onSelectInternetRadio = {
-                    importLauncher.launch(arrayOf("application/json"))
-                },
-                onSelectRadioDroid = {
-                    importLauncher.launch(
-                        arrayOf(
-                            "audio/x-mpegurl",
-                            "audio/mpegurl",
-                            "application/x-mpegurl",
-                            "text/plain",
-                            "application/octet-stream",
-                            "*/*"
+            Column(accountTransition.below) {
+                AppearanceSection(
+                    uiState = uiState,
+                    availableThemes = listOf(AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM),
+                    onSetDynamicTheme = viewModel::setDynamicTheme,
+                    onSetAppColor = viewModel::setAppColor,
+                    onSetCustomColor = viewModel::setCustomColor,
+                    onSetTheme = viewModel::setAppTheme,
+                    onSetShowStationThumbnails = viewModel::setShowStationThumbnails,
+                    onOpenWidgetConfig = {
+                        context.startActivity(Intent(context, NowPlayingWidgetConfigureActivity::class.java))
+                    },
+                    topShape = topShape,
+                    middleShape = middleShape,
+                    bottomShape = bottomShape
+                )
+                GeneralSection(
+                    uiState = uiState,
+                    languages = rememberAppLanguages(),
+                    expandedItem = expandedItem,
+                    onExpandedItemChange = { expandedItem = it },
+                    onLanguageClick = onLanguageClick,
+                    onSetDefaultTab = viewModel::setDefaultTab,
+                    onSetAutoRouteToBrowseOnSearch = viewModel::setAutoRouteToBrowseOnSearch,
+                    showRecentLimitDialog = showRecentLimitDialog,
+                    onToggleRecentLimitDialog = { showRecentLimitDialog = !showRecentLimitDialog },
+                    onSetRecentLimit = viewModel::setRecentLimit,
+                    topShape = topShape,
+                    middleShape = middleShape,
+                    bottomShape = bottomShape
+                )
+                PlayerSection(
+                    uiState = uiState,
+                    expandedItem = expandedItem,
+                    onExpandedItemChange = { expandedItem = it },
+                    onSetAutoPlayOnStart = viewModel::setAutoPlayOnStart,
+                    onSetAutoSwitchOnStreamEnd = viewModel::setAutoSwitchOnStreamEnd,
+                    onSetStopOnAudioBecomingNoisy = viewModel::setStopOnAudioBecomingNoisy,
+                    onSetPauseOnVolumeZero = viewModel::setPauseOnVolumeZero,
+                    onSetEnableVolumeBoost = viewModel::setEnableVolumeBoost,
+                    onSetKeepScreenOn = viewModel::setKeepScreenOn,
+                    onSetShowCoverArtInNotification = viewModel::setShowCoverArtInNotification,
+                    onSetShowStationNameInMediaTitle = viewModel::setShowStationNameInMediaTitle,
+                    showHistoryLimitDialog = showHistoryLimitDialog,
+                    onToggleHistoryLimitDialog = { showHistoryLimitDialog = !showHistoryLimitDialog },
+                    onSetHistoryLimit = viewModel::setTrackHistoryLimit,
+                    onSetMaxRetryDuration = viewModel::setMaxRetryDuration,
+                    onLyricsProvidersClick = onLyricsProvidersClick,
+                    topShape = topShape,
+                    middleShape = middleShape,
+                    bottomShape = bottomShape
+                )
+                AudioSection(
+                    equalizerConfig = equalizerUiState.config,
+                    onSetEqualizerEnabled = equalizerViewModel::setEnabled,
+                    onEqualizerClick = onEqualizerClick,
+                    singleShape = singleShape
+                )
+                RecordingSection(
+                    uiState = uiState,
+                    expandedItem = expandedItem,
+                    onExpandedItemChange = { expandedItem = it },
+                    onSetRecordingTimeFormat = viewModel::setRecordingTimeFormat,
+                    singleShape = singleShape
+                )
+                ScheduleSection(
+                    uiState = uiState,
+                    expandedItem = expandedItem,
+                    onExpandedItemChange = { expandedItem = it },
+                    onSetStartOfWeek = viewModel::setStartOfWeek,
+                    onSetAlarmVolumeTransitionEnabled = viewModel::setAlarmVolumeTransitionEnabled,
+                    onSetAlarmVolumeTransitionSeconds = viewModel::setAlarmVolumeTransitionSeconds,
+                    topShape = topShape,
+                    bottomShape = bottomShape
+                )
+                BackupSection(
+                    onExport = {
+                        exportViewModel.load()
+                        onExportClick()
+                    },
+                    onSelectInternetRadio = {
+                        importLauncher.launch(arrayOf("application/json"))
+                    },
+                    onSelectRadioDroid = {
+                        importLauncher.launch(
+                            arrayOf(
+                                "audio/x-mpegurl",
+                                "audio/mpegurl",
+                                "application/x-mpegurl",
+                                "text/plain",
+                                "application/octet-stream",
+                                "*/*"
+                            )
                         )
-                    )
-                },
-                topShape = topShape,
-                bottomShape = bottomShape
-            )
-            UpdateSection(
-                uiState = uiState,
-                onCheckUpdatesClick = onCheckUpdatesClick,
-                onSetDisableUpdateCheck = viewModel::setDisableUpdateCheck,
-                topShape = topShape,
-                bottomShape = bottomShape
-            )
-            CommunitySection()
-            val mainViewModel: com.armanmaurya.internetradio.ui.shared.viewmodels.MainViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-            val versionName = mainViewModel.systemFacade.getAppVersionName()
-            val versionCode = mainViewModel.systemFacade.getAppVersionCode().toString()
+                    },
+                    topShape = topShape,
+                    bottomShape = bottomShape
+                )
+                UpdateSection(
+                    uiState = uiState,
+                    onCheckUpdatesClick = onCheckUpdatesClick,
+                    onSetDisableUpdateCheck = viewModel::setDisableUpdateCheck,
+                    topShape = topShape,
+                    bottomShape = bottomShape
+                )
+                CommunitySection()
+                val mainViewModel: com.armanmaurya.internetradio.ui.shared.viewmodels.MainViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                val versionName = mainViewModel.systemFacade.getAppVersionName()
+                val versionCode = mainViewModel.systemFacade.getAppVersionCode().toString()
 
-            AboutSection(
-                shape = singleShape,
-                topShape = topShape,
-                bottomShape = bottomShape,
-                versionName = versionName,
-                versionCode = versionCode
-            )
+                AboutSection(
+                    shape = singleShape,
+                    topShape = topShape,
+                    bottomShape = bottomShape,
+                    versionName = versionName,
+                    versionCode = versionCode
+                )
 
-            DonateSection()
+                DonateSection()
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -366,9 +372,11 @@ fun SettingsScreen(
 @Composable
 private fun SettingsTopBar(
     onBackClick: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior? = null
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    modifier: Modifier = Modifier
 ) {
     TopAppBar(
+        modifier = modifier,
         title = { Text(stringResource(R.string.settings_title)) },
         navigationIcon = {
             androidx.compose.material3.FilledTonalIconButton(

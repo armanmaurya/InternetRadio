@@ -1,10 +1,19 @@
 package com.armanmaurya.internetradio.ui.mobile.navigation
 
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,7 +34,10 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.ExportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.ImportViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.ui.mobile.screens.edit.EditStationScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.AccountScreen
@@ -33,6 +45,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.account.LinkTvScreen
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LinkTvViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
+import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.StationSyncViewModel
@@ -41,6 +54,7 @@ import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavHost(
     navController: NavHostController,
@@ -48,7 +62,12 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onCheckUpdates: () -> Unit = {}
-) {
+) = SharedTransitionLayout(modifier) {
+    val sharedTransition = this
+    // Whether Settings makes way for the Account screen, or comes back from it.
+    var accountPushesSettings by rememberSaveable { mutableStateOf(false) }
+    // Shown until the Account screen has read the login itself, so the card has a screen to grow into.
+    var openedAccount by remember { mutableStateOf<Account?>(null) }
     val discoverViewModel: HomeViewModel = hiltViewModel()
     val playerViewModel: PlayerViewModel = hiltViewModel()
 
@@ -58,7 +77,7 @@ fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = AppDestination.Discover.route,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         // Material shared axis X: short slide + fade-through, mirrored for back navigation.
         enterTransition = { MaterialSharedAxis.enter(sharedAxisSlidePx, forward = true) },
         exitTransition = { MaterialSharedAxis.exit(sharedAxisSlidePx, forward = true) },
@@ -88,13 +107,25 @@ fun AppNavHost(
                 playerViewModel = playerViewModel
             )
         }
-        composable(AppDestination.Settings.route) {
+        composable(
+            route = AppDestination.Settings.route,
+            // Its parts move on their own for the Account screen. Null keeps the transitions above.
+            exitTransition = { if (targetState.isAccount()) ExitTransition.None else null },
+            popEnterTransition = { if (initialState.isAccount()) EnterTransition.None else null }
+        ) {
+            val settled = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+            LaunchedEffect(settled) { if (settled) accountPushesSettings = false }
             SettingsScreen(
+                accountTransition = AccountTransition.forSettings(sharedTransition, this, accountPushesSettings),
                 onBackClick = { navController.popBackStack() },
                 onCheckUpdatesClick = onCheckUpdates,
                 onLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
                 onSignInClick = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
-                onAccountClick = { navController.navigate(AppDestination.Account.route) { launchSingleTop = true } },
+                onAccountClick = { account ->
+                    openedAccount = account
+                    accountPushesSettings = true
+                    navController.navigate(AppDestination.Account.route) { launchSingleTop = true }
+                },
                 onEqualizerClick = { navController.navigate(AppDestination.Equalizer.route) },
                 onLyricsProvidersClick = { navController.navigate(AppDestination.LyricsProviders.route) },
                 onImportClick = { navController.navigate(AppDestination.ImportStations.route) },
@@ -140,7 +171,12 @@ fun AppNavHost(
                 contentPadding = contentPadding
             )
         }
-        composable(AppDestination.Account.route) {
+        composable(
+            route = AppDestination.Account.route,
+            // Only seen when there is no card to grow from or shrink into.
+            enterTransition = { if (initialState.isSettings()) fadeIn() else null },
+            popExitTransition = { if (targetState.isSettings()) fadeOut() else null }
+        ) {
             val accountViewModel: AccountViewModel = hiltViewModel()
             val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
             val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
@@ -152,9 +188,18 @@ fun AppNavHost(
                     navController.popBackStack(AppDestination.Account.route, inclusive = true)
                 }
             }
-            (accountState as? AccountState.SignedIn)?.let { state ->
+            // Stays while the screen closes after signing out, so it can shrink back into the card.
+            var shownAccount by remember { mutableStateOf(openedAccount) }
+            LaunchedEffect(Unit) {
+                openedAccount = null
+                accountPushesSettings = true // Also when signing in opened this screen
+            }
+            (accountState as? AccountState.SignedIn)?.let { shownAccount = it.account }
+            shownAccount?.let { account ->
                 AccountScreen(
-                    email = state.account.email,
+                    email = account.email,
+                    transition = AccountTransition.forAccount(sharedTransition, this),
+                    signedIn = accountState == null || accountState is AccountState.SignedIn,
                     deleteState = deleteState,
                     syncState = syncState,
                     onSyncEnabledChange = syncViewModel::setEnabled,
@@ -259,8 +304,10 @@ fun AppNavHost(
             )
         ) { backStackEntry ->
             val selectedCode = backStackEntry.arguments?.getString("selectedCode")
+            val homeState by discoverViewModel.uiState.collectAsStateWithLifecycle()
             CountrySelectScreen(
                 selectedCountryCode = selectedCode,
+                selectedStateCode = homeState.selectedStateCode,
                 onCountrySelected = { country, stateCode ->
                     discoverViewModel.updateCountry(country.isoCode, stateCode)
                     navController.popBackStack()
@@ -354,6 +401,10 @@ fun AppNavHost(
         }
     }
 }
+
+private fun NavBackStackEntry.isAccount() = destination.route == AppDestination.Account.route
+
+private fun NavBackStackEntry.isSettings() = destination.route == AppDestination.Settings.route
 
 /**
  * Opens the Account screen when sign-in completes, closing every sign-in step at once, so Back

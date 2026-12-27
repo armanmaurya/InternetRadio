@@ -139,8 +139,9 @@ fun AppNavHost(
         composable(AppDestination.Country.route) {
             CountrySelectScreen(
                 selectedCountryCode = homeUiState.selectedCountryCode,
-                onCountrySelected = {
-                    homeViewModel.updateCountry(it.isoCode)
+                selectedStateCode = homeUiState.selectedStateCode,
+                onCountrySelected = { country, stateCode ->
+                    homeViewModel.updateCountry(country.isoCode, stateCode)
                     navController.popBackStack()
                 },
                 onBackClick = { navController.popBackStack() }

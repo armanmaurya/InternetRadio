@@ -1,39 +1,57 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.armanmaurya.internetradio.ui.mobile.screens.tags
 
-
-import androidx.compose.animation.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import com.armanmaurya.internetradio.R
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
+import com.armanmaurya.internetradio.ui.mobile.components.MultiPickerRow
+import com.armanmaurya.internetradio.ui.mobile.components.PickerError
+import com.armanmaurya.internetradio.ui.mobile.components.PickerList
+import com.armanmaurya.internetradio.ui.mobile.components.PickerLoading
+import com.armanmaurya.internetradio.ui.mobile.components.PickerScaffold
+import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
 import com.armanmaurya.internetradio.ui.shared.viewmodels.TagSelectViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TagSelectScreen(
     initialTags: Set<String>,
@@ -43,231 +61,118 @@ fun TagSelectScreen(
     viewModel: TagSelectViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val focusRequester = remember { FocusRequester() }
-    val lazyRowState = rememberLazyListState()
-    var showUnsavedWarning by remember { mutableStateOf(false) }
+    val selectedTags = uiState.selectedTags
+    var askToDiscard by remember { mutableStateOf(false) }
+    val onBack = { if (selectedTags != initialTags) askToDiscard = true else onBackClick() }
 
-    val handleBack = {
-        if (uiState.selectedTags != initialTags) {
-            showUnsavedWarning = true
-        } else {
-            onBackClick()
-        }
-    }
+    LaunchedEffect(Unit) { viewModel.setInitialTags(initialTags) }
+    // PickerScaffold's own handler comes later, so an open search closes first.
+    BackHandler(onBack = onBack)
 
-    BackHandler {
-        if (showUnsavedWarning) {
-            showUnsavedWarning = false
-        } else if (uiState.isSearchActive) {
-            viewModel.toggleSearch()
-        } else {
-            handleBack()
-        }
-    }
-
-    if (showUnsavedWarning) {
-        AlertDialog(
-            onDismissRequest = { showUnsavedWarning = false },
-            title = { Text(stringResource(R.string.select_tags_discard_changes)) },
-            text = { Text(stringResource(R.string.select_tags_discard_changes_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showUnsavedWarning = false
-                        onBackClick()
-                    }
-                ) {
-                    Text(stringResource(R.string.general_discard))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showUnsavedWarning = false }
-                ) {
-                    Text(stringResource(R.string.general_cancel))
-                }
-            }
+    if (askToDiscard) {
+        ConfirmSheet(
+            icon = Icons.Default.ClearAll,
+            title = stringResource(R.string.select_tags_discard_changes),
+            message = stringResource(R.string.select_tags_discard_changes_message),
+            actions = listOf(
+                SheetAction(stringResource(R.string.general_discard), SheetAction.Style.DESTRUCTIVE, onClick = onBackClick),
+                SheetAction(stringResource(R.string.general_cancel), SheetAction.Style.TEXT, onClick = { askToDiscard = false })
+            ),
+            onDismiss = { askToDiscard = false }
         )
     }
 
-    LaunchedEffect(uiState.selectedTags.size) {
-        if (uiState.selectedTags.isNotEmpty()) {
-            lazyRowState.animateScrollToItem(uiState.selectedTags.size - 1)
-        }
+    val query = uiState.searchQuery
+    val tags = remember(uiState.tags, query) {
+        if (query.isBlank()) uiState.tags else uiState.tags.filter { it.name.contains(query, ignoreCase = true) }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.setInitialTags(initialTags)
-    }
-
-    LaunchedEffect(uiState.isSearchActive) {
-        if (uiState.isSearchActive) {
-            focusRequester.requestFocus()
-        }
-    }
-
-    val filteredTags = remember(uiState.tags, uiState.searchQuery) {
-        if (uiState.searchQuery.isBlank()) {
-            uiState.tags
-        } else {
-            uiState.tags.filter { it.name.contains(uiState.searchQuery, ignoreCase = true) }
-        }
-    }
-
-    val selectedTagsList = remember(uiState.selectedTags) {
-        uiState.selectedTags.toList()
-    }
-    val bottomPadding = contentPadding.calculateBottomPadding()
-
-    Scaffold(
-        modifier = Modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    AnimatedContent(
-                        targetState = uiState.isSearchActive,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "TitleSearchTransition"
-                    ) { isSearch ->
-                        if (isSearch) {
-                            TextField(
-                                value = uiState.searchQuery,
-                                onValueChange = viewModel::onSearchQueryChange,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester),
-                                placeholder = { Text(stringResource(R.string.select_tags_search)) },
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedContainerColor = Color.Transparent,
-                                    disabledContainerColor = Color.Transparent,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                )
-                            )
-                        } else {
-                            Text(stringResource(R.string.select_tags_title))
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (uiState.isSearchActive) {
-                            viewModel.toggleSearch()
-                        } else {
-                            handleBack()
-                        }
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-                    }
-                },
-                actions = {
-                    if (uiState.selectedTags.isNotEmpty() && !uiState.isSearchActive) {
-                        IconButton(onClick = viewModel::clearSelectedTags) {
-                            Icon(Icons.Default.ClearAll, contentDescription = stringResource(R.string.select_tags_cd_clear_all))
-                        }
-                    }
-                    IconButton(onClick = viewModel::toggleSearch) {
-                        Icon(
-                            imageVector = if (uiState.isSearchActive) Icons.Default.Close else Icons.Default.Search,
-                            contentDescription = if (uiState.isSearchActive) stringResource(R.string.cd_close_search) else stringResource(R.string.cd_search)
-                        )
-                    }
+    PickerScaffold(
+        title = stringResource(R.string.select_tags_title),
+        searchPlaceholder = stringResource(R.string.select_tags_search),
+        searchQuery = query,
+        isSearchActive = uiState.isSearchActive,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onToggleSearch = viewModel::toggleSearch,
+        onBackClick = onBack,
+        actions = {
+            if (selectedTags.isNotEmpty()) {
+                IconButton(onClick = viewModel::clearSelectedTags, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Default.ClearAll, contentDescription = stringResource(R.string.select_tags_cd_clear_all))
                 }
-            )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { onTagsSelected(uiState.selectedTags) },
-                modifier = Modifier.padding(bottom = bottomPadding)
+                onClick = { onTagsSelected(selectedTags) },
+                modifier = Modifier.padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Icon(Icons.Default.Done, contentDescription = stringResource(R.string.select_tags_cd_apply))
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-        ) {
+        Column(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding())) {
             AnimatedVisibility(
-                visible = uiState.selectedTags.isNotEmpty(),
+                visible = selectedTags.isNotEmpty(),
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                LazyRow(
-                    state = lazyRowState,
-                    modifier = Modifier
-                        .padding(vertical = 8.dp)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(selectedTagsList, key = { it }) { tag ->
-                        Box(modifier = Modifier.animateItem()) {
-                            InputChip(
-                                selected = true,
-                                onClick = { viewModel.toggleTagSelection(tag) },
-                                label = { Text(tag) },
-                                shape = RoundedCornerShape(32.dp),
-                                trailingIcon = {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.select_tags_cd_remove_tag),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                SelectedTags(selectedTags.toList(), onRemove = viewModel::toggleTagSelection)
+            }
+            Box(Modifier.weight(1f)) {
+                when {
+                    uiState.isLoading -> PickerLoading()
+                    uiState.error != null -> PickerError(uiState.error)
+                    else -> PickerList(
+                        innerPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+                        contentPadding = contentPadding,
+                        extraBottom = 72.dp
+                    ) {
+                        itemsIndexed(tags, key = { _, tag -> tag.name }) { index, tag ->
+                            MultiPickerRow(
+                                title = tag.name,
+                                checked = tag.name in selectedTags,
+                                index = index,
+                                count = tags.size,
+                                onCheckedChange = { viewModel.toggleTagSelection(tag.name) },
+                                modifier = Modifier.animateItem(),
+                                supporting = stringResource(R.string.general_station_count_msg, tag.stationCount)
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
 
-            Box(modifier = Modifier.weight(1f)) {
-                if (uiState.isLoading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
-                    }
-                } else if (uiState.error != null) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = uiState.error ?: stringResource(R.string.error_unknown))
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = bottomPadding)
-                    ) {
-                        items(filteredTags, key = { it.name }) { tag ->
-                            val isSelected = uiState.selectedTags.contains(tag.name)
-                            Box(modifier = Modifier.animateItem()) {
-                                ListItem(
-                                    headlineContent = {
-                                        Text(
-                                            text = tag.name,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                            style = if (isSelected) MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.primary) else MaterialTheme.typography.bodyLarge
-                                        )
-                                    },
-                                    supportingContent = { Text(stringResource(R.string.general_station_count_msg, tag.stationCount)) },
-                                    trailingContent = {
-                                        if (isSelected) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .clickable { viewModel.toggleTagSelection(tag.name) }
-                                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+/** The picked tags as chips; tapping one removes it. Scrolls to the newest. */
+@Composable
+private fun SelectedTags(tags: List<String>, onRemove: (String) -> Unit) {
+    val state = rememberLazyListState()
+    LaunchedEffect(tags.size) {
+        if (tags.isNotEmpty()) state.animateScrollToItem(tags.size - 1)
+    }
+    LazyRow(
+        state = state,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(tags, key = { it }) { tag ->
+            InputChip(
+                selected = true,
+                onClick = { onRemove(tag) },
+                label = { Text(tag) },
+                trailingIcon = {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.select_tags_cd_remove_tag),
+                        modifier = Modifier.size(InputChipDefaults.IconSize)
+                    )
+                },
+                modifier = Modifier.animateItem()
+            )
         }
     }
 }

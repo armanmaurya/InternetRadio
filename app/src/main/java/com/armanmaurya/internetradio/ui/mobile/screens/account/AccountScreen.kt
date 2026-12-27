@@ -4,7 +4,6 @@ package com.armanmaurya.internetradio.ui.mobile.screens.account
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,14 +28,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.ui.mobile.navigation.AccountTransitionModifiers
 import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
 import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
@@ -74,12 +71,15 @@ fun AccountScreen(
     onDeleteAccount: () -> Unit,
     onDeleteErrorShown: () -> Unit,
     onBackClick: () -> Unit,
-    contentPadding: PaddingValues = PaddingValues()
+    contentPadding: PaddingValues = PaddingValues(),
+    transition: AccountTransitionModifiers = AccountTransitionModifiers(),
+    /** False while the screen closes after signing out or deleting the account. */
+    signedIn: Boolean = true
 ) {
     var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
 
     Scaffold(
-        modifier = Modifier.padding(bottom = contentPadding.calculateBottomPadding()),
+        modifier = transition.container.padding(bottom = contentPadding.calculateBottomPadding()),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.account_title)) },
@@ -110,15 +110,7 @@ fun AccountScreen(
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
-                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(96.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(48.dp))
-                    }
-                }
+                ProfileIcon(size = 96.dp, modifier = transition.icon)
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = email,
@@ -164,7 +156,7 @@ fun AccountScreen(
         }
     }
 
-    when (dialog) {
+    when (dialog.takeIf { signedIn }) {
         AccountDialog.SignOut -> SignOutSheet(
             email = email,
             onSignOut = {

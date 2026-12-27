@@ -613,16 +613,21 @@ fun HomeScreen(
                                                 contentDescription = stringResource(R.string.home_cd_select_country)
                                             )
                                             if (!homeUiState.selectedCountryCode.isNullOrBlank()) {
+                                                // Such as "IN-MH": too wide for the corner, so it goes below.
+                                                val stateCode = homeUiState.selectedStateCode?.takeIf { it.isNotBlank() }
                                                 Text(
-                                                    text = homeUiState.selectedCountryCode!!,
+                                                    text = stateCode ?: homeUiState.selectedCountryCode!!,
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         fontSize = 10.sp,
                                                         fontWeight = FontWeight.Bold
                                                     ),
                                                     color = androidx.tv.material3.LocalContentColor.current,
-                                                    modifier = Modifier
-                                                        .align(Alignment.TopEnd)
-                                                        .offset(x = 6.dp, y = (-4).dp)
+                                                    maxLines = 1,
+                                                    modifier = if (stateCode != null) {
+                                                        Modifier.align(Alignment.BottomCenter).offset(y = 14.dp)
+                                                    } else {
+                                                        Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp)
+                                                    }
                                                 )
                                             }
                                         }

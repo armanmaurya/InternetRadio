@@ -1,328 +1,231 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.armanmaurya.internetradio.ui.mobile.screens.countries
 
-
-import androidx.compose.animation.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.res.stringResource
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.core.utils.StateUtils
 import com.armanmaurya.internetradio.domain.model.Country
-import com.armanmaurya.internetradio.ui.mobile.screens.countries.components.CountryItem
+import com.armanmaurya.internetradio.ui.mobile.components.PickerError
+import com.armanmaurya.internetradio.ui.mobile.components.PickerList
+import com.armanmaurya.internetradio.ui.mobile.components.PickerLoading
+import com.armanmaurya.internetradio.ui.mobile.components.PickerRow
+import com.armanmaurya.internetradio.ui.mobile.components.PickerScaffold
 import com.armanmaurya.internetradio.ui.shared.viewmodels.CountrySelectViewModel
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Picks a country, then one of its states where it has any. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CountrySelectScreen(
     onCountrySelected: (Country, String?) -> Unit,
     onBackClick: () -> Unit,
     selectedCountryCode: String? = null,
+    selectedStateCode: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: CountrySelectViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedCountryForStates by remember { mutableStateOf<Country?>(null) }
-    
-    val filteredCountries = remember(uiState.countries, uiState.searchQuery) {
-        if (uiState.searchQuery.isBlank()) {
-            uiState.countries
-        } else {
-            uiState.countries.filter { 
-                it.name.contains(uiState.searchQuery, ignoreCase = true) ||
-                it.isoCode.contains(uiState.searchQuery, ignoreCase = true)
-            }
-        }
-    }
-
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(uiState.isSearchActive) {
-        if (uiState.isSearchActive) {
-            focusRequester.requestFocus()
-        }
-    }
-
-    val totalStations = remember(uiState.countries) {
-        uiState.countries.sumOf { it.stationCount }
-    }
+    var countryForStates by remember { mutableStateOf<Country?>(null) }
     val context = LocalContext.current
-    val allCountriesName = stringResource(R.string.select_country_all)
 
-    Scaffold(
-        modifier = Modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    AnimatedContent(
-                        targetState = uiState.isSearchActive,
-                        transitionSpec = {
-                            fadeIn() togetherWith fadeOut()
-                        },
-                        label = "TitleSearchTransition"
-                    ) { isSearch ->
-                        if (isSearch) {
-                            TextField(
-                                value = uiState.searchQuery,
-                                onValueChange = viewModel::onSearchQueryChange,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester),
-                                placeholder = { Text(stringResource(R.string.select_country_search)) },
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedContainerColor = Color.Transparent,
-                                    disabledContainerColor = Color.Transparent,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                )
-                            )
-                        } else {
-                            Text(stringResource(R.string.select_country_title))
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (uiState.isSearchActive) {
-                            viewModel.toggleSearch()
-                        } else {
-                            onBackClick()
-                        }
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-                    }
-                },
-                actions = {
-                    if (!uiState.isSearchActive && !selectedCountryCode.isNullOrBlank()) {
-                        TextButton(onClick = { onCountrySelected(Country(name = allCountriesName, isoCode = "", stationCount = totalStations), null) }) {
-                            Text(stringResource(R.string.general_clear))
-                        }
-                    }
-                    IconButton(onClick = viewModel::toggleSearch) {
-                        Icon(
-                            imageVector = if (uiState.isSearchActive) Icons.Default.Close else Icons.Default.Search,
-                            contentDescription = if (uiState.isSearchActive) stringResource(R.string.cd_close_search) else stringResource(R.string.cd_search)
-                        )
-                    }
+    val query = uiState.searchQuery
+    val countries = remember(uiState.countries, query) {
+        if (query.isBlank()) uiState.countries
+        else uiState.countries.filter {
+            it.name.contains(query, ignoreCase = true) || it.isoCode.contains(query, ignoreCase = true)
+        }
+    }
+    val allName = stringResource(R.string.select_country_all)
+    val all = remember(uiState.countries, allName) {
+        Country(name = allName, isoCode = "", stationCount = uiState.countries.sumOf { it.stationCount })
+    }
+
+    PickerScaffold(
+        title = stringResource(R.string.select_country_title),
+        searchPlaceholder = stringResource(R.string.select_country_search),
+        searchQuery = query,
+        isSearchActive = uiState.isSearchActive,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onToggleSearch = viewModel::toggleSearch,
+        onBackClick = onBackClick,
+        actions = {
+            if (!selectedCountryCode.isNullOrBlank()) {
+                TextButton(onClick = { onCountrySelected(all, null) }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.general_clear))
                 }
-            )
+            }
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-        ) {
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    LoadingIndicator()
-                }
-            } else if (uiState.error != null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = uiState.error ?: stringResource(R.string.error_unknown))
-                }
-            } else {
+        when {
+            uiState.isLoading -> PickerLoading()
+            uiState.error != null -> PickerError(uiState.error)
+            else -> {
                 val listState = rememberLazyListState(
                     initialFirstVisibleItemIndex = remember {
-                        val index = filteredCountries.indexOfFirst { it.isoCode == selectedCountryCode }
-                        if (index >= 0) index + 1 else 0
+                        countries.indexOfFirst { it.isoCode == selectedCountryCode } + 1
                     }
                 )
-
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(
-                        bottom = contentPadding.calculateBottomPadding()
-                    )
-                ) {
-                    item {
-                        CountryItem(
-                            country = Country(name = allCountriesName, isoCode = "", stationCount = totalStations),
-                            isSelected = selectedCountryCode.isNullOrBlank(),
-                            onClick = { onCountrySelected(Country(name = allCountriesName, isoCode = "", stationCount = totalStations), null) }
+                val count = countries.size + 1
+                PickerList(innerPadding, contentPadding, state = listState) {
+                    item(key = "all") {
+                        PickerRow(
+                            title = all.name,
+                            selected = selectedCountryCode.isNullOrBlank(),
+                            index = 0,
+                            count = count,
+                            onClick = { onCountrySelected(all, null) }
                         )
                     }
-                    itemsIndexed(filteredCountries, key = { _, country -> country.isoCode }) { _, country ->
-                        val isSelected = country.isoCode == selectedCountryCode
-                        val statesForCountry = remember(country.isoCode) {
-                            com.armanmaurya.internetradio.core.utils.StateUtils.getStatesForCountry(context, country.isoCode)
-                        }
-                        CountryItem(
-                            country = country,
-                            isSelected = isSelected,
-                            hasStates = statesForCountry.isNotEmpty(),
-                            stateCount = statesForCountry.size,
-                            onClick = { 
-                                if (statesForCountry.isNotEmpty()) {
-                                    selectedCountryForStates = country
-                                } else {
-                                    onCountrySelected(country, null) 
-                                }
+                    itemsIndexed(countries, key = { _, country -> country.isoCode }) { index, country ->
+                        val states = remember(country.isoCode) { StateUtils.getStatesForCountry(context, country.isoCode) }
+                        val selected = country.isoCode == selectedCountryCode
+                        val selectedState = if (selected) states.find { it.code == selectedStateCode } else null
+                        PickerRow(
+                            title = country.name,
+                            selected = selected,
+                            index = index + 1,
+                            count = count,
+                            onClick = {
+                                if (states.isEmpty()) onCountrySelected(country, null) else countryForStates = country
                             },
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(),
+                            supporting = when {
+                                selectedState != null -> selectedState.getDisplayName(Locale.getDefault().language)
+                                states.isNotEmpty() ->
+                                    pluralStringResource(R.plurals.select_country_states_count, states.size, states.size)
+                                else -> null
+                            },
+                            trailing = { CountryCode(country.isoCode, hasStates = states.isNotEmpty()) }
                         )
                     }
                 }
             }
         }
     }
-    
-    
-    var displayCountryForStates by remember { mutableStateOf<Country?>(null) }
-    LaunchedEffect(selectedCountryForStates) {
-        if (selectedCountryForStates != null) {
-            displayCountryForStates = selectedCountryForStates
-        }
-    }
-    
+
+    // Kept while the states slide away.
+    var shownCountry by remember { mutableStateOf<Country?>(null) }
+    LaunchedEffect(countryForStates) { countryForStates?.let { shownCountry = it } }
+
     AnimatedVisibility(
-        visible = selectedCountryForStates != null,
+        visible = countryForStates != null,
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         modifier = Modifier.fillMaxSize()
     ) {
-        displayCountryForStates?.let { currentCountry ->
-            BackHandler {
-                selectedCountryForStates = null
-            }
-            var stateSearchQuery by remember { mutableStateOf("") }
-            val allStates = remember(currentCountry.isoCode) {
-                com.armanmaurya.internetradio.core.utils.StateUtils.getStatesForCountry(context, currentCountry.isoCode)
-            }
-            val filteredStates = remember(allStates, stateSearchQuery) {
-                if (stateSearchQuery.isBlank()) allStates
-                else allStates.filter { it.getDisplayName(java.util.Locale.getDefault().language).contains(stateSearchQuery, ignoreCase = true) }
-            }
-            
-            var isStateSearchActive by remember { mutableStateOf(false) }
-            val stateFocusRequester = remember { FocusRequester() }
-
-            LaunchedEffect(isStateSearchActive) {
-                if (isStateSearchActive) {
-                    stateFocusRequester.requestFocus()
-                }
-            }
-
-            Scaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            AnimatedContent(
-                                targetState = isStateSearchActive,
-                                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                label = "StateSearchTransition"
-                            ) { isSearch ->
-                                if (isSearch) {
-                                    TextField(
-                                        value = stateSearchQuery,
-                                        onValueChange = { stateSearchQuery = it },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .focusRequester(stateFocusRequester),
-                                        placeholder = { Text(stringResource(R.string.select_country_search_states)) },
-                                        singleLine = true,
-                                        colors = TextFieldDefaults.colors(
-                                            focusedContainerColor = Color.Transparent,
-                                            unfocusedContainerColor = Color.Transparent,
-                                            disabledContainerColor = Color.Transparent,
-                                            focusedIndicatorColor = Color.Transparent,
-                                            unfocusedIndicatorColor = Color.Transparent,
-                                        )
-                                    )
-                                } else {
-                                    Text(stringResource(R.string.select_country_select_state_in, currentCountry.name))
-                                }
-                            }
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = {
-                                if (isStateSearchActive) {
-                                    isStateSearchActive = false
-                                    stateSearchQuery = ""
-                                } else {
-                                    selectedCountryForStates = null
-                                }
-                            }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = {
-                                if (isStateSearchActive) {
-                                    isStateSearchActive = false
-                                    stateSearchQuery = ""
-                                } else {
-                                    isStateSearchActive = true
-                                }
-                            }) {
-                                Icon(
-                                    imageVector = if (isStateSearchActive) Icons.Default.Close else Icons.Default.Search,
-                                    contentDescription = stringResource(R.string.cd_search)
-                                )
-                            }
-                        }
-                    )
-                }
-            ) { paddingValues ->
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentPadding = PaddingValues(
-                        bottom = androidx.compose.ui.unit.max(contentPadding.calculateBottomPadding(), WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding())
-                    )
-                ) {
-                    item(key = "all") {
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.select_country_all_of, currentCountry.name)) },
-                            modifier = Modifier
-                                .animateItem()
-                                .clickable {
-                                    selectedCountryForStates = null
-                                    onCountrySelected(currentCountry, null)
-                                }
-                        )
-                    }
-                    itemsIndexed(filteredStates, key = { _, st -> st.code }) { _, st ->
-                        ListItem(
-                            headlineContent = { Text(st.getDisplayName(java.util.Locale.getDefault().language)) },
-                            trailingContent = { Text(st.code, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                            modifier = Modifier
-                                .animateItem()
-                                .clickable {
-                                    selectedCountryForStates = null
-                                    onCountrySelected(currentCountry, st.code)
-                                }
-                        )
-                    }
-                }
-            }
+        shownCountry?.let { country ->
+            StateSelect(
+                country = country,
+                // Null while another country is selected: then none of these is.
+                selectedCode = if (country.isoCode == selectedCountryCode) selectedStateCode.orEmpty() else null,
+                onStateSelected = { code ->
+                    countryForStates = null
+                    onCountrySelected(country, code)
+                },
+                onBackClick = { countryForStates = null },
+                contentPadding = contentPadding
+            )
         }
     }
 }
 
+@Composable
+private fun CountryCode(code: String, hasStates: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(code)
+        if (hasStates) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+    }
+}
+
+/** The states of [country]. An empty [selectedCode] means the whole country is selected. */
+@Composable
+private fun StateSelect(
+    country: Country,
+    selectedCode: String?,
+    onStateSelected: (String?) -> Unit,
+    onBackClick: () -> Unit,
+    contentPadding: PaddingValues
+) {
+    BackHandler(onBack = onBackClick)
+    val context = LocalContext.current
+    val language = Locale.getDefault().language
+    var query by remember { mutableStateOf("") }
+    var isSearchActive by remember { mutableStateOf(false) }
+    val allStates = remember(country.isoCode) { StateUtils.getStatesForCountry(context, country.isoCode) }
+    val states = remember(allStates, query) {
+        if (query.isBlank()) allStates
+        else allStates.filter { it.getDisplayName(language).contains(query, ignoreCase = true) }
+    }
+
+    PickerScaffold(
+        title = stringResource(R.string.select_country_select_state_in, country.name),
+        searchPlaceholder = stringResource(R.string.select_country_search_states),
+        searchQuery = query,
+        isSearchActive = isSearchActive,
+        onSearchQueryChange = { query = it },
+        onToggleSearch = {
+            isSearchActive = !isSearchActive
+            query = ""
+        },
+        onBackClick = onBackClick,
+        modifier = Modifier.fillMaxSize()
+    ) { innerPadding ->
+        val listState = rememberLazyListState(
+            initialFirstVisibleItemIndex = remember { allStates.indexOfFirst { it.code == selectedCode } + 1 }
+        )
+        val count = states.size + 1
+        PickerList(innerPadding, contentPadding, state = listState) {
+            item(key = "all") {
+                PickerRow(
+                    title = stringResource(R.string.select_country_all_of, country.name),
+                    selected = selectedCode == "",
+                    index = 0,
+                    count = count,
+                    onClick = { onStateSelected(null) }
+                )
+            }
+            itemsIndexed(states, key = { _, state -> state.code }) { index, state ->
+                PickerRow(
+                    title = state.getDisplayName(language),
+                    selected = state.code == selectedCode,
+                    index = index + 1,
+                    count = count,
+                    onClick = { onStateSelected(state.code) },
+                    modifier = Modifier.animateItem(),
+                    trailing = { Text(state.code) }
+                )
+            }
+        }
+    }
+}

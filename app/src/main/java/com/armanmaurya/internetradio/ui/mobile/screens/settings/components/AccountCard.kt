@@ -3,7 +3,6 @@
 package com.armanmaurya.internetradio.ui.mobile.screens.settings.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,15 +23,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.domain.account.model.AccountState
+import com.armanmaurya.internetradio.ui.mobile.screens.account.ProfileIcon
 
 /** Opens the account when signed in, and sign-in otherwise. */
 @Composable
 fun AccountCard(
     state: AccountState,
     onSignInClick: () -> Unit,
-    onAccountClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onAccountClick: (Account) -> Unit,
+    modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier
 ) {
     val email = when (state) {
         AccountState.SignedOut -> null
@@ -44,7 +43,7 @@ fun AccountCard(
     }
 
     Surface(
-        onClick = { if (state is AccountState.SignedIn) onAccountClick() else onSignInClick() },
+        onClick = { if (state is AccountState.SignedIn) onAccountClick(state.account) else onSignInClick() },
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = modifier.fillMaxWidth()
@@ -54,15 +53,7 @@ fun AccountCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.padding(16.dp)
         ) {
-            Surface(
-                shape = MaterialShapes.Cookie9Sided.toShape(),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, contentDescription = null)
-                }
-            }
+            ProfileIcon(size = 56.dp, modifier = iconModifier)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = email ?: stringResource(R.string.account_sign_in),
