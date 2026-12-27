@@ -2,7 +2,6 @@ package com.armanmaurya.internetradio.domain.sync
 
 import com.armanmaurya.internetradio.domain.library.model.Positions
 import com.armanmaurya.internetradio.domain.sync.model.FieldEdit
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
@@ -43,7 +42,7 @@ class StationSyncRulesTest {
 
         assertEquals(
             listOf(
-                SyncChange.Remove(id(3), item(3).station, "V"),
+                SyncChange.Remove(id(3)),
                 SyncChange.Add(item(4)),
                 SyncChange.Move(id(2), "V", "k"),
                 SyncChange.Edit(id(1), listOf(FieldEdit(StationField.NAME, "S1", "Renamed")))
@@ -103,13 +102,12 @@ class StationSyncRulesTest {
     @Test
     fun `a station's status says why it isn't synced`() {
         val synced = item(1)
-        assertEquals(StationSyncStatus.SYNCED, StationSyncRules.status(synced, synced, null, deviceOnly = false))
-        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced, null, null, deviceOnly = false))
-        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced.copy(position = "z"), synced, null, deviceOnly = false))
-        assertEquals(StationSyncStatus.ACCOUNT_FULL, StationSyncRules.status(synced, null, "library_full", deviceOnly = false))
-        assertEquals(StationSyncStatus.REFUSED, StationSyncRules.status(synced, null, "invalid", deviceOnly = false))
-        assertEquals(StationSyncStatus.OLD_ID, StationSyncRules.status(synced.copy(id = "old"), null, null, deviceOnly = false))
-        assertEquals(StationSyncStatus.DEVICE_ONLY, StationSyncRules.status(synced.copy(id = "old"), null, null, deviceOnly = true))
+        assertEquals(StationSyncStatus.SYNCED, StationSyncRules.status(synced, synced, null))
+        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced, null, null))
+        assertEquals(StationSyncStatus.WAITING, StationSyncRules.status(synced.copy(position = "z"), synced, null))
+        assertEquals(StationSyncStatus.ACCOUNT_FULL, StationSyncRules.status(synced, null, "library_full"))
+        assertEquals(StationSyncStatus.REFUSED, StationSyncRules.status(synced, null, "invalid"))
+        assertEquals(StationSyncStatus.OLD_ID, StationSyncRules.status(synced.copy(id = "old"), null, null))
     }
 
     // ── Batches ──────────────────────────────────────────────────────────────────
@@ -137,75 +135,120 @@ class StationSyncRulesTest {
         assertEquals(listOf(fixed), StationSyncRules.nextBatch(listOf(fixed), refused, size = { 1 }))
     }
 
-    // ── Merging the answer: the last device to sync wins ─────────────────────────
+    // ── Saving the answer: the account's version wins ────────────────────────────
+
+    private fun merge(
+        library: List<SyncItem>,
+        copy: Map<String, SyncItem?> = emptyMap(),
+        sent: List<SyncChange> = emptyList(),
+        response: SyncResponse
+    ) = StationSyncRules.merge(library, copy, sent, response, since = 4)
+
+    private fun rename(n: Int, from: String, to: String) =
+        SyncChange.Edit(id(n), listOf(FieldEdit(StationField.NAME, from, to)))
+
+    private fun SyncItem.withLogo() = copy(station = station.copy(favicon = "logo"))
 
     @Test
-    fun `account changes are taken where the device changed nothing`() {
-        val copy = mapOf(id(1) to item(1))
-        val merge = StationSyncRules.merge(
-            listOf(item(1)), copy, emptyList(), response(listOf(item(1, name = "Theirs", position = "k"))), since = 4
-        )
-        assertEquals(listOf(item(1, name = "Theirs", position = "k")), merge.libraryWrites)
-        assertEquals(item(1, name = "Theirs", position = "k"), merge.copy[id(1)])
-        assertEquals(5, merge.since)
-    }
-
-    @Test
-    fun `both changed the same field, so the device keeps its value and sends it again`() {
-        val copy = mapOf(id(1) to item(1))
-        val library = listOf(item(1, name = "Mine"))
-        val merge = StationSyncRules.merge(
-            library, copy, listOf(SyncChange.Edit(id(1), listOf(FieldEdit(StationField.NAME, "S1", "Mine")))),
-            response(listOf(item(1, name = "Theirs"))), since = 4
-        )
-        assertTrue(merge.libraryWrites.isEmpty())
-        val next = StationSyncRules.changes(library, merge.copy)
-        assertEquals(listOf(SyncChange.Edit(id(1), listOf(FieldEdit(StationField.NAME, "Theirs", "Mine")))), next)
-    }
-
-    @Test
-    fun `different fields changed on each side are both kept`() {
-        val copy = mapOf(id(1) to item(1))
-        val theirs = item(1).copy(station = item(1).station.copy(favicon = "logo"))
-        val merge = StationSyncRules.merge(listOf(item(1, name = "Mine")), copy, emptyList(), response(listOf(theirs)), 4)
-        assertEquals(listOf(theirs.copy(station = theirs.station.copy(name = "Mine"))), merge.libraryWrites)
-    }
-
-    @Test
-    fun `removed here and edited there stays removed and the remove is resent from the account's copy`() {
-        val copy = mapOf(id(1) to item(1))
+    fun `what another device added or changed arrives here`() {
         val theirs = item(1, name = "Theirs", position = "k")
-        val merge = StationSyncRules.merge(emptyList(), copy, emptyList(), response(listOf(theirs)), 4)
-        assertTrue(merge.libraryWrites.isEmpty())
+        val merge = merge(listOf(item(1)), mapOf(id(1) to item(1)), response = response(listOf(theirs, item(2))))
+        assertEquals(listOf(theirs, item(2)), merge.libraryWrites)
+        assertEquals(mapOf(id(1) to theirs, id(2) to item(2)), merge.copy)
+    }
+
+    @Test
+    fun `when both changed the same detail, the account's version is taken and nothing is sent again`() {
+        val mine = item(1, name = "Mine", position = "z")
+        val theirs = item(1, name = "Theirs", position = "k")
+        val sent = listOf(SyncChange.Move(id(1), "V", "z"), rename(1, "S1", "Mine"))
+        val merge = merge(listOf(mine), mapOf(id(1) to item(1)), sent, response(listOf(theirs)))
+        assertEquals(listOf(theirs), merge.libraryWrites)
+        assertTrue(StationSyncRules.changes(listOf(theirs), merge.copy).isEmpty())
+    }
+
+    @Test
+    fun `changes to different details are both kept`() {
+        val both = item(1, name = "Mine").withLogo()
+        val merge = merge(
+            listOf(item(1, name = "Mine")), mapOf(id(1) to item(1)), listOf(rename(1, "S1", "Mine")), response(listOf(both))
+        )
+        assertEquals(listOf(both), merge.libraryWrites)
+    }
+
+    @Test
+    fun `what changed here while the request was on its way stays, and is sent next`() {
+        val here = item(1, name = "Newest", position = "z")
+        val account = item(1, name = "Theirs", position = "k").withLogo()
+        val merge = merge(listOf(here), mapOf(id(1) to item(1)), listOf(rename(1, "S1", "Mine")), response(listOf(account)))
+        assertEquals(listOf(here.withLogo()), merge.libraryWrites)
         assertEquals(
-            listOf(SyncChange.Remove(id(1), theirs.station, "k")),
-            StationSyncRules.changes(emptyList(), merge.copy)
+            listOf(SyncChange.Move(id(1), "k", "z"), rename(1, "Theirs", "Newest")),
+            StationSyncRules.changes(merge.libraryWrites, merge.copy)
         )
     }
 
     @Test
-    fun `edited here and removed there is kept and added back`() {
-        val copy = mapOf(id(1) to item(1))
-        val library = listOf(item(1, name = "Mine"))
-        val merge = StationSyncRules.merge(library, copy, emptyList(), response(removed = listOf(id(1))), 4)
-        assertTrue(merge.libraryDeletes.isEmpty())
-        assertEquals(listOf(SyncChange.Add(item(1, name = "Mine"))), StationSyncRules.changes(library, merge.copy))
+    fun `a change taken back while the request was on its way is sent too`() {
+        val merge = merge(
+            listOf(item(1)), mapOf(id(1) to item(1)), listOf(rename(1, "S1", "Mine")), response(listOf(item(1, name = "Mine")))
+        )
+        assertTrue(merge.libraryWrites.isEmpty())
+        assertEquals(listOf(rename(1, "Mine", "S1")), StationSyncRules.changes(listOf(item(1)), merge.copy))
     }
 
     @Test
-    fun `removed there and unchanged here is removed here`() {
-        val copy = mapOf(id(1) to item(1))
-        val merge = StationSyncRules.merge(listOf(item(1)), copy, emptyList(), response(removed = listOf(id(1))), 4)
+    fun `a station removed on another device is removed here, even if it was changed here`() {
+        for (here in listOf(item(1), item(1, name = "Mine", position = "z"))) {
+            val merge = merge(listOf(here), mapOf(id(1) to item(1)), response = response(removed = listOf(id(1))))
+            assertEquals(listOf(id(1)), merge.libraryDeletes)
+            assertEquals(mapOf(id(1) to null), merge.copy)
+        }
+    }
+
+    @Test
+    fun `a station both added gets the account's version, whether it was sent yet or not`() {
+        val mine = item(1, name = "Mine", position = "z")
+        for (sent in listOf(emptyList(), listOf(SyncChange.Add(mine)))) {
+            val merge = merge(listOf(mine), sent = sent, response = response(listOf(item(1, name = "Theirs"))))
+            assertEquals(listOf(item(1, name = "Theirs")), merge.libraryWrites)
+        }
+    }
+
+    @Test
+    fun `a station added here goes again if another device removed it in the meantime`() {
+        val merge = merge(listOf(item(1)), sent = listOf(SyncChange.Add(item(1))), response = response(removed = listOf(id(1))))
         assertEquals(listOf(id(1)), merge.libraryDeletes)
-        assertEquals(null, merge.copy[id(1)])
-        assertTrue(merge.copy.containsKey(id(1)))
-        assertTrue(merge.clearLibraryFull)
     }
 
     @Test
-    fun `a station new on the account is added here`() {
-        val merge = StationSyncRules.merge(emptyList(), emptyMap(), emptyList(), response(listOf(item(1))), 4)
-        assertEquals(listOf(item(1)), merge.libraryWrites)
+    fun `a station removed while the request was on its way doesn't come back, and its removal is sent next`() {
+        val renamed = item(1, name = "Theirs")
+        val known = merge(emptyList(), mapOf(id(1) to item(1)), response = response(listOf(renamed)))
+        val added = merge(emptyList(), sent = listOf(SyncChange.Add(item(1))), response = response(listOf(item(1))))
+        for (merge in listOf(known, added)) {
+            assertTrue(merge.libraryWrites.isEmpty())
+            assertEquals(listOf(id(1)), StationSyncRules.changes(emptyList(), merge.copy).map { it.id })
+        }
+    }
+
+    @Test
+    fun `a station added while the request was on its way outlives an earlier removal`() {
+        val remove = StationSyncRules.changes(emptyList(), mapOf(id(1) to item(1)))
+        val merge = merge(listOf(item(1)), mapOf(id(1) to item(1)), remove, response(removed = listOf(id(1))))
+        assertTrue(merge.libraryDeletes.isEmpty())
+        assertEquals(listOf(SyncChange.Add(item(1))), StationSyncRules.changes(listOf(item(1)), merge.copy))
+    }
+
+    @Test
+    fun `a change the server refused stays here`() {
+        val mine = item(1, name = " ")
+        val merge = merge(
+            listOf(mine), mapOf(id(1) to item(1)), listOf(rename(1, "S1", " ")),
+            response(listOf(item(1)), refused = listOf(SyncRefusal(0, id(1), "invalid")))
+        )
+        assertTrue(merge.libraryWrites.isEmpty())
+        assertEquals(listOf(rename(1, "S1", " ")), StationSyncRules.changes(listOf(mine), merge.copy))
     }
 
     @Test
@@ -224,39 +267,28 @@ class StationSyncRulesTest {
     fun `refusals are remembered by the change they refused and cleared once a change goes through`() {
         val bad = SyncChange.Add(item(1, name = " "))
         val good = SyncChange.Add(item(2))
-        val merge = StationSyncRules.merge(
-            listOf(item(1, name = " "), item(2)), emptyMap(), listOf(bad, good),
-            response(listOf(item(2)), refused = listOf(SyncRefusal(0, id(1), "invalid"))), since = 4
+        val refusals = StationSyncRules.refusals(
+            listOf(bad, good), response(listOf(item(2)), refused = listOf(SyncRefusal(0, id(1), "invalid")))
         )
-        assertEquals(listOf(RefusedChange(id(1), "add", "invalid", StationSyncRules.hash(bad))), merge.refused)
-        assertEquals(listOf(id(2)), merge.clearRefused)
-        assertFalse(merge.clearLibraryFull)
+        assertEquals(listOf(RefusedChange(id(1), "add", "invalid", StationSyncRules.hash(bad))), refusals.refused)
+        assertEquals(listOf(id(2)), refusals.cleared)
     }
 
     // ── First sync ───────────────────────────────────────────────────────────────
 
     @Test
-    fun `the user is asked only when both sides have stations`() {
-        assertFalse(StationSyncRules.needsChoice(emptyList(), response(listOf(item(1)))))
-        assertFalse(StationSyncRules.needsChoice(listOf(item(1)), response()))
-        assertTrue(StationSyncRules.needsChoice(listOf(item(2)), response(listOf(item(1)))))
-    }
-
-    @Test
-    fun `adding takes the account's version of shared stations and puts the device's after them`() {
+    fun `the first sync takes the account's version of shared stations and puts the device's after them`() {
         val account = response(listOf(item(1, name = "Theirs", position = "a"), item(2, position = "b")), full = true)
         val library = listOf(item(1, name = "Mine", position = "z"), item(3, position = "c"), item(4, position = "d"))
 
-        val first = StationSyncRules.firstSync(library, account, FirstSyncChoice.ADD)
+        val first = StationSyncRules.firstSync(library, account)
 
         val result = (library.associateBy { it.id } + first.libraryWrites.associateBy { it.id }).values
-            .filter { it.id !in first.libraryDeletes }
         assertEquals("Theirs", result.first { it.id == id(1) }.station.name)
         assertEquals(
             listOf(id(1), id(2), id(3), id(4)),
             result.sortedWith(compareBy({ it.position }, { it.id })).map { it.id }
         )
-        assertEquals(5, first.since)
         // Only the device's own stations are sent.
         val sent = StationSyncRules.changes(result.toList(), first.copy)
         assertEquals(setOf(id(3), id(4)), sent.map { it.id }.toSet())
@@ -264,29 +296,19 @@ class StationSyncRulesTest {
     }
 
     @Test
-    fun `adding leaves out stations the account removed, and removes them here`() {
+    fun `the first sync removes what the account removed`() {
         val account = response(listOf(item(1)), removed = listOf(id(2)), full = true)
-        val first = StationSyncRules.firstSync(listOf(item(2), item(3)), account, FirstSyncChoice.ADD)
+        val first = StationSyncRules.firstSync(listOf(item(2)), account)
         assertEquals(listOf(id(2)), first.libraryDeletes)
-        assertEquals(listOf(id(2)), first.removedHere)
-        assertTrue(first.copy.containsKey(id(2)))
+        assertEquals(listOf(item(1)), first.libraryWrites)
+        assertTrue(StationSyncRules.changes(listOf(item(1)), first.copy).isEmpty())
     }
 
     @Test
-    fun `adding to an empty account keeps the device's order`() {
+    fun `the first sync with an empty account keeps the device's order`() {
         val library = listOf(item(1, position = "a"), item(2, position = "b"))
-        val first = StationSyncRules.firstSync(library, response(full = true), FirstSyncChoice.ADD)
+        val first = StationSyncRules.firstSync(library, response(full = true))
         assertTrue(first.libraryWrites.isEmpty())
         assertEquals(2, StationSyncRules.changes(library, first.copy).size)
-    }
-
-    @Test
-    fun `replacing makes the library the account's and sends nothing`() {
-        val account = response(listOf(item(1, name = "Theirs")), full = true)
-        val library = listOf(item(1, name = "Mine"), item(2))
-        val first = StationSyncRules.firstSync(library, account, FirstSyncChoice.REPLACE)
-        assertEquals(listOf(id(2)), first.libraryDeletes)
-        assertEquals(listOf(item(1, name = "Theirs")), first.libraryWrites)
-        assertTrue(StationSyncRules.changes(first.libraryWrites, first.copy).isEmpty())
     }
 }

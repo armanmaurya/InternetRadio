@@ -18,13 +18,14 @@ data class PendingStationRemoval(
     val stationUuid: String,
     val stationName: String,
     val scheduleCount: Int,
+    val savedSongCount: Int,
     val hasShortcut: Boolean
 )
 
 /**
- * Every "remove from library" button goes through here. A station with schedules or a home screen
- * shortcut is held as [pendingRemoval] until the user confirms in the app-wide sheet, since removing
- * it deletes the schedules and disables the shortcut.
+ * Every "remove from library" button goes through here. A station with schedules, a home screen
+ * shortcut or saved songs that would go with it is held as [pendingRemoval] until the user confirms,
+ * on phones in the app-wide sheet.
  */
 @Singleton
 class LibraryRemovalCoordinator @Inject constructor(
@@ -39,14 +40,21 @@ class LibraryRemovalCoordinator @Inject constructor(
     suspend fun requestRemoval(stationUuid: String) {
         val schedules = scheduleRepository.getSchedulesForStation(stationUuid)
         val hasShortcut = shortcutController.hasShortcut(stationUuid)
-        if (schedules.isEmpty() && !hasShortcut) {
+        val savedSongCount = removeStationFromLibrary.countSongsToRemove(stationUuid)
+        if (schedules.isEmpty() && !hasShortcut && savedSongCount == 0) {
             removeStationFromLibrary(stationUuid)
             return
         }
         val stationName = libraryRepository.getStation(stationUuid)?.name
             ?: schedules.firstOrNull()?.stationName
             ?: return
-        _pendingRemoval.value = PendingStationRemoval(stationUuid, stationName, schedules.size, hasShortcut)
+        _pendingRemoval.value = PendingStationRemoval(stationUuid, stationName, schedules.size, savedSongCount, hasShortcut)
+    }
+
+    /** The TV has no schedules screen, so it only asks when saved songs would go. */
+    suspend fun requestRemovalOnTv(stationUuid: String) {
+        if (removeStationFromLibrary.countSongsToRemove(stationUuid) > 0) requestRemoval(stationUuid)
+        else removeStationFromLibrary(stationUuid)
     }
 
     suspend fun confirmRemoval(stationUuid: String) {

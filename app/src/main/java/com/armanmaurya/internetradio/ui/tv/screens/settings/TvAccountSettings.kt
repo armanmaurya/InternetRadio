@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudSync
@@ -41,17 +40,15 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Icon
 import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.ListItem
-import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.domain.account.usecase.DeviceSignInState
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncQuestion
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.ui.mobile.screens.account.cloudErrorText
+import com.armanmaurya.internetradio.ui.mobile.screens.account.notSyncedTexts
 import com.armanmaurya.internetradio.ui.mobile.screens.account.syncedText
 import com.armanmaurya.internetradio.ui.tv.components.QrCode
 import kotlinx.coroutines.delay
@@ -64,12 +61,10 @@ internal fun TvAccountSection(
     sync: StationSyncState,
     signInFocus: FocusRequester,
     signOutFocus: FocusRequester,
-    chooseFocus: FocusRequester,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onSetSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
-    onChoose: () -> Unit,
     onFixIds: () -> Unit
 ) {
     // Nothing until the saved login is read, so the rows don't flash "Sign in" for a signed-in user.
@@ -106,21 +101,12 @@ internal fun TvAccountSection(
                     description = syncDescription(sync)
                 )
                 if (sync is StationSyncState.On) {
-                    if (sync.choice != null) {
-                        SettingsRow(
-                            title = stringResource(R.string.account_sync_waiting_choice),
-                            icon = Icons.AutoMirrored.Filled.HelpOutline,
-                            onClick = onChoose,
-                            modifier = Modifier.focusRequester(chooseFocus)
-                        )
-                    } else {
-                        SettingsRow(
-                            title = stringResource(R.string.account_sync_now),
-                            icon = Icons.Default.Sync,
-                            onClick = { if (!sync.syncing) onSyncNow() },
-                            showChevron = false
-                        )
-                    }
+                    SettingsRow(
+                        title = stringResource(R.string.account_sync_now),
+                        icon = Icons.Default.Sync,
+                        onClick = { if (!sync.syncing) onSyncNow() },
+                        showChevron = false
+                    )
                     if (sync.unsyncable > 0) {
                         SettingsRow(
                             title = pluralStringResource(R.plurals.account_sync_unsyncable, sync.unsyncable, sync.unsyncable),
@@ -154,18 +140,12 @@ private fun syncDescription(sync: StationSyncState): String {
     val error = sync.error
     val status = when {
         sync.syncing -> stringResource(R.string.account_sync_syncing)
-        sync.choice != null -> stringResource(R.string.account_sync_waiting_choice)
         error == CloudError.Offline -> stringResource(R.string.account_sync_offline)
         error == CloudError.LoginExpired -> stringResource(R.string.account_sync_login_expired)
         error != null -> stringResource(R.string.account_sync_error)
         else -> syncedText(sync.lastSyncedAt)
     }
-    val notSynced = when {
-        sync.notSynced == 0 -> null
-        sync.accountFull -> pluralStringResource(R.plurals.account_sync_account_full, sync.notSynced, sync.notSynced)
-        else -> pluralStringResource(R.plurals.account_sync_not_synced, sync.notSynced, sync.notSynced)
-    }
-    return if (notSynced == null) status else "$status · $notSynced"
+    return (listOf(status) + notSyncedTexts(sync)).joinToString(" · ")
 }
 
 /**
@@ -348,52 +328,5 @@ private fun SettingsColumnWide(title: String, content: @Composable () -> Unit) {
 
 /** "http://localhost:8080/device" → "localhost:8080/device": shorter to read and type. */
 internal fun String.withoutScheme(): String = substringAfter("://").trimEnd('/')
-
-/** Asked once when this TV and the account both have stations, the TV's version of the phone's sheet. */
-@Composable
-internal fun TvSyncChoicePage(
-    question: FirstSyncQuestion,
-    email: String,
-    onAdd: () -> Unit,
-    onReplace: () -> Unit,
-    onDontSync: () -> Unit
-) {
-    val addFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        try {
-            addFocus.requestFocus()
-        } catch (_: Exception) {
-        }
-    }
-    SettingsColumn(title = stringResource(R.string.account_sync_choice_title)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.tv_sync_choice_message, question.deviceStations, email, question.accountStations),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            )
-            val addMessage = stringResource(R.string.account_sync_add_message) +
-                if (question.removedByAdd > 0) " " + pluralStringResource(
-                    R.plurals.account_sync_add_removed, question.removedByAdd, question.removedByAdd
-                ) else ""
-            ChoiceRow(stringResource(R.string.tv_sync_add), addMessage, onAdd, Modifier.focusRequester(addFocus))
-            ChoiceRow(stringResource(R.string.account_sync_replace), stringResource(R.string.tv_sync_replace_message), onReplace)
-            ChoiceRow(stringResource(R.string.account_sync_dont), null, onDontSync)
-        }
-    }
-}
-
-@Composable
-private fun ChoiceRow(title: String, description: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ListItem(
-        selected = false,
-        onClick = onClick,
-        headlineContent = { Text(title) },
-        supportingContent = description?.let { { Text(it, maxLines = 3) } },
-        scale = ListItemDefaults.scale(focusedScale = 1.02f),
-        modifier = modifier.fillMaxWidth()
-    )
-}
 
 private const val SIGNED_IN_SHOWN_MS = 1_500L

@@ -213,6 +213,7 @@ class TrackObserverTest {
         override suspend fun recordTrackListeningProgress(id: Long, endTimestamp: Long, addedDurationMs: Long) {}
         override suspend fun getAllTracksForStation(stationUuid: String): List<TrackHistoryEntity> = emptyList()
         override suspend fun getAllStarredTracksForStation(stationUuid: String): List<StarredTrackEntity> = emptyList()
+        override suspend fun removeStarredTracksForStation(stationUuid: String) = Unit
         override suspend fun importTracks(stationUuid: String, tracks: List<TrackHistoryEntity>) {}
         override suspend fun importStarredTracks(stationUuid: String, tracks: List<StarredTrackEntity>) {}
         override suspend fun getTrackTimestamps(stationUuid: String): List<Long> = emptyList()

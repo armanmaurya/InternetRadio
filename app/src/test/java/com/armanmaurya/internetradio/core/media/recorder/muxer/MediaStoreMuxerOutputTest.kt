@@ -64,8 +64,8 @@ class MediaStoreMuxerOutputTest {
 
     @Test
     fun `Android is told what kind of file it is`() {
-        listOf("mp3", "aac", "ogg", "flac").forEach { create(it) }
-        assertEquals(listOf("audio/mpeg", "audio/aac", "audio/ogg", "audio/flac"), fileSystem.mimeTypes)
+        listOf("mp3", "aac", "ogg", "flac", "m4a").forEach { create(it) }
+        assertEquals(listOf("audio/mpeg", "audio/aac", "audio/ogg", "audio/flac", "audio/mp4"), fileSystem.mimeTypes)
     }
 
     @Test

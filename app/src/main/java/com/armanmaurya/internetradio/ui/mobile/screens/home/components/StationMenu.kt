@@ -21,7 +21,7 @@ import com.armanmaurya.internetradio.ui.mobile.components.menuEntry
 
 /**
  * The station's ⋮ menu, shared by the grid and list cards. Groups: shortcut and recording,
- * export and edit, library and recents, then sync. Items without a handler are left out.
+ * export and edit, library and recents, then where it stands with sync. Items without a handler are left out.
  */
 @Composable
 internal fun StationMenu(
@@ -36,8 +36,7 @@ internal fun StationMenu(
     onEditClick: (() -> Unit)?,
     onToggleFavoriteClick: (() -> Unit)?,
     onRemoveFromRecentClick: (() -> Unit)?,
-    syncStatus: StationSyncStatus?,
-    onDeviceOnlyChange: ((Boolean) -> Unit)?
+    syncStatus: StationSyncStatus?
 ) {
     // Shortcuts only exist for library stations
     val shortcut = if (isFavorite) rememberShortcutMenuEntry(station) else null
@@ -73,7 +72,6 @@ internal fun StationMenu(
     val recent = onRemoveFromRecentClick?.let {
         menuEntry(stringResource(R.string.home_remove_from_recent), Icons.Default.History, destructive = true, onClick = it)
     }
-    val sync = if (syncStatus != null && onDeviceOnlyChange != null) stationSyncMenuEntries(syncStatus, onDeviceOnlyChange) else emptyList()
 
     ExpressiveMenu(
         expanded = expanded,
@@ -82,7 +80,7 @@ internal fun StationMenu(
             listOfNotNull(shortcut, recording),
             listOfNotNull(export, edit),
             listOfNotNull(library, recent),
-            sync
+            listOfNotNull(syncStatus?.let { stationSyncMenuEntry(it) })
         )
     )
 }

@@ -9,7 +9,8 @@ import androidx.room.PrimaryKey
     tableName = "starred_tracks",
     indices = [
         Index(value = ["stationUuid", "trackTitle"], unique = true),
-        Index(value = ["stationUuid", "starredAt"])
+        Index(value = ["stationUuid", "starredAt"]),
+        Index(value = ["syncId"], unique = true)
     ]
 )
 data class StarredTrackEntity(
@@ -26,7 +27,10 @@ data class StarredTrackEntity(
     @ColumnInfo(defaultValue = "0")
     val starredAt: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "NULL")
-    val lyricsLocator: String? = null
+    val lyricsLocator: String? = null,
+    /** The same on every device, unlike [id]. Null until the song is first synced. */
+    @ColumnInfo(defaultValue = "NULL")
+    val syncId: String? = null
 )
 
 fun StarredTrackEntity.toTrackHistoryEntity(): TrackHistoryEntity {

@@ -15,7 +15,6 @@ import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResul
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
@@ -25,9 +24,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -35,6 +37,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -74,14 +77,17 @@ class AccountRepositoryImplTest {
         var disconnects = 0
         override val state: Flow<StationSyncState> = flowOf(StationSyncState.Off)
         override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+        override suspend fun isOn() = false
         override suspend fun setEnabled(enabled: Boolean) {}
-        override suspend fun setDeviceOnly(stationId: String, deviceOnly: Boolean) {}
-        override suspend fun sync(onlyIfChanged: Boolean) = StationSyncResult.Off
+        var onSync: suspend (onlyIfChanged: Boolean) -> Unit = {}
+        override suspend fun sync(onlyIfChanged: Boolean): StationSyncResult {
+            onSync(onlyIfChanged)
+            return StationSyncResult.Off
+        }
         override suspend fun fixIds() = StationSyncResult.Off
         override suspend fun disconnect() {
             disconnects++
         }
-        override suspend fun choose(choice: FirstSyncChoice) = StationSyncResult.Off
     }
 
     private fun repositoryFor(url: String) =
@@ -196,6 +202,29 @@ class AccountRepositoryImplTest {
         val request = nextRequest()
         assertEquals("/v1/auth/logout", request.url.encodedPath)
         assertEquals("Bearer t1", request.headers["Authorization"])
+    }
+
+    @Test
+    fun `signing out sends the last changes while the login is still there, and never fetches without any`() = runBlocking {
+        store.save("u1", "me@mail.com", "t1")
+        reply(204)
+        val syncs = mutableListOf<String>()
+        stationSync.onSync = { onlyIfChanged ->
+            syncs += "only if changed: $onlyIfChanged, token: ${store.session.first()?.token}, disconnects: ${stationSync.disconnects}"
+        }
+        repository.signOut()
+        assertEquals(listOf("only if changed: true, token: t1, disconnects: 0"), syncs)
+        assertEquals(1, stationSync.disconnects)
+    }
+
+    @Test
+    fun `signing out doesn't wait for a server that never answers`() = runTest {
+        store.save("u1", "me@mail.com", "t1")
+        reply(204)
+        stationSync.onSync = { awaitCancellation() }
+        repository.signOut()
+        assertEquals(AccountState.SignedOut, repository.state.first())
+        assertTrue("$currentTime ms", currentTime in 1..10_000)
     }
 
     @Test

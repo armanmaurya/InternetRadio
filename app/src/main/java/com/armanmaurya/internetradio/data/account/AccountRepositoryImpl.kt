@@ -28,10 +28,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class AccountRepositoryImpl @Inject constructor(
@@ -159,6 +161,8 @@ class AccountRepositoryImpl @Inject constructor(
 
     // Finishes even if the screen that asked is closed
     override suspend fun signOut() = withContext(NonCancellable) {
+        // Changes made just before haven't been sent yet, and would be forgotten below.
+        withTimeoutOrNull(LAST_SYNC_LIMIT) { stationSync.sync(onlyIfChanged = true) }
         val token = sessionStore.session.first()?.token
         // Clearing the login first stops new syncs; then the phone forgets the account entirely.
         sessionStore.clear()
@@ -185,5 +189,8 @@ class AccountRepositoryImpl @Inject constructor(
         /** The server's default, in case an answer leaves it out. */
         const val DEFAULT_INTERVAL_SECONDS = 5
         const val INVALID_USER_CODE = "invalid_user_code"
+
+        /** Signing out has to work with a bad connection too. */
+        val LAST_SYNC_LIMIT = 5.seconds
     }
 }

@@ -1,7 +1,6 @@
 package com.armanmaurya.internetradio.data.sync
 
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
@@ -41,7 +40,7 @@ class StationSyncTimingTest {
         var takes = 0.seconds
 
         override val state = MutableStateFlow<StationSyncState>(
-            StationSyncState.On(syncing = false, lastSyncedAt = null, error = null, choice = null)
+            StationSyncState.On(syncing = false, lastSyncedAt = null, error = null)
         )
         override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
         override suspend fun sync(onlyIfChanged: Boolean): StationSyncResult {
@@ -58,11 +57,10 @@ class StationSyncTimingTest {
             state.value = on.copy(error = null, lastSyncedAt = test.currentTime)
             return StationSyncResult.Synced
         }
+        override suspend fun isOn() = false
         override suspend fun setEnabled(enabled: Boolean) {}
-        override suspend fun setDeviceOnly(stationId: String, deviceOnly: Boolean) {}
         override suspend fun fixIds() = StationSyncResult.Off
         override suspend fun disconnect() {}
-        override suspend fun choose(choice: FirstSyncChoice) = StationSyncResult.Off
     }
 
     private fun TestScope.started(): FakeSync {

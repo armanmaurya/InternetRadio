@@ -84,14 +84,8 @@ fun RemoveStationBottomSheet(
                 )
             }
 
-            val description = listOfNotNull(
-                removal.scheduleCount.takeIf { it > 0 }?.let {
-                    pluralStringResource(R.plurals.library_remove_schedules_desc, it, it)
-                },
-                stringResource(R.string.library_remove_shortcut_desc).takeIf { removal.hasShortcut }
-            ).joinToString(" ")
             Text(
-                text = description,
+                text = removalDescription(removal),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 24.dp)
@@ -126,3 +120,15 @@ fun RemoveStationBottomSheet(
         }
     }
 }
+
+/** What goes with the station, for the phone's sheet and the TV's dialog. */
+@Composable
+internal fun removalDescription(removal: PendingStationRemoval): String = listOfNotNull(
+    removal.savedSongCount.takeIf { it > 0 }?.let {
+        pluralStringResource(R.plurals.library_remove_songs_desc, it, it)
+    },
+    removal.scheduleCount.takeIf { it > 0 }?.let {
+        pluralStringResource(R.plurals.library_remove_schedules_desc, it, it)
+    },
+    stringResource(R.string.library_remove_shortcut_desc).takeIf { removal.hasShortcut }
+).joinToString(" ")

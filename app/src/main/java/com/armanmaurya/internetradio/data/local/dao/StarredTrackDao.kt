@@ -13,8 +13,9 @@ interface StarredTrackDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(starredTrack: StarredTrackEntity): Long
 
+    /** Returns no row IDs, as Room would ask for each one with a query of its own. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(starredTracks: List<StarredTrackEntity>): List<Long>
+    suspend fun insertAll(starredTracks: List<StarredTrackEntity>)
 
     @Query("SELECT * FROM starred_tracks WHERE stationUuid = :stationUuid ORDER BY starredAt DESC")
     fun getStarredTracksForStation(stationUuid: String): Flow<List<StarredTrackEntity>>
@@ -30,6 +31,9 @@ interface StarredTrackDao {
 
     @Query("DELETE FROM starred_tracks WHERE id = :id")
     suspend fun deleteStarredTrackById(id: Long)
+
+    @Query("DELETE FROM starred_tracks WHERE stationUuid = :stationUuid")
+    suspend fun deleteForStation(stationUuid: String)
 
     @Query("UPDATE starred_tracks SET coverArtUrl = :coverArtUrl WHERE stationUuid = :stationUuid AND trackTitle = :trackTitle")
     suspend fun updateCoverArt(stationUuid: String, trackTitle: String, coverArtUrl: String)
@@ -49,4 +53,24 @@ interface StarredTrackDao {
 
     @Update
     suspend fun update(starredTrack: StarredTrackEntity)
+
+    @Update
+    suspend fun updateAll(starredTracks: List<StarredTrackEntity>)
+
+    @Query("SELECT * FROM starred_tracks WHERE syncId IS NOT NULL")
+    suspend fun getAllWithSyncId(): List<StarredTrackEntity>
+
+    /** The oldest first, so it is the one that stays when a song is there twice. */
+    @Query("SELECT * FROM starred_tracks WHERE syncId IS NULL ORDER BY starredAt, id")
+    suspend fun getAllWithoutSyncId(): List<StarredTrackEntity>
+
+    @Query("SELECT * FROM starred_tracks WHERE syncId = :syncId")
+    suspend fun findBySyncId(syncId: String): StarredTrackEntity?
+
+    @Query("DELETE FROM starred_tracks WHERE syncId = :syncId")
+    suspend fun deleteBySyncId(syncId: String)
+
+    /** Emits whenever a saved song changes in any way. */
+    @Query("SELECT COUNT(*) FROM starred_tracks")
+    fun changes(): Flow<Int>
 }

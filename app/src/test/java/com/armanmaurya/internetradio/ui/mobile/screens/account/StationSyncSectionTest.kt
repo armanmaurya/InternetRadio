@@ -12,7 +12,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncQuestion
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,24 +34,21 @@ class StationSyncSectionTest {
         syncing: Boolean = false,
         lastSyncedAt: Long? = null,
         error: CloudError? = null,
-        choice: FirstSyncQuestion? = null,
         notSynced: Int = 0,
         accountFull: Boolean = false,
-        unsyncable: Int = 0
-    ) = StationSyncState.On(syncing, lastSyncedAt, error, choice, notSynced, accountFull, unsyncable)
+        unsyncable: Int = 0,
+        songsNotSynced: Int = 0,
+        songsFull: Boolean = false
+    ) = StationSyncState.On(
+        syncing, lastSyncedAt, error, notSynced, accountFull, unsyncable, songsNotSynced, songsFull
+    )
 
-    private fun show(backupFailed: Boolean = false) = compose.setContent {
+    private fun show() = compose.setContent {
         StationSyncSection(
-            email = "me@mail.com",
             state = state,
-            backupFailed = backupFailed,
             onEnabledChange = { events += "enabled $it" },
             onSyncNow = { events += "sync now" },
-            onFixIds = { events += "fix ids" },
-            onAdd = { events += "add" },
-            onReplace = { events += "replace" },
-            onDontSync = { events += "don't sync" },
-            onBackupFailureShown = { events += "backup failure shown" }
+            onFixIds = { events += "fix ids" }
         )
     }
 
@@ -68,6 +64,13 @@ class StationSyncSectionTest {
         compose.onNodeWithText("Synced just now").assertIsDisplayed()
         compose.onNodeWithText("Sync now").performClick()
         assertEquals(listOf("enabled true", "sync now"), events)
+    }
+
+    /** Turning it on asks nothing, so this has to be clear before. */
+    @Test
+    fun `the switch says that what is on this device is added to the account`() {
+        show()
+        compose.onNodeWithText("Stations and songs on this device are added to your account.", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -89,26 +92,15 @@ class StationSyncSectionTest {
     }
 
     @Test
-    fun `the first sync asks with the counts and offers all three answers`() {
-        state = on(choice = FirstSyncQuestion(accountStations = 40, deviceStations = 12, removedByAdd = 2))
+    fun `saved songs that didn't sync show below the stations`() {
         show()
-        compose.onNodeWithText("Your account already has stations").assertIsDisplayed()
-        compose.onNodeWithText("This phone has 12 stations, and me@mail.com has 40.").assertIsDisplayed()
-        compose.onNodeWithText(
-            "Stations on both keep the account's version. 2 stations you removed on other devices will be removed here."
-        ).assertIsDisplayed()
+        compose.onNodeWithText("Sync stations and saved songs").assertIsDisplayed()
 
-        compose.onNodeWithText("Add this phone's stations").assertIsDisplayed()
-        compose.onNodeWithText("Replace with the account's").assertIsDisplayed()
-        // Choosing closes the sheet first; "Choose" opens it again.
-        compose.onNodeWithText("Don't sync").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("don't sync"), events)
-        compose.onNodeWithText("Add this phone's stations").assertDoesNotExist()
-        compose.onNodeWithText("Choose").performClick()
-        compose.onNodeWithText("Add this phone's stations").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("don't sync", "add"), events)
+        state = on(notSynced = 1, songsNotSynced = 2)
+        compose.onNodeWithText("1 station not synced\n2 saved songs not synced").assertIsDisplayed()
+
+        state = on(songsNotSynced = 1, songsFull = true)
+        compose.onNodeWithText("1 saved song not synced: your account is full").assertIsDisplayed()
     }
 
     @Test
@@ -118,15 +110,5 @@ class StationSyncSectionTest {
         compose.onNodeWithText("2 stations can't sync").assertIsDisplayed()
         compose.onNodeWithText("Fix").performClick()
         assertEquals(listOf("fix ids"), events)
-    }
-
-    @Test
-    fun `a failed backup is reported`() {
-        state = on()
-        show(backupFailed = true)
-        compose.onNodeWithText("Couldn't save the backup, so nothing was replaced.").assertIsDisplayed()
-        compose.onNodeWithText("OK").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("backup failure shown"), events)
     }
 }

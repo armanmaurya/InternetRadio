@@ -109,6 +109,7 @@ internal class MediaStoreMuxerOutput private constructor(
                 "aac" -> "audio/aac"
                 "flac" -> "audio/flac"
                 "ogg" -> "audio/ogg"
+                "m4a" -> "audio/mp4"
                 else -> "audio/mpeg"
             }
             val file = try {

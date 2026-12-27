@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.core.media.recorder.datasource
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import com.armanmaurya.internetradio.core.media.STREAM_PROTOCOLS
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -67,7 +68,11 @@ internal class OkHttpDataSource private constructor(private val factory: Factory
         val userAgent: String,
         readTimeoutMs: Long = 15_000L
     ) : DataSource.Factory {
-        private val client = client.newBuilder().cache(null).readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build()
+        private val client = client.newBuilder()
+            .cache(null)
+            .protocols(STREAM_PROTOCOLS)
+            .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+            .build()
         private val calls = mutableSetOf<Call>()
         private var isReleased = false
 

@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,8 +58,10 @@ class BrowseViewModelTest {
             shortcutController = FakeShortcutController(),
             removeStationFromLibrary = RemoveStationFromLibraryUseCase(
                 fakeLibraryRepository,
+                RecordingTrackHistoryRepository(),
                 fakeScheduleRepository,
-                FakeScheduleController()
+                FakeScheduleController(),
+                FakeStationSyncRepository()
             )
         )
     }
@@ -136,7 +139,37 @@ class BrowseViewModelTest {
 
     // --- Fakes ---
 
+    private fun TestScope.search(query: String) {
+        fakeSettingsRepository.prefsFlow.value = AppPreferences(selectedCountryCode = "")
+        val viewModel = BrowseViewModel(
+            repository = fakeStationRepository,
+            settingsRepository = fakeSettingsRepository,
+            libraryRepository = fakeLibraryRepository,
+            libraryRemovalCoordinator = libraryRemovalCoordinator,
+            context = fakeContext
+        )
+        advanceUntilIdle()
+        viewModel.onSearchQueryChange(query)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `a name that looks like a website is still searched as a name`() = testScope.runTest {
+        search("Maxradio.ca")
+        assertEquals("Maxradio.ca", fakeStationRepository.searchedName)
+        assertNull(fakeStationRepository.searchedUrl)
+    }
+
+    @Test
+    fun `a stream's address finds the station that has it`() = testScope.runTest {
+        search(" https://radio.example/live ")
+        assertEquals("https://radio.example/live", fakeStationRepository.searchedUrl)
+        assertNull(fakeStationRepository.searchedName)
+    }
+
     private class FakeStationRepository : StationRepository {
+        var searchedName: String? = null
+        var searchedUrl: String? = null
         var detectedCountryCode: String = "US"
         var detectionCallCount: Int = 0
         var lastFilteredCountryCode: String? = "UNSET"
@@ -171,6 +204,7 @@ class BrowseViewModelTest {
             hideBroken: Boolean
         ): Result<List<RadioStation>> {
             lastFilteredCountryCode = countryCode
+            searchedName = name
             return Result.success(emptyList())
         }
 
@@ -179,7 +213,10 @@ class BrowseViewModelTest {
         override suspend fun getTags(filter: String?, prioritizeLocal: Boolean): Result<List<Tag>> = Result.success(emptyList())
         override suspend fun registerClick(stationUuid: String) {}
         override suspend fun getStationsByUuid(uuids: List<String>): Result<List<RadioStation>> = Result.success(emptyList())
-        override suspend fun getStationsByUrl(url: String): Result<List<RadioStation>> = Result.success(emptyList())
+        override suspend fun getStationsByUrl(url: String): Result<List<RadioStation>> {
+            searchedUrl = url
+            return Result.success(emptyList())
+        }
     }
 
     private class FakeSettingsRepository : SettingsRepository {

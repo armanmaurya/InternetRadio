@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 14,
-    "identityHash": "465b99971cc43a616a422b98fb881178",
+    "identityHash": "54c3799afe3070b380efab8f26e24446",
     "entities": [
       {
         "tableName": "stations",
@@ -454,7 +454,7 @@
       },
       {
         "tableName": "starred_tracks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stationUuid` TEXT NOT NULL, `trackTitle` TEXT NOT NULL, `rawTrackTitle` TEXT NOT NULL DEFAULT '', `artist` TEXT DEFAULT NULL, `coverArtUrl` TEXT DEFAULT NULL, `starredAt` INTEGER NOT NULL DEFAULT 0, `lyricsLocator` TEXT DEFAULT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stationUuid` TEXT NOT NULL, `trackTitle` TEXT NOT NULL, `rawTrackTitle` TEXT NOT NULL DEFAULT '', `artist` TEXT DEFAULT NULL, `coverArtUrl` TEXT DEFAULT NULL, `starredAt` INTEGER NOT NULL DEFAULT 0, `lyricsLocator` TEXT DEFAULT NULL, `syncId` TEXT DEFAULT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -505,6 +505,12 @@
             "columnName": "lyricsLocator",
             "affinity": "TEXT",
             "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "syncId",
+            "columnName": "syncId",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
           }
         ],
         "primaryKey": {
@@ -533,6 +539,15 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_starred_tracks_stationUuid_starredAt` ON `${TABLE_NAME}` (`stationUuid`, `starredAt`)"
+          },
+          {
+            "name": "index_starred_tracks_syncId",
+            "unique": true,
+            "columnNames": [
+              "syncId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_starred_tracks_syncId` ON `${TABLE_NAME}` (`syncId`)"
           }
         ]
       },
@@ -745,7 +760,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '465b99971cc43a616a422b98fb881178')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '54c3799afe3070b380efab8f26e24446')"
     ]
   }
 }

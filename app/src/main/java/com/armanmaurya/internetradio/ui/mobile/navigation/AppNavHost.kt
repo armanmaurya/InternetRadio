@@ -146,7 +146,6 @@ fun AppNavHost(
             val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
             val syncViewModel: StationSyncViewModel = hiltViewModel()
             val syncState by syncViewModel.state.collectAsStateWithLifecycle()
-            val backupFailed by syncViewModel.backupFailed.collectAsStateWithLifecycle()
             // Signed out, deleted or expired; null only means it isn't known yet
             LaunchedEffect(accountState) {
                 if (accountState != null && accountState !is AccountState.SignedIn) {
@@ -158,14 +157,9 @@ fun AppNavHost(
                     email = state.account.email,
                     deleteState = deleteState,
                     syncState = syncState,
-                    backupFailed = backupFailed,
                     onSyncEnabledChange = syncViewModel::setEnabled,
                     onSyncNow = syncViewModel::syncNow,
                     onFixIds = syncViewModel::fixIds,
-                    onAddStations = syncViewModel::addStations,
-                    onReplaceStations = syncViewModel::replaceWithBackup,
-                    onDontSync = syncViewModel::dontSync,
-                    onBackupFailureShown = syncViewModel::backupFailureShown,
                     onLinkTv = { navController.navigate(AppDestination.LinkTv.createRoute()) { launchSingleTop = true } },
                     onSignOut = accountViewModel::signOut,
                     onDeleteAccount = accountViewModel::deleteAccount,

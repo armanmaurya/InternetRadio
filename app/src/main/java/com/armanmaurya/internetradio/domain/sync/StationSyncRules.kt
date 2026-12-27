@@ -2,24 +2,24 @@ package com.armanmaurya.internetradio.domain.sync
 
 import com.armanmaurya.internetradio.domain.library.model.Positions
 import com.armanmaurya.internetradio.domain.sync.model.FieldEdit
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
+import com.armanmaurya.internetradio.domain.sync.model.TrackChange
 import java.security.MessageDigest
 
 /**
  * The rules for syncing the station library, as plain functions.
  *
- * The device keeps the account's copy of each station as it last saw it ("the copy"). What the
- * device changed is the difference between its library and the copy. Conflicts settle on the
- * device: the last device to sync wins, per field, per position, and for edit against remove.
- * It works because merging an answer never overwrites something the device changed: the copy
- * takes the account's value, the library keeps the device's, and the next [changes] sends it
- * again based on the account's value.
+ * The account is right: the app sends what the user changed, and saves what the server answers. The
+ * server takes the first change to arrive and leaves out one that no longer fits.
+ *
+ * To know what to send, the device keeps each station as the server last answered it ("the copy").
+ * What the user changed is the difference between the library and the copy, so nothing has to be
+ * recorded at the time.
  *
  * A copy is a map from station ID to the account's station, or null when the account removed it.
  */
@@ -56,17 +56,14 @@ object StationSyncRules {
     }
 
     /**
-     * What the device changed since the copy, removes first so that they free room on the account.
-     * Stations the account removed but the device still has are added again: the device syncs last,
-     * so it wins.
+     * What the user changed since the copy, removes first so that they free room on the account. A
+     * station that is here although the account removed it was added again, so it is sent as new.
      */
     fun changes(library: List<SyncItem>, copy: Map<String, SyncItem?>): List<SyncChange> {
         val local = library.filter { isSyncable(it.id) }
         val localIds = local.map { it.id }.toSet()
-        val removes = copy.values.filterNotNull()
-            .filter { it.id !in localIds }
-            .sortedBy { it.id }
-            .map { SyncChange.Remove(it.id, it.station, it.position) }
+        val removes = copy.filter { (id, known) -> known != null && id !in localIds }.keys.sorted()
+            .map { SyncChange.Remove(it) }
         val adds = mutableListOf<SyncChange>()
         val moves = mutableListOf<SyncChange>()
         val edits = mutableListOf<SyncChange>()
@@ -110,6 +107,22 @@ object StationSyncRules {
         return batch
     }
 
+    data class Refusals(
+        val refused: List<RefusedChange>,
+        /** Items whose earlier refusal no longer applies. */
+        val cleared: List<String>
+    )
+
+    /** What the answer to [sent] says about each change, for stations and saved songs alike. */
+    fun refusals(sent: List<SyncChange>, response: SyncResponse): Refusals {
+        val refused = response.refused.mapNotNull { refusal ->
+            val change = sent.getOrNull(refusal.index) ?: return@mapNotNull null
+            RefusedChange(change.id, op(change), refusal.reason, hash(change))
+        }
+        val refusedIds = refused.mapTo(HashSet()) { it.id }
+        return Refusals(refused, sent.map { it.id }.filter { it !in refusedIds }.distinct())
+    }
+
     /** Identifies a change, so a refused one is only sent again once it differs. */
     fun hash(change: SyncChange): String =
         MessageDigest.getInstance("SHA-256").digest(change.toString().toByteArray())
@@ -120,6 +133,9 @@ object StationSyncRules {
         is SyncChange.Edit -> "edit"
         is SyncChange.Move -> "move"
         is SyncChange.Remove -> "remove"
+        is TrackChange.Star -> "star"
+        is TrackChange.Edit -> "edit_track"
+        is TrackChange.Unstar -> "unstar"
     }
 
     /** What to write after an answer. Library writes change only the synced details and position. */
@@ -129,19 +145,13 @@ object StationSyncRules {
         /** Copy entries to store; null means the account removed the station. */
         val copy: Map<String, SyncItem?>,
         /** The copy is the whole account now: drop entries that are not in [copy]. */
-        val replaceCopy: Boolean,
-        val refused: List<RefusedChange>,
-        /** Stations whose earlier refusal no longer applies. */
-        val clearRefused: List<String>,
-        /** A station was removed, so changes refused for a full library may fit now. */
-        val clearLibraryFull: Boolean,
-        val since: Long
+        val replaceCopy: Boolean
     )
 
     /**
-     * Merges the answer to [sent] into the library and the copy. The account's value is taken
-     * wherever the device did not change it; where it did, the device's value stays and is sent
-     * again. [since] is the version the request was based on.
+     * Saves the answer to [sent]: the account's version of a station is taken, and what the account
+     * removed goes here too. Only what the user changed after the request was built stays, and
+     * [changes] sends it next. [since] is the version the request was based on.
      */
     fun merge(
         library: List<SyncItem>,
@@ -153,64 +163,52 @@ object StationSyncRules {
         // A whole library after a newer version means the server was restored from a backup:
         // nothing the device has can be trusted to be on the account, so all of it is sent again.
         val restored = response.full && since > 0
-        val base = if (restored) emptyMap() else copy
-        val local = library.filter { isSyncable(it.id) }.associateBy { it.id }
-        val writes = mutableListOf<SyncItem>()
-        val deletes = mutableListOf<String>()
-        val newCopy = linkedMapOf<String, SyncItem?>()
-
-        for (account in response.stations) {
-            newCopy[account.id] = account
-            val mine = local[account.id]
-            val known = base[account.id]
-            if (mine == null) {
-                // Removed on the device: it wins, and removes the account's version next time.
-                if (known == null) writes += account
-                continue
-            }
-            if (known == null) continue // Added on the device: it wins, and sends its version.
-            var station = mine.station
-            for (field in StationField.entries) {
-                if (field.get(mine.station) == field.get(known.station)) {
-                    station = field.set(station, field.get(account.station))
-                }
-            }
-            val position = if (mine.position == known.position) account.position else mine.position
-            val merged = mine.copy(station = station, position = position)
-            if (merged != mine) writes += merged
+        val before = if (restored) emptyMap() else applied(copy, response.accepted(sent))
+        val here = library.associateBy { it.id }
+        val writes = response.stations.mapNotNull { account ->
+            val mine = here[account.id]
+            // Not here any more means removed since, which the next request says.
+            if (mine == null) account.takeIf { it.id !in before }
+            else merged(mine, before[account.id] ?: mine, account).takeIf { it != mine }
         }
-        for (id in response.removed) {
-            newCopy[id] = null
-            val mine = local[id] ?: continue
-            val known = base[id] ?: continue
-            // Changed on the device: it wins, and adds it back next time.
-            if (mine.sameAs(known)) deletes += id
-        }
-
-        val refusedIndexes = response.refused.associateBy { it.index }
-        val refused = response.refused.mapNotNull { refusal ->
-            val change = sent.getOrNull(refusal.index) ?: return@mapNotNull null
-            RefusedChange(change.id, op(change), refusal.reason, hash(change))
-        }
-        val clearRefused = sent.filterIndexed { index, _ -> index !in refusedIndexes }.map { it.id }
-            .filter { id -> refused.none { it.id == id } }
-            .distinct()
-
         return Merge(
             libraryWrites = writes,
-            libraryDeletes = deletes,
-            copy = newCopy,
-            replaceCopy = restored,
-            refused = refused,
-            clearRefused = clearRefused,
-            clearLibraryFull = response.removed.isNotEmpty(),
-            since = response.version
+            // One that wasn't here when the request was built was added since.
+            libraryDeletes = response.removed.filter { it in here && it in before },
+            copy = response.stations.associateBy { it.id } + response.removed.associateWith { null },
+            replaceCopy = restored
         )
     }
 
+    /** The library as it was here when a request with [changes] was built: the copy with them applied. */
+    private fun applied(copy: Map<String, SyncItem?>, changes: List<SyncChange>): Map<String, SyncItem> {
+        val items = HashMap<String, SyncItem>()
+        for ((id, item) in copy) if (item != null) items[id] = item
+        for (change in changes) {
+            val item = items[change.id]
+            when (change) {
+                is SyncChange.Add -> items[change.id] = change.item
+                is SyncChange.Edit -> if (item != null) items[change.id] =
+                    item.copy(station = change.fields.fold(item.station) { station, edit -> edit.field.set(station, edit.to) })
+                is SyncChange.Move -> if (item != null) items[change.id] = item.copy(position = change.to)
+                is SyncChange.Remove -> items -= change.id
+                is TrackChange -> Unit
+            }
+        }
+        return items
+    }
+
+    /** The account's version, except for what changed here since [before]. */
+    private fun merged(mine: SyncItem, before: SyncItem, account: SyncItem): SyncItem {
+        var station = mine.station
+        for (field in StationField.entries) {
+            if (field.get(mine.station) == field.get(before.station)) station = field.set(station, field.get(account.station))
+        }
+        return mine.copy(station = station, position = if (mine.position == before.position) account.position else mine.position)
+    }
+
     /** Where [item] stands with the account. [copy] is the account's version, if it has one. */
-    fun status(item: SyncItem, copy: SyncItem?, refusedReason: String?, deviceOnly: Boolean): StationSyncStatus = when {
-        deviceOnly -> StationSyncStatus.DEVICE_ONLY
+    fun status(item: SyncItem, copy: SyncItem?, refusedReason: String?): StationSyncStatus = when {
         !isSyncable(item.id) -> StationSyncStatus.OLD_ID
         refusedReason == LIBRARY_FULL -> StationSyncStatus.ACCOUNT_FULL
         refusedReason != null -> StationSyncStatus.REFUSED
@@ -218,63 +216,18 @@ object StationSyncRules {
         else -> StationSyncStatus.WAITING
     }
 
-    /** Whether the first sync must ask the user to add or replace: only when both sides have stations. */
-    fun needsChoice(library: List<SyncItem>, account: SyncResponse): Boolean =
-        library.isNotEmpty() && account.stations.isNotEmpty()
-
-    /** What to write for the first sync with an account, from its whole library. */
-    data class FirstSync(
-        val libraryWrites: List<SyncItem>,
-        val libraryDeletes: List<String>,
-        val copy: Map<String, SyncItem?>,
-        val since: Long,
-        /** Stations removed from this device because the account had removed them. */
-        val removedHere: List<String>
-    )
-
     /**
-     * The first sync. Both choices take the account's version of stations both sides have, and
-     * the account keeps every station. With [FirstSyncChoice.ADD], stations only this device has
-     * go after the account's last one, except those the account removed on purpose, which are
-     * removed here too. [changes] then sends the device's stations as adds.
+     * The first sync with an account, from its whole library. Both sides are joined without asking,
+     * as if the account had known what is here: its version of a station is taken, and what it removed
+     * goes. Stations only this device has go after the account's last one, and [changes] sends them.
      */
-    fun firstSync(library: List<SyncItem>, account: SyncResponse, choice: FirstSyncChoice): FirstSync {
-        val accountIds = account.stations.map { it.id }.toSet()
-        val removedIds = account.removed.toSet()
-        val copy = linkedMapOf<String, SyncItem?>()
-        account.stations.forEach { copy[it.id] = it }
-        account.removed.forEach { if (it !in accountIds) copy[it] = null }
-
-        val writes = account.stations.filter { item ->
-            val mine = library.find { it.id == item.id }
-            mine == null || mine != item
-        }.toMutableList()
-        val deletes = mutableListOf<String>()
-        val removedHere = mutableListOf<String>()
-
-        val onlyHere = library.filter { it.id !in accountIds }
-        when (choice) {
-            FirstSyncChoice.REPLACE -> deletes += onlyHere.map { it.id }
-            FirstSyncChoice.ADD -> {
-                val kept = mutableListOf<SyncItem>()
-                for (item in onlyHere.sortedWith(compareBy({ it.position }, { it.id }))) {
-                    if (item.id in removedIds) {
-                        deletes += item.id
-                        removedHere += item.id
-                    } else {
-                        kept += item
-                    }
-                }
-                var previous = account.stations.maxOfOrNull { it.position }
-                if (previous != null) {
-                    for (item in kept) {
-                        val position = Positions.between(previous, null)
-                        writes += item.copy(position = position)
-                        previous = position
-                    }
-                }
-            }
+    fun firstSync(library: List<SyncItem>, account: SyncResponse): Merge {
+        val merge = merge(library, copy = library.associateBy { it.id }, sent = emptyList(), response = account, since = 0)
+        var last = account.stations.maxOfOrNull { it.position } ?: return merge
+        val own = library.filter { it.id !in merge.copy }.sortedWith(compareBy({ it.position }, { it.id })).map { item ->
+            last = Positions.between(last, null)
+            item.copy(position = last)
         }
-        return FirstSync(writes, deletes, copy, account.version, removedHere)
+        return merge.copy(libraryWrites = merge.libraryWrites + own)
     }
 }

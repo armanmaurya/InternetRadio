@@ -70,14 +70,12 @@ fun StationListCard(
     isReconnecting: Boolean = false,
     /** Shown while sync is on, for library stations. */
     syncStatus: StationSyncStatus? = null,
-    onDeviceOnlyChange: ((Boolean) -> Unit)? = null,
     /** Shown at the end of the row, after the overflow menu (e.g. a selection checkbox). */
     trailingContent: (@Composable () -> Unit)? = null,
     /** Shown under the station details, inside the card. */
     footerContent: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val deviceOnlyChange = onDeviceOnlyChange?.let { rememberDeviceOnlyChange(station.name, it) }
 
     val kbpsUnit = stringResource(R.string.unit_kbps)
     val subtitleText = remember(station.country, station.countryCode, station.language, station.languageCodes, station.codec, station.bitrate, kbpsUnit) {
@@ -313,8 +311,7 @@ fun StationListCard(
                             onEditClick = onEditClick,
                             onToggleFavoriteClick = onToggleFavoriteClick,
                             onRemoveFromRecentClick = onRemoveFromRecentClick,
-                            syncStatus = syncStatus,
-                            onDeviceOnlyChange = deviceOnlyChange
+                            syncStatus = syncStatus
                         )
                     }
                 }

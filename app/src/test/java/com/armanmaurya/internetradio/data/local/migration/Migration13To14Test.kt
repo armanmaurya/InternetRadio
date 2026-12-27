@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.armanmaurya.internetradio.data.local.RadioDatabase
+import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
 import com.armanmaurya.internetradio.domain.library.model.Positions
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -79,6 +80,14 @@ class Migration13To14Test {
         )
     }
 
+    private fun insertStar(db: SupportSQLiteDatabase, station: String, title: String, starredAt: Long) {
+        db.execSQL(
+            """INSERT INTO starred_tracks (stationUuid, trackTitle, rawTrackTitle, artist, coverArtUrl, starredAt, lyricsLocator)
+               VALUES (?, ?, ?, 'Artist', 'http://cover', ?, 'lyrics')""",
+            arrayOf<Any>(station, title, "raw $title", starredAt)
+        )
+    }
+
     private fun openMigrated(): RadioDatabase =
         Room.databaseBuilder(context, RadioDatabase::class.java, name)
             .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
@@ -111,6 +120,32 @@ class Migration13To14Test {
         assertTrue(migrated.syncDao.getCopy("station").isEmpty())
         val last = migrated.stationDao.getStationById("a")!!.position
         assertTrue(migrated.stationDao.nextPosition() > last)
+    }
+
+    @Test
+    fun `everything since the released version is one step`() {
+        createVersion13 { }
+        assertEquals(14, openMigrated().openHelper.readableDatabase.version)
+    }
+
+    @Test
+    fun `saved songs keep their details and wait for a sync ID`() = runBlocking {
+        createVersion13 { db ->
+            insertStar(db, "a", "First", starredAt = 1_000)
+            insertStar(db, "a", "Second", starredAt = 2_000)
+        }
+        val migrated = openMigrated()
+
+        val first = StarredTrackEntity(
+            id = 1, stationUuid = "a", trackTitle = "First", rawTrackTitle = "raw First", artist = "Artist",
+            coverArtUrl = "http://cover", starredAt = 1_000, lyricsLocator = "lyrics"
+        )
+        val second = first.copy(id = 2, trackTitle = "Second", rawTrackTitle = "raw Second", starredAt = 2_000)
+        assertEquals(listOf(second, first), migrated.starredTrackDao.getStarredTracksForStationSync("a"))
+        migrated.openHelper.readableDatabase.query("SELECT syncId FROM starred_tracks").use { cursor ->
+            while (cursor.moveToNext()) assertTrue(cursor.isNull(0))
+            assertEquals(2, cursor.count)
+        }
     }
 
     @Test

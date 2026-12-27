@@ -2,7 +2,6 @@
 
 package com.armanmaurya.internetradio.ui.mobile.screens.account
 
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
@@ -69,14 +66,9 @@ fun AccountScreen(
     email: String,
     deleteState: DeleteAccountUiState,
     syncState: StationSyncState,
-    backupFailed: Boolean,
     onSyncEnabledChange: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
     onFixIds: () -> Unit,
-    onAddStations: () -> Unit,
-    onReplaceStations: (Uri) -> Unit,
-    onDontSync: () -> Unit,
-    onBackupFailureShown: () -> Unit,
     onLinkTv: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -140,16 +132,10 @@ fun AccountScreen(
                 )
                 Spacer(Modifier.height(32.dp))
                 StationSyncSection(
-                    email = email,
                     state = syncState,
-                    backupFailed = backupFailed,
                     onEnabledChange = onSyncEnabledChange,
                     onSyncNow = onSyncNow,
-                    onFixIds = onFixIds,
-                    onAdd = onAddStations,
-                    onReplace = onReplaceStations,
-                    onDontSync = onDontSync,
-                    onBackupFailureShown = onBackupFailureShown
+                    onFixIds = onFixIds
                 )
                 Spacer(Modifier.height(16.dp))
                 AccountRow(

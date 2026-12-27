@@ -372,8 +372,7 @@ fun LibraryContent(
                                 isReconnecting = isReconnecting,
                                 onRecordClick = { onToggleRecording(station) },
                                 onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null,
-                                syncStatus = syncStatuses[station.stationUuid],
-                                onDeviceOnlyChange = if (syncOn) { deviceOnly -> syncViewModel.setDeviceOnly(station.stationUuid, deviceOnly) } else null
+                                syncStatus = syncStatuses[station.stationUuid]
                             )
                         } else {
                             StationListCard(
@@ -391,8 +390,7 @@ fun LibraryContent(
                                 isReconnecting = isReconnecting,
                                 onRecordClick = { onToggleRecording(station) },
                                 onStopRecordingClick = if (session != null) { { onToggleRecording(station) } } else null,
-                                syncStatus = syncStatuses[station.stationUuid],
-                                onDeviceOnlyChange = if (syncOn) { deviceOnly -> syncViewModel.setDeviceOnly(station.stationUuid, deviceOnly) } else null
+                                syncStatus = syncStatuses[station.stationUuid]
                             )
                         }
                     }

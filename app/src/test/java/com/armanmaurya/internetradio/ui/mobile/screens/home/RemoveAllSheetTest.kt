@@ -68,12 +68,12 @@ class RemoveAllSheetTest {
         compose.setContent {
             androidx.compose.foundation.layout.Column {
                 StationSyncBadge(StationSyncStatus.SYNCED, tint = Color.Gray)
-                StationSyncBadge(StationSyncStatus.DEVICE_ONLY, tint = Color.Gray)
+                StationSyncBadge(StationSyncStatus.WAITING, tint = Color.Gray)
                 StationSyncBadge(StationSyncStatus.ACCOUNT_FULL, tint = Color.Gray)
             }
         }
         compose.onNodeWithContentDescription("Synced to account").assertDoesNotExist()
-        compose.onNodeWithContentDescription("This device only").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Waiting to sync").assertIsDisplayed()
         compose.onNodeWithContentDescription("Not synced: account is full").assertIsDisplayed()
     }
 }

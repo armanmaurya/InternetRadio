@@ -74,6 +74,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -85,9 +86,11 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
 import com.armanmaurya.internetradio.ui.shared.components.LoadMoreWhenNearEnd
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
+import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryRemovalViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
+import com.armanmaurya.internetradio.ui.tv.components.TvRemoveStationDialog
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 
@@ -113,7 +116,8 @@ fun PlayerScreen(
     isVolumeBoostEnabled: Boolean,
     isLyricsOpen: Boolean,
     onLyricsOpenChange: (Boolean) -> Unit,
-    onEditStation: (String) -> Unit
+    onEditStation: (String) -> Unit,
+    libraryRemovalViewModel: LibraryRemovalViewModel = hiltViewModel()
 ) {
     val playbackState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val station = playbackState.currentStation
@@ -132,6 +136,7 @@ fun PlayerScreen(
     var sidebarHadFocus by remember { mutableStateOf(false) }
     var isSleepTimerOpen by remember { mutableStateOf(false) }
     var isVolumeOpen by remember { mutableStateOf(false) }
+    val pendingRemoval by libraryRemovalViewModel.pendingRemoval.collectAsStateWithLifecycle()
     val sleepTimerMinutesLeft = rememberSleepTimerMinutesLeft(playbackState.sleepTimerEndTime)
 
     var lastKnownCandidates by remember { mutableStateOf<List<Lyrics>>(emptyList()) }
@@ -169,7 +174,8 @@ fun PlayerScreen(
     var isAmbient by remember { mutableStateOf(false) }
     var lastInteraction by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var swallowKeyUp by remember { mutableStateOf<Key?>(null) }
-    val canGoAmbient = playbackState.isPlaying && !isHistoryOpen && !isSleepTimerOpen && !isVolumeOpen && !isAboutOpen
+    val canGoAmbient = playbackState.isPlaying && !isHistoryOpen && !isSleepTimerOpen && !isVolumeOpen && !isAboutOpen &&
+        pendingRemoval == null
     LaunchedEffect(lastInteraction, canGoAmbient) {
         if (canGoAmbient) {
             delay(AMBIENT_DELAY_MS)
@@ -254,6 +260,20 @@ fun PlayerScreen(
             onCancelTimer = { playerViewModel.cancelSleepTimer() },
             onDismiss = {
                 isSleepTimerOpen = false
+                lastInteraction = System.currentTimeMillis()
+            }
+        )
+    }
+
+    pendingRemoval?.let { removal ->
+        TvRemoveStationDialog(
+            removal = removal,
+            onConfirm = {
+                libraryRemovalViewModel.confirmRemoval(removal.stationUuid)
+                lastInteraction = System.currentTimeMillis()
+            },
+            onDismiss = {
+                libraryRemovalViewModel.dismissRemoval()
                 lastInteraction = System.currentTimeMillis()
             }
         )
@@ -561,7 +581,7 @@ fun PlayerScreen(
                         ),
                         onClick = {
                             if (isInLibrary) {
-                                libraryViewModel.removeStationWithoutConfirmation(station.stationUuid)
+                                libraryViewModel.removeStationOnTv(station.stationUuid)
                             } else {
                                 libraryViewModel.addStationToLibrary(station)
                             }

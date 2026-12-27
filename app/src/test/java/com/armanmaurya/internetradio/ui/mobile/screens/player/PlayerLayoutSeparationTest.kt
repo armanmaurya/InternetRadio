@@ -456,6 +456,7 @@ class PlayerLayoutSeparationTest {
             override suspend fun recordTrackListeningProgress(id: Long, endTimestamp: Long, addedDurationMs: Long) = Unit
             override suspend fun getAllTracksForStation(stationUuid: String): List<TrackHistoryEntity> = listOf(history)
             override suspend fun getAllStarredTracksForStation(stationUuid: String): List<StarredTrackEntity> = emptyList()
+            override suspend fun removeStarredTracksForStation(stationUuid: String) = Unit
             override suspend fun importTracks(stationUuid: String, tracks: List<TrackHistoryEntity>) = Unit
             override suspend fun importStarredTracks(stationUuid: String, tracks: List<StarredTrackEntity>) = Unit
             override suspend fun getTrackTimestamps(stationUuid: String): List<Long> = emptyList()

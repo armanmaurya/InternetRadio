@@ -20,6 +20,7 @@ import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.library.repository.LibraryRepository
+import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import com.armanmaurya.internetradio.domain.controller.ShortcutController
 import com.armanmaurya.internetradio.domain.repository.RecentRepository
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
@@ -50,6 +51,7 @@ class PlaybackSessionCallback @Inject constructor(
     private val recentRepository: RecentRepository,
     private val scheduleRepository: ScheduleRepository,
     private val shortcutController: ShortcutController,
+    private val removeStationFromLibrary: RemoveStationFromLibraryUseCase,
     private val settingsRepository: SettingsRepository,
     private val playerController: PlayerController,
 ) : MediaLibrarySession.Callback {
@@ -156,13 +158,14 @@ class PlaybackSessionCallback @Inject constructor(
                 ?: autoBrowseTreeProvider.findStationByUuid(uuid.substringAfter("|"))
                 ?: return@launch
             val wasFav = libraryRepository.contains(station.stationUuid)
-            // Removing would delete the station's schedules or disable its shortcut, which needs the in-app confirmation
+            // Removing would delete the station's schedules or saved songs, or disable its shortcut, which needs the in-app confirmation
             if (wasFav && (
                     scheduleRepository.getSchedulesForStation(station.stationUuid).isNotEmpty() ||
-                        shortcutController.hasShortcut(station.stationUuid)
+                        shortcutController.hasShortcut(station.stationUuid) ||
+                        removeStationFromLibrary.countSongsToRemove(station.stationUuid) > 0
                     )
             ) return@launch
-            if (wasFav) libraryRepository.remove(station.stationUuid)
+            if (wasFav) removeStationFromLibrary(station.stationUuid)
             else libraryRepository.add(station)
             withContext(Dispatchers.Main) {
                 session.setCustomLayout(buildLibraryButton(!wasFav))

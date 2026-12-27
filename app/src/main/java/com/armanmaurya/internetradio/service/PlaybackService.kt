@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.service
 
+import com.armanmaurya.internetradio.core.media.STREAM_PROTOCOLS
 import com.armanmaurya.internetradio.core.media.STREAM_USER_AGENT
 import android.app.PendingIntent
 import android.content.Context
@@ -141,6 +142,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val streamingOkHttpClient = okHttpClient.newBuilder()
+            .protocols(STREAM_PROTOCOLS)
             // Outermost, so it also sees manifests reached through playlist redirects below.
             .addInterceptor(com.armanmaurya.internetradio.core.media.player.HlsManifestSanitizerInterceptor())
             .addInterceptor { chain ->

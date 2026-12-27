@@ -21,7 +21,25 @@ data class SyncResponseDto(
     @SerializedName("full") val full: Boolean?,
     @SerializedName("stations") val stations: List<EntryDto>?,
     @SerializedName("removed") val removed: List<String>?,
-    @SerializedName("refused") val refused: List<RefusalDto>?
+    @SerializedName("refused") val refused: List<RefusalDto>?,
+    @SerializedName("tracks") val tracks: List<TrackEntryDto>?,
+    @SerializedName("removed_tracks") val removedTracks: List<String>?
+)
+
+@Keep
+data class TrackEntryDto(
+    @SerializedName("id") val id: String?,
+    @SerializedName("track") val track: TrackDto?,
+    @SerializedName("starred_at") val starredAt: String?
+)
+
+@Keep
+data class TrackDto(
+    @SerializedName("station_id") val stationId: String?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("raw_title") val rawTitle: String?,
+    @SerializedName("artist") val artist: String?,
+    @SerializedName("cover_url") val coverUrl: String?
 )
 
 @Keep

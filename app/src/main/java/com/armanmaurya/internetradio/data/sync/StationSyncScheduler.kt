@@ -6,6 +6,7 @@ import android.net.Network
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.armanmaurya.internetradio.data.local.dao.StarredTrackDao
 import com.armanmaurya.internetradio.data.local.dao.StationDao
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -25,16 +27,17 @@ import javax.inject.Singleton
 
 /**
  * Decides when to sync while the app runs, with as few requests as it can: when the user opens the
- * app or turns sync on, every 15 minutes while the app is on screen, shortly after the library
- * changes, and when the connection comes back after an offline attempt. In the background it only
- * sends changes made here. After server errors it waits longer each time. Syncs the user asks for
- * go to the repository directly and never wait.
+ * app or turns sync on, every 15 minutes while the app is on screen, shortly after the library or
+ * a saved song changes, and when the connection comes back after an offline attempt. In the
+ * background it only sends changes made here. After server errors it waits longer each time. Syncs
+ * the user asks for go to the repository directly and never wait.
  */
 @Singleton
 class StationSyncScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: StationSyncRepository,
-    private val stationDao: StationDao
+    private val stationDao: StationDao,
+    private val starredTrackDao: StarredTrackDao
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -42,7 +45,7 @@ class StationSyncScheduler @Inject constructor(
         scope.launch {
             StationSyncTiming(repository).run(
                 onScreen = appOnScreen().stateIn(scope, SharingStarted.Eagerly, false),
-                libraryChanges = stationDao.getFavoritesByCustomOrder().drop(1),
+                libraryChanges = merge(stationDao.getFavoritesByCustomOrder().drop(1), starredTrackDao.changes().drop(1)),
                 networkAvailable = networkAvailable()
             )
         }

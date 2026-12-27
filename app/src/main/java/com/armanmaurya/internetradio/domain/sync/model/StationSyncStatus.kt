@@ -15,8 +15,5 @@ enum class StationSyncStatus {
     REFUSED,
 
     /** Its ID is from an older version of the app, which the server can't take. */
-    OLD_ID,
-
-    /** The user keeps it on this device only. */
-    DEVICE_ONLY
+    OLD_ID
 }

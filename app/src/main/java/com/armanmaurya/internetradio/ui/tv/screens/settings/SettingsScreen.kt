@@ -1,7 +1,6 @@
 package com.armanmaurya.internetradio.ui.tv.screens.settings
 
 import com.armanmaurya.internetradio.domain.account.model.AccountState
-import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.AccountViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.DeviceSignInViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.StationSyncViewModel
@@ -80,7 +79,7 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 
 /** Sub-pages opened from the main settings list, Google TV style (drill in, Back returns). */
 private enum class SettingsPage {
-    SIGN_IN, SIGN_IN_EMAIL, SIGN_IN_CODE, SIGN_OUT, SYNC_CHOICE,
+    SIGN_IN, SIGN_IN_EMAIL, SIGN_IN_CODE, SIGN_OUT,
     COLOR, SCREENSAVER, DEFAULT_TAB, TRACK_HISTORY_LIMIT, RECENT_LIMIT, EQUALIZER, MAX_RETRY, VOLUME_BOOST_WARNING, IMPORT, EXPORT, IMPORT_SOURCE
 }
 
@@ -111,7 +110,6 @@ fun SettingsScreen(
     val accountState by accountViewModel.accountState.collectAsState()
     val syncState by syncViewModel.state.collectAsState()
     val signInState by deviceSignInViewModel.state.collectAsState()
-    val backupFailed by syncViewModel.backupFailed.collectAsState()
     val context = LocalContext.current
     val signedInEmail = (accountState as? AccountState.SignedIn)?.account?.email
 
@@ -163,25 +161,6 @@ fun SettingsScreen(
     fun closePage() {
         returnFocusTo = openPage
         openPage = null
-    }
-
-    // The first sync asks how to start; the TV asks on its own page, once each time it comes up.
-    val choicePending = (syncState as? StationSyncState.On)?.choice != null
-    LaunchedEffect(choicePending) {
-        if (choicePending && openPage == null) openPage = SettingsPage.SYNC_CHOICE
-        if (!choicePending && openPage == SettingsPage.SYNC_CHOICE) openPage = null
-    }
-    val backupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        uri?.let(syncViewModel::replaceWithBackup)
-    }
-    val backupUnavailable = stringResource(R.string.tv_sync_backup_unavailable)
-    val backupFailedText = stringResource(R.string.account_sync_backup_failed)
-    LaunchedEffect(backupFailed) {
-        if (!backupFailed) return@LaunchedEffect
-        Toast.makeText(context, backupFailedText, Toast.LENGTH_LONG).show()
-        syncViewModel.backupFailureShown()
     }
 
     // Signing in with email: the code page opens once a code is on its way, and the pages close
@@ -244,12 +223,10 @@ fun SettingsScreen(
                     sync = syncState,
                     signInFocus = focusOf(SettingsPage.SIGN_IN),
                     signOutFocus = focusOf(SettingsPage.SIGN_OUT),
-                    chooseFocus = focusOf(SettingsPage.SYNC_CHOICE),
                     onSignIn = { openPage = SettingsPage.SIGN_IN },
                     onSignOut = { openPage = SettingsPage.SIGN_OUT },
                     onSetSync = syncViewModel::setEnabled,
                     onSyncNow = syncViewModel::syncNow,
-                    onChoose = { openPage = SettingsPage.SYNC_CHOICE },
                     onFixIds = syncViewModel::fixIds
                 )
             }
@@ -296,32 +273,6 @@ fun SettingsScreen(
                 },
                 onDismiss = ::closePage
             )
-        }
-
-        SettingsPage.SYNC_CHOICE -> {
-            val question = (syncState as? StationSyncState.On)?.choice
-            if (question == null) {
-                LaunchedEffect(Unit) { closePage() }
-            } else {
-                TvSyncChoicePage(
-                    question = question,
-                    email = signedInEmail.orEmpty(),
-                    onAdd = {
-                        syncViewModel.addStations()
-                        closePage()
-                    },
-                    onReplace = {
-                        closePage()
-                        launchPicker(backupUnavailable) {
-                            backupLauncher.launch(context.getString(R.string.account_sync_backup_file))
-                        }
-                    },
-                    onDontSync = {
-                        syncViewModel.dontSync()
-                        closePage()
-                    }
-                )
-            }
         }
 
         SettingsPage.COLOR -> {

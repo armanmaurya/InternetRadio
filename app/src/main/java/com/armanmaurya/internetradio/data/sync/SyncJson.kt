@@ -1,6 +1,7 @@
 package com.armanmaurya.internetradio.data.sync
 
 import com.armanmaurya.internetradio.domain.sync.model.FieldEdit
+import com.armanmaurya.internetradio.domain.sync.model.SavedTrack
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
@@ -9,6 +10,8 @@ import com.armanmaurya.internetradio.domain.sync.model.SyncRegion
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
 import com.armanmaurya.internetradio.domain.sync.model.SyncStation
 import com.armanmaurya.internetradio.domain.sync.model.SyncStream
+import com.armanmaurya.internetradio.domain.sync.model.SyncTrack
+import com.armanmaurya.internetradio.domain.sync.model.TrackChange
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
@@ -33,6 +36,14 @@ object SyncJson {
         add("geo_lat", gson.toJsonTree(station.geoLat))
         add("geo_long", gson.toJsonTree(station.geoLong))
         addProperty("is_custom", station.isCustom)
+    }
+
+    private fun track(track: SyncTrack) = JsonObject().apply {
+        addProperty("station_id", track.stationId)
+        addProperty("title", track.title)
+        addProperty("raw_title", track.rawTitle)
+        addProperty("artist", track.artist)
+        addProperty("cover_url", track.coverUrl)
     }
 
     private fun stream(stream: SyncStream) = JsonObject().apply {
@@ -82,11 +93,21 @@ object SyncJson {
                 addProperty("from", change.from)
                 addProperty("to", change.to)
             }
-            is SyncChange.Remove -> {
-                addProperty("op", "remove")
-                add("station", station(change.station))
-                addProperty("position", change.position)
+            is SyncChange.Remove -> addProperty("op", "remove")
+            is TrackChange.Star -> {
+                addProperty("op", "star")
+                addProperty("starred_at", Instant.ofEpochMilli(change.item.starredAt).toString())
+                add("track", track(change.item.track))
             }
+            is TrackChange.Edit -> {
+                addProperty("op", "edit_track")
+                add("track", JsonObject().apply {
+                    addProperty("title", change.title)
+                    addProperty("artist", change.artist)
+                    addProperty("cover_url", change.coverUrl)
+                })
+            }
+            is TrackChange.Unstar -> addProperty("op", "unstar")
         }
     }
 
@@ -135,7 +156,16 @@ object SyncJson {
                 )
             })
             "move" -> SyncChange.Move(id, json.get("from").asString, json.get("to").asString)
-            "remove" -> SyncChange.Remove(id, stationFrom(json.getAsJsonObject("station")), json.get("position").asString)
+            "remove" -> SyncChange.Remove(id)
+            "star" -> TrackChange.Star(
+                SavedTrack(
+                    id,
+                    trackFrom(json.get("track")),
+                    OffsetDateTime.parse(json.get("starred_at").asString).toInstant().toEpochMilli()
+                )
+            )
+            "edit_track" -> trackFrom(json.get("track")).let { TrackChange.Edit(id, it.title, it.artist, it.coverUrl) }
+            "unstar" -> TrackChange.Unstar(id)
             else -> error("Unknown change $op")
         }
     }
@@ -152,6 +182,13 @@ object SyncJson {
 
     fun data(station: SyncStation): String = gson.toJson(station(station))
 
+    private fun trackFrom(json: JsonElement): SyncTrack = gson.fromJson(json, TrackDto::class.java).toDomain()
+
+    fun trackFromData(data: String): SyncTrack? =
+        runCatching { gson.fromJson(data, TrackDto::class.java)?.toDomain() }.getOrNull()
+
+    fun data(track: SyncTrack): String = gson.toJson(track(track))
+
     /** Reads an answer, or null if it is not one the app can trust. */
     fun response(dto: SyncResponseDto): SyncResponse? {
         val version = dto.version ?: return null
@@ -166,12 +203,35 @@ object SyncJson {
         val refused = dto.refused.orEmpty().map {
             SyncRefusal(it.index ?: return null, it.id?.lowercase().orEmpty(), it.reason.orEmpty())
         }
-        return SyncResponse(version, dto.full == true, stations, dto.removed.orEmpty().map { it.lowercase() }, refused)
+        val tracks = dto.tracks.orEmpty().map { entry ->
+            SavedTrack(
+                id = entry.id?.lowercase() ?: return null,
+                track = entry.track?.takeIf { it.stationId != null && it.title != null }?.toDomain() ?: return null,
+                starredAt = entry.starredAt?.let(::parseTime) ?: return null
+            )
+        }
+        return SyncResponse(
+            version = version,
+            full = dto.full == true,
+            stations = stations,
+            removed = dto.removed.orEmpty().map { it.lowercase() },
+            refused = refused,
+            tracks = tracks,
+            removedTracks = dto.removedTracks.orEmpty().map { it.lowercase() }
+        )
     }
 
     private fun parseTime(text: String): Long? =
         runCatching { OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull()
 }
+
+internal fun TrackDto.toDomain() = SyncTrack(
+    stationId = stationId.orEmpty().lowercase(),
+    title = title.orEmpty(),
+    rawTitle = rawTitle.orEmpty(),
+    artist = artist.orEmpty(),
+    coverUrl = coverUrl.orEmpty()
+)
 
 /** Missing text and lists read as empty, as the server never stores them as null. */
 internal fun StationDto.toDomain(): SyncStation = SyncStation(

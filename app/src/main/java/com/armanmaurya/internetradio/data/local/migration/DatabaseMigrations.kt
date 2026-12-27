@@ -251,7 +251,8 @@ object DatabaseMigrations {
 
     /**
      * Stations get a text `position` in place of `orderIndex`, for sync, keeping their order.
-     * Adds the tables that sync uses; they stay empty until the user turns sync on.
+     * Adds the tables that sync uses; they stay empty until the user turns sync on. Saved songs
+     * get their `syncId` later, before their first sync.
      */
     val MIGRATION_13_14 = object : Migration(13, 14) {
         override fun migrate(database: SupportSQLiteDatabase) {
@@ -337,22 +338,13 @@ object DatabaseMigrations {
                     PRIMARY KEY(`kind`, `id`)
                 )
             """.trimIndent())
+
+            database.execSQL("ALTER TABLE `starred_tracks` ADD COLUMN `syncId` TEXT DEFAULT NULL")
+            database.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_starred_tracks_syncId` ON `starred_tracks` (`syncId`)"
+            )
         }
     }
 
-    /** Stations the user keeps on this device only. */
-    val MIGRATION_14_15 = object : Migration(14, 15) {
-        override fun migrate(database: SupportSQLiteDatabase) {
-            database.execSQL("""
-                CREATE TABLE IF NOT EXISTS `sync_excluded` (
-                    `kind` TEXT NOT NULL,
-                    `id` TEXT NOT NULL,
-                    `removeFromAccount` INTEGER NOT NULL DEFAULT 0,
-                    PRIMARY KEY(`kind`, `id`)
-                )
-            """.trimIndent())
-        }
-    }
-
-    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+    val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
 }

@@ -15,7 +15,6 @@ import com.armanmaurya.internetradio.domain.repository.StationRepository
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.data.backup.toBackupStarredTrack
 import com.armanmaurya.internetradio.data.backup.toBackupTrack
-import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +39,6 @@ import okhttp3.OkHttpClient
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val libraryRemovalCoordinator: LibraryRemovalCoordinator,
-    private val removeStationFromLibrary: RemoveStationFromLibraryUseCase,
     private val libraryRepository: LibraryRepository,
     private val settingsRepository: SettingsRepository,
     private val stationRepository: StationRepository,
@@ -203,10 +201,9 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    // TV has no schedules screen or confirmation sheet, so the station and its schedules go at once
-    fun removeStationWithoutConfirmation(stationUuid: String) {
+    fun removeStationOnTv(stationUuid: String) {
         viewModelScope.launch {
-            removeStationFromLibrary(stationUuid)
+            libraryRemovalCoordinator.requestRemovalOnTv(stationUuid)
         }
     }
 

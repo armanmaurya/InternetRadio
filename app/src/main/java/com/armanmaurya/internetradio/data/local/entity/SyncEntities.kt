@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 /**
  * The account's copy of one synced item, as the device last knew it: what the library and the
  * account last agreed on. Comparing it with the library shows what changed on this device.
- * [kind] says what the item is ("station" for now), so other data can sync without new tables.
+ * [kind] says what the item is ("station" or "track"), so other data can sync without new tables.
  */
 @Entity(tableName = "sync_copy", primaryKeys = ["kind", "id"])
 data class SyncCopyEntity(
@@ -16,7 +16,7 @@ data class SyncCopyEntity(
     val id: String,
     /** The synced fields as the server's JSON; empty when [removed]. */
     val data: String,
-    /** Empty when [removed]. */
+    /** Empty when [removed], and for songs. */
     val position: String,
     /** Milliseconds since the epoch. */
     val addedAt: Long?,
@@ -24,7 +24,10 @@ data class SyncCopyEntity(
     val removed: Boolean = false
 )
 
-/** Where syncing one kind of item stands. A row exists only while it syncs with an account. */
+/**
+ * Where syncing stands. A row exists only while the device syncs with an account. Stations and
+ * saved songs share the row of kind "station", as the server answers both together.
+ */
 @Entity(tableName = "sync_state")
 data class SyncStateEntity(
     @PrimaryKey val kind: String,
@@ -45,22 +48,10 @@ data class SyncStateEntity(
 data class SyncRefusedEntity(
     val kind: String,
     val id: String,
-    /** add, edit, move or remove. */
+    /** add, edit, move or remove, and for songs star, edit_track or unstar. */
     val op: String,
     /** invalid or library_full. */
     val reason: String,
     /** Fingerprint of the item when it was refused. */
     val dataHash: String
-)
-
-/**
- * An item the user keeps on this device only: it is never sent and never changed by sync.
- * [removeFromAccount] is true while the account still holds a copy that has to be removed.
- */
-@Entity(tableName = "sync_excluded", primaryKeys = ["kind", "id"])
-data class SyncExcludedEntity(
-    val kind: String,
-    val id: String,
-    @ColumnInfo(defaultValue = "0")
-    val removeFromAccount: Boolean = false
 )

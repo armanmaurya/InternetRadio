@@ -208,7 +208,7 @@ class BrowseViewModel @Inject constructor(
             val state = _uiState.value
             currentOffset += pageSize
 
-            val isUrl = android.util.Patterns.WEB_URL.matcher(state.searchQuery).matches()
+            val isUrl = isStreamUrl(state.searchQuery)
             
             val apiLanguageQuery = state.selectedLanguage?.let { code ->
                 com.neovisionaries.i18n.LanguageAlpha3Code.getByCodeIgnoreCase(code)?.getName()?.lowercase() ?: code.lowercase()
@@ -273,20 +273,23 @@ class BrowseViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    /** Station names can look like a website, such as "Maxradio.ca", and Radio Browser only finds whole addresses. */
+    private fun isStreamUrl(query: String) = Regex("https?://\\S+", RegexOption.IGNORE_CASE).matches(query.trim())
+
     private fun searchStations(query: String) {
         viewModelScope.launch {
             currentOffset = 0
             _uiState.update { it.copy(isLoading = true, error = null, canLoadMore = true) }
             val state = _uiState.value
             
-            val isUrl = android.util.Patterns.WEB_URL.matcher(query).matches()
+            val isUrl = isStreamUrl(query)
             
             val apiLanguageQuery = state.selectedLanguage?.let { code ->
                 com.neovisionaries.i18n.LanguageAlpha3Code.getByCodeIgnoreCase(code)?.getName()?.lowercase() ?: code.lowercase()
             }?.takeIf { it.isNotBlank() }
             
             val result = if (isUrl) {
-                repository.getStationsByUrl(query)
+                repository.getStationsByUrl(query.trim())
             } else {
                 repository.filterStations(
                     name = query,

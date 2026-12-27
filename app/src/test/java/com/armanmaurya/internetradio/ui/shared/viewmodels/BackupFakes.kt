@@ -46,6 +46,9 @@ internal class RecordingTrackHistoryRepository : TrackHistoryRepository {
 
     override suspend fun getAllTracksForStation(stationUuid: String): List<TrackHistoryEntity> = history[stationUuid].orEmpty()
     override suspend fun getAllStarredTracksForStation(stationUuid: String): List<StarredTrackEntity> = starred[stationUuid].orEmpty()
+    override suspend fun removeStarredTracksForStation(stationUuid: String) {
+        starred.remove(stationUuid)
+    }
 
     override suspend fun logTrack(stationUuid: String, trackTitle: String, rawTrackTitle: String): Long? = null
     override suspend fun updateTrackMetadata(id: Long, newTrackTitle: String, coverArtUrl: String?) {}

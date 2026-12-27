@@ -1,5 +1,6 @@
 package com.armanmaurya.internetradio.core.media.prober
 
+import com.armanmaurya.internetradio.core.media.STREAM_PROTOCOLS
 import com.armanmaurya.internetradio.core.media.prober.engine.HlsEngine
 import com.armanmaurya.internetradio.core.media.prober.engine.IcyEngine
 import com.armanmaurya.internetradio.core.media.prober.parser.PlaylistResolver
@@ -15,6 +16,7 @@ object NativeProber {
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .protocols(STREAM_PROTOCOLS)
             .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(4, TimeUnit.SECONDS)
             .followRedirects(true)

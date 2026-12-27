@@ -61,10 +61,6 @@ class LibrarySyncViewModel @Inject constructor(
         }
     }
 
-    fun setDeviceOnly(stationId: String, deviceOnly: Boolean) {
-        viewModelScope.launch { syncRepository.setDeviceOnly(stationId, deviceOnly) }
-    }
-
     fun removeAll(everywhere: Boolean) {
         viewModelScope.launch { removeAllStations(everywhere) }
     }

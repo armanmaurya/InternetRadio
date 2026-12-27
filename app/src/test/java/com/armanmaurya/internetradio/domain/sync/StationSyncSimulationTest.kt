@@ -1,7 +1,6 @@
 package com.armanmaurya.internetradio.domain.sync
 
 import com.armanmaurya.internetradio.domain.library.model.Positions
-import com.armanmaurya.internetradio.domain.sync.model.FirstSyncChoice
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncStation
@@ -28,14 +27,14 @@ class StationSyncSimulationTest {
             library[item.id] = library[item.id]?.copy(station = item.station, position = item.position) ?: item
         }
 
-        fun sync(server: FakeSyncServer, choice: FirstSyncChoice = FirstSyncChoice.ADD) {
+        fun sync(server: FakeSyncServer) {
             if (!started) {
                 val account = server.sync(0, emptyList())
-                val first = StationSyncRules.firstSync(library.values.toList(), account, choice)
+                val first = StationSyncRules.firstSync(library.values.toList(), account)
                 first.libraryWrites.forEach(::write)
                 first.libraryDeletes.forEach(library::remove)
                 copy = first.copy
-                since = first.since
+                since = account.version
                 started = true
             }
             repeat(20) {
@@ -50,10 +49,11 @@ class StationSyncSimulationTest {
                 merge.libraryWrites.forEach(::write)
                 merge.libraryDeletes.forEach(library::remove)
                 copy = if (merge.replaceCopy) merge.copy else copy + merge.copy
-                since = merge.since
-                merge.clearRefused.forEach(refused::remove)
-                if (merge.clearLibraryFull) refused.values.removeAll { it.reason == "library_full" }
-                merge.refused.forEach { refused[it.id] = it }
+                since = response.version
+                val refusals = StationSyncRules.refusals(batch, response)
+                refusals.cleared.forEach(refused::remove)
+                if (response.removed.isNotEmpty()) refused.values.removeAll { it.reason == "library_full" }
+                refusals.refused.forEach { refused[it.id] = it }
                 if (batch.isEmpty()) return
             }
             error("$name kept sending changes")

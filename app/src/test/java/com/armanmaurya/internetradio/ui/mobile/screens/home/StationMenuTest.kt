@@ -32,8 +32,7 @@ class StationMenuTest {
             isFavorite = true,
             onToggleFavoriteClick = { events += "remove" },
             onEditClick = { events += "edit" },
-            syncStatus = status,
-            onDeviceOnlyChange = { events += "device only $it" }
+            syncStatus = status
         )
     }
 
@@ -76,27 +75,10 @@ class StationMenuTest {
     }
 
     @Test
-    fun `the menu shows the station's sync status and asks before keeping it here only`() {
-        show(StationSyncStatus.SYNCED)
+    fun `the menu shows where the station stands with the account`() {
+        show(StationSyncStatus.ACCOUNT_FULL)
         openMenu()
-        compose.onNodeWithText("Synced to account").assertIsNotEnabled()
-        compose.onNodeWithText("Keep on this device only").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Keep on this device only?").assertIsDisplayed()
-        assertEquals(emptyList<String>(), events)
-        compose.onNodeWithText("Keep here only").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("device only true"), events)
-    }
-
-    @Test
-    fun `a device-only station syncs again without asking`() {
-        show(StationSyncStatus.DEVICE_ONLY)
-        compose.onNodeWithContentDescription("This device only").assertIsDisplayed()
-        openMenu()
-        compose.onNodeWithText("Sync this station").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("device only false"), events)
+        compose.onNodeWithText("Not synced: account is full").assertIsDisplayed().assertIsNotEnabled()
     }
 
     @Test

@@ -34,7 +34,7 @@ interface AccountRepository {
     /** Signs the device showing [code] in to this account if [approve], or turns it away. */
     suspend fun linkDevice(code: String, approve: Boolean): LinkDeviceResult
 
-    /** Signs out on this device right away, even offline. */
+    /** Signs out on this device, even offline. Sends the last changes first if that takes only a moment. */
     suspend fun signOut()
 
     /** Deletes the account and everything the server has for it, but nothing on this device. */

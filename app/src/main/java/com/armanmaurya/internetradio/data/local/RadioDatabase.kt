@@ -21,7 +21,6 @@ import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.ScheduleEntity
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
-import com.armanmaurya.internetradio.data.local.entity.SyncExcludedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
@@ -38,10 +37,9 @@ import com.armanmaurya.internetradio.data.local.migration.DatabaseMigrations
         PlayerLayoutEntity::class,
         SyncCopyEntity::class,
         SyncStateEntity::class,
-        SyncRefusedEntity::class,
-        SyncExcludedEntity::class
+        SyncRefusedEntity::class
     ],
-    version = 15,
+    version = 14,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = RadioDatabase.Migration1To2Spec::class),
@@ -95,6 +93,5 @@ abstract class RadioDatabase : RoomDatabase() {
         val MIGRATION_11_12 = DatabaseMigrations.MIGRATION_11_12
         val MIGRATION_12_13 = DatabaseMigrations.MIGRATION_12_13
         val MIGRATION_13_14 = DatabaseMigrations.MIGRATION_13_14
-        val MIGRATION_14_15 = DatabaseMigrations.MIGRATION_14_15
     }
 }

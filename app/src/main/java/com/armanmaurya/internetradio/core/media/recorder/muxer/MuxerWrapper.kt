@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 @OptIn(UnstableApi::class)
 internal class MuxerWrapper(
     private val outputFactory: SeekableMuxerOutput.Factory,
-    private val muxerFactories: List<Muxer.Factory> = listOf(Mp3Muxer, AacMuxer, FlacMuxer, OggMuxer),
+    private val muxerFactories: List<Muxer.Factory> = listOf(Mp3Muxer, AacMuxer, FlacMuxer, OggMuxer, Mp4Muxer),
     private val listener: Listener
 ) {
     fun interface Listener {

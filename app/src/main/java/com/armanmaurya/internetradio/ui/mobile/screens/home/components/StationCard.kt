@@ -77,10 +77,8 @@ fun StationCard(
     isReconnecting: Boolean = false,
     /** Shown while sync is on, for library stations. */
     syncStatus: StationSyncStatus? = null,
-    onDeviceOnlyChange: ((Boolean) -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val deviceOnlyChange = onDeviceOnlyChange?.let { rememberDeviceOnlyChange(station.name, it) }
 
     val gradientBrush = remember {
         Brush.verticalGradient(
@@ -315,8 +313,7 @@ fun StationCard(
                         onEditClick = onEditClick,
                         onToggleFavoriteClick = onToggleFavoriteClick,
                         onRemoveFromRecentClick = onRemoveFromRecentClick,
-                        syncStatus = syncStatus,
-                        onDeviceOnlyChange = deviceOnlyChange
+                        syncStatus = syncStatus
                     )
                 }
             }

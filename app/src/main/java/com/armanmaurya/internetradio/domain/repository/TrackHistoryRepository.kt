@@ -24,6 +24,8 @@ interface TrackHistoryRepository {
     /** Every history row for [stationUuid], oldest first. Starred tracks are not included. */
     suspend fun getAllTracksForStation(stationUuid: String): List<TrackHistoryEntity>
     suspend fun getAllStarredTracksForStation(stationUuid: String): List<StarredTrackEntity>
+    /** Unstars every track of [stationUuid]; its history stays. */
+    suspend fun removeStarredTracksForStation(stationUuid: String)
     /**
      * Adds backup history rows. A play already here (same timestamp) is kept, only filling in missing
      * artwork or artist. Then trims the station to the user's history limit, keeping the newest plays.

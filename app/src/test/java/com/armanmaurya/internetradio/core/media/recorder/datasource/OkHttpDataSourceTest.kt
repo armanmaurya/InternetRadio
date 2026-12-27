@@ -8,6 +8,7 @@ import okhttp3.Cache
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -52,6 +53,16 @@ class OkHttpDataSourceTest {
         factory.createDataSource().open(DataSpec(station.address, headers = mapOf("Icy-MetaData" to "1")))
         assertEquals("Recorder/1.0", station.requests.single().headers["user-agent"])
         assertEquals("1", station.requests.single().headers["icy-metadata"])
+    }
+
+    /** A station that offers HTTP/2 can still refuse it, as La Coope 102.7 does. */
+    @Test
+    fun `it speaks HTTP 1_1, even when the app prefers HTTP 2`() {
+        station = FakeStation { Answer(audio) }
+        val app = OkHttpClient.Builder().protocols(listOf(Protocol.H2_PRIOR_KNOWLEDGE)).build()
+        val source = OkHttpDataSource.Factory(app, "Recorder/1.0", readTimeoutMs = 300).createDataSource()
+        source.open(DataSpec(station.address))
+        assertArrayEquals(audio, source.readToEnd())
     }
 
     @Test

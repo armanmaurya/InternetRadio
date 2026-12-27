@@ -24,6 +24,9 @@ internal class Samples private constructor() : ExtractorOutput, TrackOutput {
     lateinit var format: Format
     val frames = mutableListOf<List<Byte>>()
     val timesUs = mutableListOf<Long>()
+
+    /** Which of the [frames] don't need the ones before them. */
+    val keyFrames = mutableListOf<Int>()
     var durationUs = C.TIME_UNSET
     private val data = ByteArrayOutputStream()
 
@@ -43,6 +46,7 @@ internal class Samples private constructor() : ExtractorOutput, TrackOutput {
 
     override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
         val all = data.toByteArray()
+        if (flags and C.BUFFER_FLAG_KEY_FRAME != 0) keyFrames += frames.size
         frames += all.copyOfRange(all.size - offset - size, all.size - offset).asList()
         timesUs += timeUs
         data.reset()
