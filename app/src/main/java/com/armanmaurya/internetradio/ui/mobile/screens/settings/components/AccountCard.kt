@@ -70,16 +70,14 @@ fun AccountCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = stringResource(
-                        when (state) {
-                            AccountState.SignedOut -> R.string.account_card_subtitle
-                            is AccountState.SignedIn -> R.string.account_signed_in
-                            is AccountState.LoginExpired -> R.string.account_sign_in_again
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                val subtitle = when (state) {
+                    AccountState.SignedOut -> R.string.account_card_subtitle
+                    is AccountState.SignedIn -> null
+                    is AccountState.LoginExpired -> R.string.account_sign_in_again
+                }
+                subtitle?.let {
+                    Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium)
+                }
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }

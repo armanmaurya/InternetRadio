@@ -36,17 +36,17 @@ class RemoveStationBottomSheetTest {
     @Test
     fun `the sheet names the saved songs that go too`() {
         show()
-        compose.onNodeWithText("This station has 1 saved song. It will be deleted too.").assertIsDisplayed()
+        compose.onNodeWithText("This station has 1 saved track. It will be deleted too.").assertIsDisplayed()
 
         removal = removal.copy(savedSongCount = 12)
-        compose.onNodeWithText("This station has 12 saved songs. They will be deleted too.").assertIsDisplayed()
+        compose.onNodeWithText("This station has 12 saved tracks. They will be deleted too.").assertIsDisplayed()
     }
 
     @Test
     fun `songs and schedules are named together`() {
         removal = removal.copy(savedSongCount = 2, scheduleCount = 1)
         show()
-        compose.onNodeWithText("This station has 2 saved songs. They will be deleted too. This station has 1", substring = true)
+        compose.onNodeWithText("This station has 2 saved tracks. They will be deleted too. This station has 1", substring = true)
             .assertIsDisplayed()
     }
 

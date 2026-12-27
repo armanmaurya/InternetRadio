@@ -66,11 +66,10 @@ class StationSyncSectionTest {
         assertEquals(listOf("enabled true", "sync now"), events)
     }
 
-    /** Turning it on asks nothing, so this has to be clear before. */
     @Test
-    fun `the switch says that what is on this device is added to the account`() {
+    fun `the switch says what sync does`() {
         show()
-        compose.onNodeWithText("Stations and songs on this device are added to your account.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Keeps your account and all your devices in sync.").assertIsDisplayed()
     }
 
     @Test
@@ -94,13 +93,13 @@ class StationSyncSectionTest {
     @Test
     fun `saved songs that didn't sync show below the stations`() {
         show()
-        compose.onNodeWithText("Sync stations and saved songs").assertIsDisplayed()
+        compose.onNodeWithText("Sync stations and saved tracks").assertIsDisplayed()
 
         state = on(notSynced = 1, songsNotSynced = 2)
-        compose.onNodeWithText("1 station not synced\n2 saved songs not synced").assertIsDisplayed()
+        compose.onNodeWithText("1 station not synced\n2 saved tracks not synced").assertIsDisplayed()
 
         state = on(songsNotSynced = 1, songsFull = true)
-        compose.onNodeWithText("1 saved song not synced: your account is full").assertIsDisplayed()
+        compose.onNodeWithText("1 saved track not synced: your account is full").assertIsDisplayed()
     }
 
     @Test

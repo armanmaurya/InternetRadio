@@ -283,8 +283,8 @@
         <item quantity="other">This station has %1$d schedules. They will be deleted too.</item>
     </plurals>
     <plurals name="library_remove_songs_desc">
-        <item quantity="one">This station has %1$d saved song. It will be deleted too.</item>
-        <item quantity="other">This station has %1$d saved songs. They will be deleted too.</item>
+        <item quantity="one">This station has %1$d saved track. It will be deleted too.</item>
+        <item quantity="other">This station has %1$d saved tracks. They will be deleted too.</item>
     </plurals>
     <string name="library_remove_shortcut_desc">Its home screen shortcut will stop working until you add the station back.</string>
     <string name="library_remove_confirm">Remove</string>
@@ -834,7 +834,7 @@
     <string name="player_widget_cat_media">Media &amp; Info</string>
     <string name="player_widget_cat_panels">Panels</string>
     <string name="account_sign_in">Sign in</string>
-    <string name="account_card_subtitle">Sync your stations and saved songs</string>
+    <string name="account_card_subtitle">Sync your stations and saved tracks</string>
     <string name="account_signed_in">Signed in</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_title">Sign out?</string>
@@ -852,15 +852,15 @@
     <string name="account_change_email">Change email</string>
     <string name="account_loading">Loading</string>
     <string name="account_sign_in_again">Sign in again to keep syncing</string>
-    <string name="account_sign_out_message">Your stations and saved songs stay on this device.</string>
+    <string name="account_sign_out_message">Your stations and saved tracks stay on this device.</string>
     <string name="account_delete">Delete account</string>
     <string name="account_title">Account</string>
     <string name="account_delete_confirm">Delete</string>
     <string name="account_delete_title">Delete account?</string>
-    <string name="account_delete_message">This permanently deletes the account %1$s and everything saved in it. Stations and saved songs on this device are not deleted.</string>
+    <string name="account_delete_message">This permanently deletes the account %1$s and everything saved in it. Stations and saved tracks on this device are not deleted.</string>
     <string name="account_deleting">Deleting…</string>
-    <string name="account_sync_title">Sync stations and saved songs</string>
-    <string name="account_sync_subtitle">Keeps them the same on all your devices. Stations and songs on this device are added to your account.</string>
+    <string name="account_sync_title">Sync stations and saved tracks</string>
+    <string name="account_sync_subtitle">Keeps your account and all your devices in sync.</string>
     <string name="account_sync_now">Sync now</string>
     <string name="account_sync_syncing">Syncing…</string>
     <string name="account_sync_synced">Synced %1$s</string>
@@ -878,18 +878,18 @@
         <item quantity="other">%d stations not synced: your account is full</item>
     </plurals>
     <plurals name="account_sync_songs_not_synced">
-        <item quantity="one">%d saved song not synced</item>
-        <item quantity="other">%d saved songs not synced</item>
+        <item quantity="one">%d saved track not synced</item>
+        <item quantity="other">%d saved tracks not synced</item>
     </plurals>
     <plurals name="account_sync_songs_full">
-        <item quantity="one">%d saved song not synced: your account is full</item>
-        <item quantity="other">%d saved songs not synced: your account is full</item>
+        <item quantity="one">%d saved track not synced: your account is full</item>
+        <item quantity="other">%d saved tracks not synced: your account is full</item>
     </plurals>
     <plurals name="account_sync_unsyncable">
         <item quantity="one">%d station can\'t sync</item>
         <item quantity="other">%d stations can\'t sync</item>
     </plurals>
-    <string name="account_sync_unsyncable_message">Its ID is from an older version of the app. Fix gives it a new one; its history, saved songs and schedules stay with it.</string>
+    <string name="account_sync_unsyncable_message">Its ID is from an older version of the app. Fix gives it a new one; its history, saved tracks and schedules stay with it.</string>
     <string name="account_sync_fix">Fix</string>
     <string name="library_sync_offline">You\'re offline. It will sync when you\'re back online.</string>
     <string name="station_sync_synced">Synced to account</string>
@@ -903,7 +903,7 @@
         <item quantity="other">Remove all %d stations?</item>
     </plurals>
     <string name="library_remove_all_message">Their schedules are cancelled too. This can\'t be undone.</string>
-    <string name="library_remove_all_sync_message">Remove them from your account and other devices too, or only from this device? Removing them everywhere also deletes their saved songs. Removing them from this device only turns sync off.</string>
+    <string name="library_remove_all_sync_message">Remove them from your account and other devices too, or only from this device? Removing them everywhere also deletes their saved tracks. Removing them from this device only turns sync off.</string>
     <string name="library_remove_all_everywhere">Remove everywhere</string>
     <string name="library_remove_all_device">Remove from this device only</string>
     <string name="library_remove_all_confirm">Remove</string>

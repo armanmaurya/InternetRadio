@@ -5,10 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.ui.mobile.screens.home.tabs.library.LibraryContent
@@ -62,22 +59,9 @@ class LibrarySyncButtonTest {
     }
 
     @Test
-    fun `pulling down syncs`() {
-        val sync = FakeStationSyncRepository()
-        show(sync)
-        compose.mainClock.autoAdvance = false
-        compose.onRoot().performTouchInput { swipeDown() }
-        compose.mainClock.advanceTimeBy(500)
-        assertEquals(1, sync.syncs)
-    }
-
-    @Test
-    fun `with sync off there is no button and pulling does nothing`() {
+    fun `with sync off there is no button`() {
         val sync = FakeStationSyncRepository(on = false)
         show(sync)
         compose.onNodeWithContentDescription("Sync now").assertDoesNotExist()
-        compose.onRoot().performTouchInput { swipeDown() }
-        compose.waitForIdle()
-        assertEquals(0, sync.syncs)
     }
 }

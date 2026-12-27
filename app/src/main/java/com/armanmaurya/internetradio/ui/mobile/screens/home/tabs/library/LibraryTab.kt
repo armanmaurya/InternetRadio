@@ -28,9 +28,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.pullToRefresh
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalContext
@@ -165,17 +162,7 @@ fun LibraryContent(
                 }
             }
 
-            val pullState = rememberPullToRefreshState()
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pullToRefresh(
-                        isRefreshing = syncing,
-                        state = pullState,
-                        enabled = syncOn && !reorderableState.isAnyItemDragging,
-                        onRefresh = syncViewModel::syncNow
-                    )
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     state = gridState,
                     columns = if (isGridView) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
@@ -458,12 +445,6 @@ fun LibraryContent(
                 )
             }
         } // AnimatedVisibility closes
-
-        PullToRefreshDefaults.LoadingIndicator(
-            state = pullState,
-            isRefreshing = syncing,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
 
         SnackbarHost(
             hostState = snackbarHostState,

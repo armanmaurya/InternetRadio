@@ -140,7 +140,6 @@ fun AccountScreen(
                 Spacer(Modifier.height(16.dp))
                 AccountRow(
                     title = stringResource(R.string.link_tv_title),
-                    subtitle = stringResource(R.string.link_tv_row_subtitle),
                     icon = Icons.Default.Tv,
                     shape = RoundedCornerShape(24.dp),
                     onClick = onLinkTv
@@ -149,7 +148,6 @@ fun AccountScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     AccountRow(
                         title = stringResource(R.string.account_sign_out),
-                        subtitle = stringResource(R.string.account_sign_out_message),
                         icon = Icons.AutoMirrored.Filled.Logout,
                         shape = RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp),
                         onClick = { dialog = AccountDialog.SignOut }
@@ -194,13 +192,11 @@ private fun AccountRow(
     icon: ImageVector,
     shape: Shape,
     onClick: () -> Unit,
-    subtitle: String? = null,
     color: Color = Color.Unspecified
 ) {
     val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ListItem(
         headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = { Icon(icon, contentDescription = null) },
         colors = if (color == Color.Unspecified) colors
         else ListItemDefaults.colors(

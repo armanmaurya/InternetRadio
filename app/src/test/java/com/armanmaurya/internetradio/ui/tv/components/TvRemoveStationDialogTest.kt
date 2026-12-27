@@ -44,7 +44,7 @@ class TvRemoveStationDialogTest {
 
     @Test
     fun `it names the songs that go too, and starts on Cancel`() {
-        compose.onNodeWithText("This station has 3 saved songs. They will be deleted too.").assertIsDisplayed()
+        compose.onNodeWithText("This station has 3 saved tracks. They will be deleted too.").assertIsDisplayed()
         row("Cancel").assertIsFocused()
         row("Cancel").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("dismissed"), events)

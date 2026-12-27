@@ -821,8 +821,6 @@
     <string name="account_sync_offline">Oczekiwanie na połączenie</string>
     <string name="account_sync_login_expired">Zaloguj się ponownie, aby zsynchronizować</string>
     <string name="account_sync_error">Nie udało się zsynchronizować. Próba zostanie ponowiona.</string>
-    <string name="account_sync_waiting_choice">Wybierz sposób rozpoczęcia synchronizacji</string>
-    <string name="account_sync_choose">Wybierz</string>
     <plurals name="account_sync_not_synced">
         <item quantity="one">%d niezsynchronizowana stacja</item>
         <item quantity="few">%d niezsynchronizowane stacje</item>
@@ -832,12 +830,9 @@
     <string name="account_sync_unsyncable_message">Jej identyfikator pochodzi ze starszej wersji aplikacji. Opcja „Napraw” nada jej nowy identyfikator – historia i harmonogramy zostaną zachowane.</string>
     <string name="account_sync_fix">Napraw</string>
     <string name="library_sync_offline">Jesteś offline. Synchronizacja rozpocznie się po przywróceniu połączenia.</string>
-    <string name="library_sync_needs_choice">Wybierz sposób rozpoczęcia synchronizacji na ekranie Konto</string>
     <string name="station_sync_synced">Zsynchronizowano z kontem</string>
     <string name="station_sync_waiting">Oczekiwanie na synchronizację</string>
     <string name="station_sync_account_full">Brak synchronizacji: konto jest pełne</string>
     <string name="station_sync_refused">Nie zsynchronizowano: odrzucono przez serwer</string>
     <string name="station_sync_old_id">Nie zsynchronizowano: napraw to na ekranie Konto</string>
-    <string name="station_sync_device_only">Tylko na tym urządzeniu</string>
-    <string name="station_sync_exclude">Zachowaj tylko na tym urządzeniu</string>
 </resources>
