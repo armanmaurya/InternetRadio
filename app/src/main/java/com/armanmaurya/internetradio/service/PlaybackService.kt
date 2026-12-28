@@ -142,6 +142,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val streamingOkHttpClient = okHttpClient.newBuilder()
+            // A live stream never ends, so caching it would write all of it to storage while it plays
+            .cache(null)
             .protocols(STREAM_PROTOCOLS)
             // Outermost, so it also sees manifests reached through playlist redirects below.
             .addInterceptor(com.armanmaurya.internetradio.core.media.player.HlsManifestSanitizerInterceptor())

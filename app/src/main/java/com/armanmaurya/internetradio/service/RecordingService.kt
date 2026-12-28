@@ -214,6 +214,7 @@ class RecordingService : Service() {
             .setGroup(GROUP_RECORDINGS)
             .setGroupSummary(true)
             .setContentTitle(summaryTitle(sessions))
+            .setWhen(sessions.values.minOfOrNull { it.startTimeMs } ?: System.currentTimeMillis())
             .setContentIntent(contentPendingIntent)
             .build()
     }
@@ -256,6 +257,7 @@ class RecordingService : Service() {
             .setGroup(GROUP_RECORDINGS)
             .setContentTitle(title)
             .setContentText(contentText)
+            .setWhen(session.startTimeMs)
             .setContentIntent(contentPendingIntent)
             .setUsesChronometer(false)
             .addAction(0, "Stop", stopPendingIntent)
