@@ -777,7 +777,7 @@
     <string name="account_delete_message">Профилът %1$s и всичко запазено в него ще бъдат изтрити завинаги. Радиостанциите на това устройство няма да бъдат изтрити.</string>
     <string name="account_deleting">Изтриване…</string>
     <string name="account_sync_title">Синхронизиране на радиостанциите</string>
-    <string name="account_sync_subtitle">Поддържайте една и съща библиотека на всичките си устройства</string>
+    <string name="account_sync_subtitle">Поддържайте една и съща библиотека на всичките си устройства.</string>
     <string name="account_sync_now">Синхронизиране сега</string>
     <string name="account_sync_syncing">Синхронизиране…</string>
     <string name="account_sync_synced">Синхронизирано %1$s</string>
@@ -856,4 +856,16 @@
     <string name="cloud_error_server">Възникна проблем. Моля, опитайте отново по-късно.</string>
     <string name="recording_cant_connect_message">%1$s вече не е достъпен, така че записът приключи. Всичко записано дотогава се запазва.</string>
     <string name="recording_unsupported_message">%1$s не може да бъде записано. Приложението не изпраща аудио по начин, поддържан от него.</string>
+    <plurals name="library_remove_songs_desc">
+        <item quantity="one">Тази радиостанция има %1$d запазена композиция. Тя също ще бъде изтрита.</item>
+        <item quantity="other">Тази радиостанция има %1$d запазени композиции. Те също ще бъдат изтрити.</item>
+    </plurals>
+    <plurals name="account_sync_songs_not_synced">
+        <item quantity="one">%d запазена композиция не е синхронизирана</item>
+        <item quantity="other">%d запазени композиции не са синхронизирани</item>
+    </plurals>
+    <plurals name="account_sync_songs_full">
+        <item quantity="one">%d запазена композиция не е синхронизирана: профилът е запълнен</item>
+        <item quantity="other">%d запазени композиции не са синхронизирани: профилът е запълнен</item>
+    </plurals>
 </resources>
