@@ -115,8 +115,8 @@ android {
         }
         release {
             // The production server. Nightly builds start from release, so they use it too.
-            buildConfigField("String", "CLOUD_URL", "\"https://api.radiocloudnetwork.com\"")
-            linkTvPlaceholders("https://api.radiocloudnetwork.com")
+            buildConfigField("String", "CLOUD_URL", "\"https://radiocloudnetwork.com\"")
+            linkTvPlaceholders("https://radiocloudnetwork.com")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

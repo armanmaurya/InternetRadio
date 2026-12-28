@@ -134,7 +134,7 @@ fun AppIntentHandler(
 
 /**
  * The code in a link to the server's device page, as the TV's QR code is, such as
- * https://api.radiocloudnetwork.com/device?code=WDJBMJHT. Empty if the link has no code; null
+ * https://radiocloudnetwork.com/device?code=WDJBMJHT. Empty if the link has no code; null
  * for anything else.
  */
 internal fun linkTvCode(intent: Intent): String? {
