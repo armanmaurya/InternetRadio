@@ -50,10 +50,17 @@ fun SignInScreen(
     SignInScaffold(
         icon = Icons.Default.Radio,
         iconShape = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) },
-        title = stringResource(R.string.account_sign_in),
+        title = stringResource(R.string.account_sign_in_title),
         onBackClick = onBackClick,
         contentPadding = contentPadding,
         message = {
+            Text(
+                text = stringResource(R.string.account_service_message),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.account_email_message),
                 style = MaterialTheme.typography.bodyLarge,
@@ -102,5 +109,6 @@ fun SignInScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        PrivacyPolicyButton()
     }
 }

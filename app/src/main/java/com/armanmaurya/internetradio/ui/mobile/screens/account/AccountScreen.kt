@@ -152,6 +152,8 @@ fun AccountScreen(
                         onClick = { dialog = AccountDialog.Delete }
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                PrivacyPolicyButton()
             }
         }
     }

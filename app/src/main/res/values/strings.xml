@@ -783,6 +783,10 @@
     <string name="player_widget_cat_media">Media &amp; Info</string>
     <string name="player_widget_cat_panels">Panels</string>
     <string name="account_sign_in">Sign in</string>
+    <!-- "Radio Cloud" is the name of the service that syncs. Don't translate it. -->
+    <string name="account_sign_in_title">Sign in to Radio Cloud</string>
+    <string name="account_service_message">Keeps your stations and saved tracks in sync across your devices.</string>
+    <string name="account_privacy_policy">Privacy policy</string>
     <string name="account_card_subtitle">Sync your stations and saved tracks</string>
     <string name="account_signed_in">Signed in</string>
     <string name="account_sign_out">Sign out</string>

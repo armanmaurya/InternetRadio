@@ -2,7 +2,9 @@
 
 package com.armanmaurya.internetradio.ui.mobile.screens.account
 
+import android.content.Intent
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toPath
@@ -48,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +60,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.graphics.shapes.Morph
+import com.armanmaurya.internetradio.BuildConfig
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SignInError
@@ -180,6 +186,26 @@ internal fun ErrorText(text: String, modifier: Modifier = Modifier, textAlign: T
         textAlign = textAlign,
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
     )
+}
+
+/** Opens the privacy policy of the account's server in the browser. */
+@Composable
+internal fun PrivacyPolicyButton(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val cannotOpen = stringResource(R.string.error_cannot_open_website)
+    TextButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, "${BuildConfig.CLOUD_URL}/privacy".toUri()))
+            } catch (_: Exception) {
+                Toast.makeText(context, cannotOpen, Toast.LENGTH_SHORT).show()
+            }
+        },
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier
+    ) {
+        Text(stringResource(R.string.account_privacy_policy))
+    }
 }
 
 /** Full-width main action, which shows a loading indicator in place of its label while busy. */
