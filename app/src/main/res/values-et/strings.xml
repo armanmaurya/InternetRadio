@@ -816,4 +816,7 @@
     <string name="cloud_error_too_many">Liiga palju päringuid. Uue katseni on jäänud %1$s.</string>
     <string name="cloud_error_login_expired">Palun logi uuesti sisse.</string>
     <string name="cloud_error_server">Midagi läks valesti. Proovi hiljem uuesti.</string>
+    <string name="account_sign_in_title">Logi sisse Radio Cloudi teenusesse</string>
+    <string name="account_service_message">Saad sünkroonida oma raadiojaamad ja lood kõikidesse oma seadmetesse.</string>
+    <string name="account_privacy_policy">Andmekaitsepõhimõtted</string>
 </resources>
