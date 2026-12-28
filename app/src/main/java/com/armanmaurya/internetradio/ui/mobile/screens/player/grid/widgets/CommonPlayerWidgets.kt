@@ -65,7 +65,10 @@ import com.armanmaurya.internetradio.domain.lyrics.repository.LyricsRepository
 import com.armanmaurya.internetradio.domain.lyrics.usecase.ObserveLyricsUseCase
 import com.armanmaurya.internetradio.domain.repository.TrackHistoryRepository
 import com.armanmaurya.internetradio.ui.mobile.screens.player.FloatingPillEqualizer
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.ScrollingWaveform
+import com.armanmaurya.internetradio.ui.mobile.screens.player.awaitAwake
+import com.armanmaurya.internetradio.ui.mobile.screens.player.collectWhileAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.SleepTimerDialog
 import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.TrackDialog
@@ -348,9 +351,11 @@ class SleepTimerWidget<T : Enum<T>, D>(
         var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
         val activeEndTime = rawEndTime?.takeIf { it > nowMs }
+        val awake = LocalPlayerAwake.current
         LaunchedEffect(rawEndTime) {
             if (rawEndTime != null) {
                 while (true) {
+                    awake.awaitAwake()
                     val current = System.currentTimeMillis()
                     nowMs = current
                     if (current >= rawEndTime!!) {
@@ -622,6 +627,7 @@ internal class LyricsWidget<T : Enum<T>, D>(
             mutableStateOf<String?>(null)
         }
         var lyricsUiState by remember { mutableStateOf<LyricsUiState>(LyricsUiState.NotAvailable) }
+        val awake = LocalPlayerAwake.current
 
         val effectiveTrack = customQuery?.trackTitle ?: input.trackTitle ?: input.rawTrackTitle
         val effectiveArtist = if (customQuery != null) customQuery?.artistName else input.artistName
@@ -644,6 +650,8 @@ internal class LyricsWidget<T : Enum<T>, D>(
                 return@LaunchedEffect
             }
             lyricsUiState = LyricsUiState.Loading
+            // Don't search online for every song that plays while the player is collapsed.
+            awake.awaitAwake()
             val query = LyricsQuery(effectiveTrack, effectiveArtist)
             var shownLyrics: Lyrics? = null
             ObserveLyricsUseCase(repo)(query, selectedProviderId).collect { result ->
@@ -751,7 +759,7 @@ class WaveformWidget<T : Enum<T>, D>(
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
         val audioFrame by remember(data) { audioFrameFlow(data) }
-            .collectAsStateWithLifecycle(initialValue = AudioSampleFrame.EMPTY)
+            .collectWhileAwake(initialValue = AudioSampleFrame.EMPTY)
         val isPlaying by remember(data) { isPlayingFlow(data) }.collectAsStateWithLifecycle(initialValue = false)
 
         val activeAmplitude = remember(audioFrame, isPlaying) {
@@ -801,7 +809,7 @@ class BarVisualizerWidget<T : Enum<T>, D>(
     @Composable
     override fun SharedTransitionScope.Content(widget: PlacedWidget<T>, data: D) {
         val audioFrame by remember(data) { audioFrameFlow(data) }
-            .collectAsStateWithLifecycle(initialValue = AudioSampleFrame.EMPTY)
+            .collectWhileAwake(initialValue = AudioSampleFrame.EMPTY)
         val isPlaying by remember(data) { isPlayingFlow(data) }
             .collectAsStateWithLifecycle(initialValue = false)
 

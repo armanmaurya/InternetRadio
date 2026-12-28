@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.model.RadioStation
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridCardFrame
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerWidget
@@ -157,6 +158,7 @@ internal fun QueueContent(
 /** Follows station changes, but leaves the scroll position alone while the current item is on screen. */
 @Composable
 private fun KeepCurrentVisible(listState: LazyListState, stations: List<RadioStation>, currentIndex: Int) {
+    val awake = LocalPlayerAwake.current
     LaunchedEffect(stations, currentIndex) {
         val layout = listState.layoutInfo
         if (currentIndex !in 0 until layout.totalItemsCount) return@LaunchedEffect
@@ -165,7 +167,8 @@ private fun KeepCurrentVisible(listState: LazyListState, stations: List<RadioSta
                 item.offset >= layout.viewportStartOffset &&
                 item.offset + item.size <= layout.viewportEndOffset
         }
-        if (!isVisible) listState.animateScrollToItem(currentIndex)
+        if (isVisible) return@LaunchedEffect
+        if (awake.value) listState.animateScrollToItem(currentIndex) else listState.scrollToItem(currentIndex)
     }
 }
 

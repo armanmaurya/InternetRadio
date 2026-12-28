@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,15 +18,16 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
@@ -40,6 +42,8 @@ import com.armanmaurya.internetradio.ui.mobile.navigation.AppNavHost
 import com.armanmaurya.internetradio.ui.mobile.screens.home.HomeViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.player.PlayerBottomSheet
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_PLAYER_HEIGHT
+import com.armanmaurya.internetradio.ui.mobile.screens.player.extendAboveTop
 import com.armanmaurya.internetradio.ui.mobile.screens.player.rememberPlayerSheetProgress
 import com.armanmaurya.internetradio.ui.shared.theme.InternetRadioTheme
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -113,27 +117,36 @@ fun MobileApp(
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val hasActiveMedia = hasActiveStation || hasActiveRecording
         val extraMiniHeight = if (hasActiveStation && hasActiveRecording) MINI_MODE_BAR_HEIGHT else 0.dp
-        val sheetPeekHeight = if (hasActiveMedia) 72.dp + extraMiniHeight + bottomInset else 0.dp
+        val collapsedHeight = MINI_PLAYER_HEIGHT + extraMiniHeight + bottomInset
+        val sheetPeekHeight = if (hasActiveMedia) collapsedHeight else 0.dp
         val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
 
-        val progress by rememberPlayerSheetProgress(
+        // The sheet is taller than the screen by the collapsed player, which leaves past the top.
+        var screenHeightPx by remember { mutableIntStateOf(0) }
+        val progressState = rememberPlayerSheetProgress(
             scaffoldState = scaffoldState,
             bottomInset = bottomInset,
-            extraPeekHeight = extraMiniHeight
+            extraPeekHeight = extraMiniHeight,
+            heightAboveScreen = collapsedHeight,
+            screenHeightPx = { screenHeightPx }
         )
+        // Passed on as a function, so that a drag doesn't recompose the whole player every frame.
+        val progress = remember(progressState) { { progressState.value } }
         // While a player dialog or grid edit mode is active, the sheet can't be dragged.
         var isPlayerDialogOpen by remember { mutableStateOf(false) }
         var isPlayerEditMode by remember { mutableStateOf(false) }
-        val cornerRadius = lerp(28.dp, 0.dp, progress)
 
         BottomSheetScaffold(
-            modifier = Modifier.imePadding(),
+            modifier = Modifier
+                .imePadding()
+                .onSizeChanged { screenHeightPx = it.height }
+                .extendAboveTop(collapsedHeight),
             scaffoldState = scaffoldState,
             sheetPeekHeight = sheetPeekHeight,
             sheetMaxWidth = Dp.Unspecified,
             sheetDragHandle = null,
             sheetSwipeEnabled = !isPlayerDialogOpen && !isPlayerEditMode,
-            sheetShape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
+            sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             sheetContent = {
                 PlayerBottomSheet(
                     scaffoldState = scaffoldState,
@@ -160,7 +173,9 @@ fun MobileApp(
                 navController = navController,
                 widthSizeClass = widthSizeClass,
                 contentPadding = innerPadding,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = collapsedHeight),
                 onCheckUpdates = onCheckUpdates
             )
         }

@@ -2,7 +2,6 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.about
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.model.RadioStation
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 
 @Composable
 fun AboutTab(
@@ -78,7 +78,7 @@ fun AboutTab(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                modifier = Modifier.playerMarquee()
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Public,
@@ -121,7 +121,7 @@ fun AboutTab(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                modifier = Modifier.playerMarquee()
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Public,
@@ -161,7 +161,7 @@ fun AboutTab(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                        modifier = Modifier.playerMarquee()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Translate,

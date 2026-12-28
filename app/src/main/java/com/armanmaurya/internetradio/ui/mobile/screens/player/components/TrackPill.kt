@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.crossfade
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 import com.armanmaurya.internetradio.ui.shared.components.shimmerEffect
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -157,7 +157,7 @@ fun SharedTransitionScope.TrackPill(
                         )
                         .weight(1f)
                         .padding(vertical = 4.dp)
-                        .basicMarquee(iterations = Int.MAX_VALUE)
+                        .playerMarquee()
                 )
             }
         }

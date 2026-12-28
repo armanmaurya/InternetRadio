@@ -12,7 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.model.RecordingFile
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
+import com.armanmaurya.internetradio.ui.mobile.screens.player.collectWhileAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.HeaderPairButton
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingArtworkContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingNoteEditDialog
@@ -84,6 +85,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlay
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.WidgetCategory
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberNoOpNestedScrollConnection
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.about.RecordingAboutTab
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 
@@ -284,7 +286,7 @@ object RecordingTitleWidget : PlayerWidget<RecordingWidgetType, RecordingPlayerD
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (marquee) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
+                    .then(if (marquee) Modifier.playerMarquee() else Modifier)
             )
         }
     }
@@ -414,9 +416,10 @@ object RecordingSeekBarWidget : PlayerWidget<RecordingWidgetType, RecordingPlaye
     ) {
         val recording by data.currentRecording.collectAsStateWithLifecycle()
         val target = recording ?: return
-        val currentPositionMs by data.currentPositionMs.collectAsStateWithLifecycle()
+        val currentPositionMs by data.currentPositionMs.collectWhileAwake(initialValue = data.currentPositionMs.value)
         val durationMs by data.durationMs.collectAsStateWithLifecycle()
-        val isPlaying by data.isPlaying.collectAsStateWithLifecycle()
+        val isPlayingNow by data.isPlaying.collectAsStateWithLifecycle()
+        val isPlaying = isPlayingNow && LocalPlayerAwake.current.value
         val playbackSpeed by data.playbackSpeed.collectAsStateWithLifecycle()
         val effectiveDuration = effectiveRecordingDuration(target, durationMs)
 

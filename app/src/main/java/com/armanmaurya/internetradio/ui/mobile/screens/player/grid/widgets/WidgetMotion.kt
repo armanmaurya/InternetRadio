@@ -3,6 +3,7 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player.grid.widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.armanmaurya.internetradio.core.media.dsp.AudioSpectrumAnalyzer
 import com.armanmaurya.internetradio.domain.model.AudioSampleFrame
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
 import kotlinx.coroutines.flow.Flow
 import kotlin.coroutines.coroutineContext
 import kotlin.math.exp
@@ -33,17 +35,23 @@ private const val NO_SAMPLES_MS = 500L
 private const val BEAT_MS = 600L
 private const val BAND_COUNT = 16
 
-/** Whether a widget is really visible; the pager keeps neighbouring pages composed off screen. */
+/**
+ * Whether a widget is really visible; the pager keeps neighbouring pages composed off
+ * screen, and the sheet keeps the whole player composed while collapsed.
+ */
 @Stable
-internal class OnScreenState {
-    var isVisible by mutableStateOf(false)
-        private set
+internal class OnScreenState(private val awake: State<Boolean>) {
+    private var isInWindow by mutableStateOf(false)
+    val isVisible: Boolean get() = isInWindow && awake.value
 
-    val modifier: Modifier = Modifier.onGloballyPositioned { isVisible = !it.boundsInWindow().isEmpty }
+    val modifier: Modifier = Modifier.onGloballyPositioned { isInWindow = !it.boundsInWindow().isEmpty }
 }
 
 @Composable
-internal fun rememberOnScreenState(): OnScreenState = remember { OnScreenState() }
+internal fun rememberOnScreenState(): OnScreenState {
+    val awake = LocalPlayerAwake.current
+    return remember(awake) { OnScreenState(awake) }
+}
 
 /**
  * Calls [onFrame] with the milliseconds since the last frame until it returns false, and again

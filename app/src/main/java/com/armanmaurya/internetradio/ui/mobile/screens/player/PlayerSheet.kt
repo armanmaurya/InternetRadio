@@ -41,8 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +59,7 @@ import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.RecordingFile
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_MODE_BAR_HEIGHT
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_PLAYER_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberPlayerOverlayHost
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel
@@ -100,18 +101,24 @@ fun calculatePlayerSheetProgress(
 fun rememberPlayerSheetProgress(
     scaffoldState: BottomSheetScaffoldState,
     bottomInset: Dp,
-    extraPeekHeight: Dp = 0.dp
+    extraPeekHeight: Dp = 0.dp,
+    heightAboveScreen: Dp = 0.dp,
+    screenHeightPx: () -> Int = { 0 }
 ): State<Float> {
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
-    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
+    val configuredHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
+    val currentScreenHeightPx by rememberUpdatedState(screenHeightPx)
     val imeInsets = WindowInsets.ime
-    val peekHeightPx = with(density) { (72.dp + extraPeekHeight + bottomInset).toPx() }
+    val peekHeightPx = with(density) { (MINI_PLAYER_HEIGHT + extraPeekHeight + bottomInset).toPx() }
+    val heightAboveScreenPx = with(density) { heightAboveScreen.toPx() }
 
-    return remember(scaffoldState, screenHeightPx, peekHeightPx, imeInsets) {
+    return remember(scaffoldState, configuredHeightPx, peekHeightPx, heightAboveScreenPx, imeInsets) {
         derivedStateOf {
-            val imeHeightPx = imeInsets.getBottom(density).toFloat()
-            val fullHeight = screenHeightPx - imeHeightPx
+            // The measured height is exact and already leaves out the keyboard; estimate it until then.
+            val visibleHeight = currentScreenHeightPx().takeIf { it > 0 }?.toFloat()
+                ?: (configuredHeightPx - imeInsets.getBottom(density))
+            val fullHeight = visibleHeight + heightAboveScreenPx
 
             val currentOffset = try {
                 scaffoldState.bottomSheetState.requireOffset()
@@ -134,7 +141,7 @@ fun rememberPlayerSheetProgress(
 @Composable
 fun PlayerBottomSheet(
     scaffoldState: BottomSheetScaffoldState,
-    progress: Float,
+    progress: () -> Float,
     isWidescreen: Boolean,
     bottomInset: Dp,
     onEditStation: (RadioStation) -> Unit,
@@ -280,6 +287,7 @@ fun PlayerBottomSheet(
                                 isWidescreen = isWidescreen,
                                 data = stationData,
                                 progress = progress,
+                                collapsedHeight = MINI_PLAYER_HEIGHT + extraMiniHeight + bottomInset,
                                 onExpand = onExpand,
                                 onDialogOpenChange = { isStationDialogOpen = it },
                                 onEditModeChange = {
@@ -303,6 +311,7 @@ fun PlayerBottomSheet(
                                 isWidescreen = isWidescreen,
                                 data = recordingData,
                                 progress = progress,
+                                collapsedHeight = MINI_PLAYER_HEIGHT + extraMiniHeight + bottomInset,
                                 onExpand = onExpand,
                                 onDialogOpenChange = { isRecordingDialogOpen = it },
                                 onEditModeChange = { isRecordingEditMode = it },
@@ -331,7 +340,7 @@ fun PlayerBottomSheet(
 @Composable
 internal fun PlayerSheetDismissContainer(
     scaffoldState: BottomSheetScaffoldState,
-    progress: Float,
+    progress: () -> Float,
     hasStation: Boolean,
     hasRecording: Boolean,
     effectiveMode: ActivePlaybackMode,
@@ -417,7 +426,7 @@ internal fun PlayerSheetDismissContainer(
         scaffoldState.bottomSheetState.targetValue
     ) {
         derivedStateOf {
-            progress < 0.01f &&
+            progress() < 0.01f &&
                 scaffoldState.bottomSheetState.currentValue == SheetValue.PartiallyExpanded &&
                 scaffoldState.bottomSheetState.targetValue == SheetValue.PartiallyExpanded
         }
@@ -435,7 +444,7 @@ internal fun PlayerSheetDismissContainer(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .heightIn(min = 72.dp + extraMiniHeight + bottomInset)
+            .heightIn(min = MINI_PLAYER_HEIGHT + extraMiniHeight + bottomInset)
     ) {
         SwipeToDismissBox(
             state = dismissState,
@@ -448,9 +457,9 @@ internal fun PlayerSheetDismissContainer(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(72.dp + extraMiniHeight)
+                            .height(MINI_PLAYER_HEIGHT + extraMiniHeight)
                             .padding(start = 16.dp, end = 16.dp)
-                            .alpha(1f - (progress * 5f).coerceIn(0f, 1f)),
+                            .graphicsLayer { alpha = 1f - (progress() * 5f).coerceIn(0f, 1f) },
                         contentAlignment = if (dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
                             Alignment.CenterStart
                         } else if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {

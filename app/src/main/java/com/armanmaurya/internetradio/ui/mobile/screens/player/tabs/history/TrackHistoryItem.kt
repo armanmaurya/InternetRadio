@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +62,7 @@ import coil3.size.Size
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.domain.model.RecordingTrack
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 import java.net.URLEncoder
 
 @Composable
@@ -211,7 +211,7 @@ fun TrackHistoryItem(
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                     color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                    modifier = Modifier.playerMarquee()
                 )
             },
             supportingContent = if (supportingText.isNotEmpty()) {
@@ -221,7 +221,7 @@ fun TrackHistoryItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                        modifier = Modifier.playerMarquee()
                     )
                 }
             } else null,
@@ -320,7 +320,7 @@ fun TrackHistoryItem(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                modifier = Modifier.playerMarquee()
                             )
                         }
                         IconButton(

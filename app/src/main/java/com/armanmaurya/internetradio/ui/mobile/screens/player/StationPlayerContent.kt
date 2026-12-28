@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,7 @@ import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.AnimatedMiniModeSwitcherBar
+import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_PLAYER_HEIGHT
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniPlayerContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
@@ -89,7 +91,7 @@ import kotlinx.coroutines.flow.map
 fun StationPlayerContent(
     isWidescreen: Boolean,
     data: StationPlayerData,
-    progress: Float,
+    progress: () -> Float,
     onExpand: () -> Unit,
     onDialogOpenChange: (Boolean) -> Unit = {},
     onEditModeChange: (Boolean) -> Unit = {},
@@ -103,6 +105,7 @@ fun StationPlayerContent(
     isLayoutLocked: Boolean = false,
     onLayoutLockedChange: (Boolean) -> Unit = {},
     bottomOverlayPadding: Dp = 0.dp,
+    collapsedHeight: Dp = MINI_PLAYER_HEIGHT,
     modifier: Modifier = Modifier
 ) {
     val hasStation by remember(data) {
@@ -121,8 +124,12 @@ fun StationPlayerContent(
         mutableStateMapOf<PlayerOrientation, PlayerGridLayout<StationWidgetType>>()
     }
 
-    LaunchedEffect(progress) {
-        if (progress < 0.2f && isEditMode) {
+    val currentProgress by rememberUpdatedState(progress)
+    val isCollapsed by remember { derivedStateOf { currentProgress() < 0.1f } }
+    val isMostlyCollapsed by remember { derivedStateOf { currentProgress() < 0.2f } }
+    val isMostlyExpanded by remember { derivedStateOf { currentProgress() > 0.5f } }
+    LaunchedEffect(isMostlyCollapsed) {
+        if (isMostlyCollapsed && isEditMode) {
             isEditMode = false
         }
     }
@@ -157,101 +164,103 @@ fun StationPlayerContent(
             modifier = modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(enabled = progress < 0.1f, onClick = onExpand)
+                .clickable(enabled = isCollapsed, onClick = onExpand)
         ) {
-            // Collapsed Mini-Player (static 48.dp thumbnail, fades out on expand)
-            if (progress < 0.9f) {
-                StationMiniPlayer(
-                    data = data,
-                    progress = progress,
-                    cutoutLeftPadding = cutoutLeftPadding,
-                    cutoutRightPadding = cutoutRightPadding,
-                    onExpand = onExpand
-                )
-            }
-
-            // Expanded Customizable Grid Player (full area, each widget owns its own local state)
-            if (progress > 0.1f) {
-                expandedStateHolder.SaveableStateProvider("expanded_grid") {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .windowInsetsPadding(WindowInsets.displayCutout)
-                        .padding(bottom = if (isEditMode) 0.dp else bottomOverlayPadding)
-                        .alpha((progress - 0.2f).coerceIn(0f, 0.8f) * 1.25f)
-                ) {
-                    val orientation = PlayerGridDefaults.orientationFor(maxWidth, maxHeight)
-                    val gridSpec = PlayerGridDefaults.gridSpecFor(maxWidth, maxHeight)
-                    val savedLayout = customGridLayouts?.get(orientation) ?: fallbackLayouts[orientation]
-                    val activeLayout = remember(gridLayout, savedLayout, gridSpec) {
-                        when {
-                            gridLayout != null ->
-                                PlayerGridEngine.adaptToSpec(gridLayout, gridSpec, PlayerGridDefaults.stationCatalog)
-                            savedLayout != null ->
-                                PlayerGridEngine.adaptToSpec(savedLayout, gridSpec, PlayerGridDefaults.stationCatalog)
-                            else ->
-                                PlayerGridDefaults.defaultStationLayout(gridSpec)
-                        }
-                    }
-                    val handleLayoutChange: (PlayerGridLayout<StationWidgetType>) -> Unit = { updated ->
-                        when {
-                            onOrientationGridLayoutChange != null ->
-                                onOrientationGridLayoutChange(orientation, updated, gridSpec)
-                            onGridLayoutChange != null -> onGridLayoutChange(updated)
-                            else -> fallbackLayouts[orientation] = updated.copy(authoredSpec = gridSpec)
-                        }
-                    }
-                    val handleResetLayout: () -> Unit = {
-                        when {
-                            onResetOrientationGridLayout != null -> onResetOrientationGridLayout(orientation)
-                            onResetGridLayout != null -> onResetGridLayout()
-                            else -> fallbackLayouts.remove(orientation)
-                        }
-                    }
-
-                    val layoutController = rememberPlayerLayoutUiController(
-                        layoutManager = layoutManager,
-                        orientation = orientation,
-                        gridSpec = gridSpec,
-                        activeLayout = activeLayout
+            PlayerSheetPages(
+                progress = progress,
+                collapsedHeight = collapsedHeight,
+                collapsed = {
+                    StationMiniPlayer(
+                        data = data,
+                        interactionEnabled = isCollapsed,
+                        cutoutLeftPadding = cutoutLeftPadding,
+                        cutoutRightPadding = cutoutRightPadding,
+                        onExpand = onExpand
                     )
+                },
+                // Customizable grid player (full area, each widget owns its own local state)
+                expanded = {
+                    expandedStateHolder.SaveableStateProvider("expanded_grid") {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .windowInsetsPadding(WindowInsets.displayCutout)
+                                .padding(bottom = if (isEditMode) 0.dp else bottomOverlayPadding)
+                        ) {
+                            val orientation = PlayerGridDefaults.orientationFor(maxWidth, maxHeight)
+                            val gridSpec = PlayerGridDefaults.gridSpecFor(maxWidth, maxHeight)
+                            val savedLayout = customGridLayouts?.get(orientation) ?: fallbackLayouts[orientation]
+                            val activeLayout = remember(gridLayout, savedLayout, gridSpec) {
+                                when {
+                                    gridLayout != null ->
+                                        PlayerGridEngine.adaptToSpec(gridLayout, gridSpec, PlayerGridDefaults.stationCatalog)
+                                    savedLayout != null ->
+                                        PlayerGridEngine.adaptToSpec(savedLayout, gridSpec, PlayerGridDefaults.stationCatalog)
+                                    else ->
+                                        PlayerGridDefaults.defaultStationLayout(gridSpec)
+                                }
+                            }
+                            val handleLayoutChange: (PlayerGridLayout<StationWidgetType>) -> Unit = { updated ->
+                                when {
+                                    onOrientationGridLayoutChange != null ->
+                                        onOrientationGridLayoutChange(orientation, updated, gridSpec)
+                                    onGridLayoutChange != null -> onGridLayoutChange(updated)
+                                    else -> fallbackLayouts[orientation] = updated.copy(authoredSpec = gridSpec)
+                                }
+                            }
+                            val handleResetLayout: () -> Unit = {
+                                when {
+                                    onResetOrientationGridLayout != null -> onResetOrientationGridLayout(orientation)
+                                    onResetGridLayout != null -> onResetGridLayout()
+                                    else -> fallbackLayouts.remove(orientation)
+                                }
+                            }
 
-                    PlayerGridContainer(
-                        layout = activeLayout,
-                        spec = gridSpec,
-                        catalog = PlayerGridDefaults.stationCatalog,
-                        categories = StationWidgetRegistry.categories,
-                        isEditMode = isEditMode,
-                        onEnterEditMode = { isEditMode = true },
-                        onExitEditMode = { isEditMode = false },
-                        onLayoutChange = handleLayoutChange,
-                        onResetLayout = handleResetLayout,
-                        pagerUserScrollEnabled = progress > 0.5f,
-                        layoutController = layoutController,
-                        isLayoutLocked = isLayoutLocked,
-                        onLayoutLockedChange = onLayoutLockedChange,
-                        widgetPreview = { type -> StationWidgetRegistry.RenderPreview(type) },
-                        modifier = Modifier.fillMaxSize()
-                    ) { widget ->
-                        with(StationWidgetRegistry) {
-                            Render(widget = widget, data = data)
+                            val layoutController = rememberPlayerLayoutUiController(
+                                layoutManager = layoutManager,
+                                orientation = orientation,
+                                gridSpec = gridSpec,
+                                activeLayout = activeLayout
+                            )
+
+                            PlayerGridContainer(
+                                layout = activeLayout,
+                                spec = gridSpec,
+                                catalog = PlayerGridDefaults.stationCatalog,
+                                categories = StationWidgetRegistry.categories,
+                                isEditMode = isEditMode,
+                                onEnterEditMode = { isEditMode = true },
+                                onExitEditMode = { isEditMode = false },
+                                onLayoutChange = handleLayoutChange,
+                                onResetLayout = handleResetLayout,
+                                pagerUserScrollEnabled = isMostlyExpanded,
+                                layoutController = layoutController,
+                                isLayoutLocked = isLayoutLocked,
+                                onLayoutLockedChange = onLayoutLockedChange,
+                                widgetPreview = { type -> StationWidgetRegistry.RenderPreview(type) },
+                                modifier = Modifier.fillMaxSize()
+                            ) { widget ->
+                                with(StationWidgetRegistry) {
+                                    Render(widget = widget, data = data)
+                                }
+                            }
                         }
                     }
+                },
+                // Widget-hosted shared-element fullscreen dialogs
+                overlays = {
+                    with(data.overlayHost) {
+                        RenderOverlays()
+                    }
                 }
-                }
-            }
+            )
 
             /*
              * Commented out bottom tabs preserved for future re-integration as widgets or sheet drawer:
              * PlayerBottomTabsBar(...) + HorizontalPager (HistoryTab, RecordingsTab, LyricsTab, AboutTab)
              */
-
-            // Widget-hosted shared-element fullscreen dialogs
-            with(data.overlayHost) {
-                RenderOverlays()
-            }
         }
     }
 }
@@ -259,7 +268,7 @@ fun StationPlayerContent(
 @Composable
 private fun StationMiniPlayer(
     data: StationPlayerData,
-    progress: Float,
+    interactionEnabled: Boolean,
     cutoutLeftPadding: Dp,
     cutoutRightPadding: Dp,
     onExpand: () -> Unit
@@ -312,7 +321,7 @@ private fun StationMiniPlayer(
         progressProvider = null,
         cutoutLeftPadding = cutoutLeftPadding,
         cutoutRightPadding = cutoutRightPadding,
-        interactionEnabled = progress < 0.1f,
+        interactionEnabled = interactionEnabled,
         onTitleClick = onExpand,
         onCopyTrack = { track ->
             clipboardManager.setText(AnnotatedString(track))
@@ -323,13 +332,13 @@ private fun StationMiniPlayer(
         onNext = data.onNext,
         modeSwitcherContent = {
             AnimatedMiniModeSwitcherBar(
-                visible = progress < 0.9f && data.onSwitchToRecording != null,
+                visible = data.onSwitchToRecording != null,
                 activeMode = ActivePlaybackMode.STATION,
                 stationName = station.name,
                 recordingName = otherRecording?.name,
                 isStationPlaying = isPlaying,
                 isRecordingPlaying = otherRecording?.isPlaying == true,
-                enabled = progress < 0.1f,
+                enabled = interactionEnabled,
                 cutoutLeftPadding = cutoutLeftPadding,
                 cutoutRightPadding = cutoutRightPadding,
                 onSelectMode = { mode ->
@@ -338,8 +347,7 @@ private fun StationMiniPlayer(
                     }
                 }
             )
-        },
-        modifier = Modifier.alpha(1f - (progress * 5f).coerceIn(0f, 1f))
+        }
     )
 }
 

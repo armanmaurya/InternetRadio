@@ -50,8 +50,10 @@ fun ScrollingWaveform(
         val amplitudes = remember { mutableStateListOf<Float>() }
 
         // Update the list at a fixed framerate for smooth scrolling
+        val awake = LocalPlayerAwake.current
         LaunchedEffect(Unit) {
             while (true) {
+                awake.awaitAwake()
                 amplitudes.add(animatedAmplitude)
                 while (amplitudes.size > maxBarsState.value) {
                     amplitudes.removeAt(0)

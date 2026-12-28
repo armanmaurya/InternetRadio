@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.drawscope.clipPath
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
+import com.armanmaurya.internetradio.ui.mobile.screens.player.awaitAwake
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
@@ -961,12 +963,14 @@ fun SyncedLyricsView(
         }
     }
 
+    val awake = LocalPlayerAwake.current
     LaunchedEffect(lines, trackStartTime, isPlaying, playbackSpeed) {
         var lastRawPos = getCurrentPosition()
         currentTimeMsState.longValue = lastRawPos - trackStartTime
 
         if (!isPlaying) {
             while (true) {
+                awake.awaitAwake()
                 val rawPos = getCurrentPosition()
                 if (rawPos != lastRawPos) {
                     lastRawPos = rawPos
@@ -979,6 +983,7 @@ fun SyncedLyricsView(
             var smoothedPosMs = lastRawPos.toDouble()
             var prevNanos = System.nanoTime()
             while (true) {
+                awake.awaitAwake()
                 delay(16)
                 val nowNanos = System.nanoTime()
                 val dtMs = ((nowNanos - prevNanos) / 1_000_000.0).coerceIn(0.0, 50.0)

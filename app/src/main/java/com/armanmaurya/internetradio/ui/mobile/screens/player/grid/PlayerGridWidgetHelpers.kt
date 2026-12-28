@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -72,6 +71,7 @@ import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.AnimatedModeIcon
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniModeSwitcherBar
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.PlayerModeSegmentedPill
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.TrackHistoryItem
 import kotlin.math.roundToInt
 
@@ -399,7 +399,7 @@ internal fun AdaptiveNoteWidget(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .then(if (hasNote) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
+                        .then(if (hasNote) Modifier.playerMarquee() else Modifier)
                 )
                 Icon(
                     imageVector = Icons.Default.Edit,

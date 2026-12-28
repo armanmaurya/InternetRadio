@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.controller.ActivePlaybackMode
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -152,16 +153,17 @@ internal fun AnimatedModeIcon(
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
+    val isAnimated = isPlaying && LocalPlayerAwake.current.value
     if (mode == ActivePlaybackMode.STATION) {
         AnimatedRadioIcon(
-            isPlaying = isPlaying,
+            isPlaying = isAnimated,
             tint = tint,
             contentDescription = contentDescription,
             modifier = modifier
         )
     } else {
         AnimatedMicIcon(
-            isPlaying = isPlaying,
+            isPlaying = isAnimated,
             tint = tint,
             contentDescription = contentDescription,
             modifier = modifier
@@ -418,6 +420,9 @@ private fun AnimatedMicIcon(
         )
     }
 }
+
+/** Height of the collapsed mini-player row, without the mode bar or the navigation bar. */
+internal val MINI_PLAYER_HEIGHT = 72.dp
 
 /** Extra collapsed mini-player peek height reserved when [MiniModeSwitcherBar] is visible. */
 internal val MINI_MODE_BAR_HEIGHT = 34.dp
@@ -911,7 +916,7 @@ internal fun MiniPlayerContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(72.dp)
+                    .height(MINI_PLAYER_HEIGHT)
                     .padding(
                         start = 16.dp + cutoutLeftPadding,
                         end = 16.dp + cutoutRightPadding

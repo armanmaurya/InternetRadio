@@ -156,7 +156,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {}
                 )
             }
@@ -189,7 +189,7 @@ class PlayerLayoutSeparationTest {
                 RecordingPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {}
                 )
             }
@@ -236,7 +236,7 @@ class PlayerLayoutSeparationTest {
                             StationPlayerContent(
                                 isWidescreen = false,
                                 data = data,
-                                progress = 1f,
+                                progress = { 1f },
                                 onExpand = {}
                             )
                         } else {
@@ -253,7 +253,7 @@ class PlayerLayoutSeparationTest {
                             RecordingPlayerContent(
                                 isWidescreen = false,
                                 data = data,
-                                progress = 1f,
+                                progress = { 1f },
                                 onExpand = {}
                             )
                         }
@@ -488,7 +488,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = customLayout
                 )
@@ -530,7 +530,7 @@ class PlayerLayoutSeparationTest {
                 RecordingPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = noteLayout
                 )
@@ -590,7 +590,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = waveLayout
                 )
@@ -642,7 +642,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = barLayout
                 )
@@ -682,7 +682,7 @@ class PlayerLayoutSeparationTest {
                     sheetContent = {
                         PlayerSheetDismissContainer(
                             scaffoldState = scaffoldState,
-                            progress = progress,
+                            progress = { progress },
                             hasStation = hasStation,
                             hasRecording = hasRecording,
                             effectiveMode = ActivePlaybackMode.RECORDING,
@@ -765,7 +765,7 @@ class PlayerLayoutSeparationTest {
                     sheetContent = {
                         PlayerSheetDismissContainer(
                             scaffoldState = scaffoldState,
-                            progress = progress,
+                            progress = { progress },
                             hasStation = hasStation,
                             hasRecording = hasRecording,
                             effectiveMode = ActivePlaybackMode.STATION,
@@ -968,7 +968,7 @@ class PlayerLayoutSeparationTest {
                     StationPlayerContent(
                         isWidescreen = false,
                         data = data,
-                        progress = 1f,
+                        progress = { 1f },
                         onExpand = {},
                         gridLayout = stationModeLayout
                     )
@@ -988,7 +988,7 @@ class PlayerLayoutSeparationTest {
                     RecordingPlayerContent(
                         isWidescreen = false,
                         data = data,
-                        progress = 1f,
+                        progress = { 1f },
                         onExpand = {},
                         gridLayout = recordingModeLayout
                     )
@@ -1152,7 +1152,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     onDialogOpenChange = { isDialogOpenReported = it }
                 )
@@ -1193,7 +1193,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = sheetProgress,
+                    progress = { sheetProgress },
                     onExpand = {}
                 )
             }
@@ -1205,7 +1205,7 @@ class PlayerLayoutSeparationTest {
         cleanTrackNodes.assertCountEquals(2)
         cleanTrackNodes[1].assertIsDisplayed()
 
-        // Open Sleep Timer dialog -> collapse sheet (unmounts expanded grid) -> re-expand -> dialog state persists
+        // Open Sleep Timer dialog -> collapse sheet (expanded grid falls asleep) -> re-expand -> dialog state persists
         compose.onNodeWithContentDescription("Sleep Timer").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("15 min").assertIsDisplayed()
@@ -1246,7 +1246,7 @@ class PlayerLayoutSeparationTest {
                     StationPlayerContent(
                         isWidescreen = false,
                         data = data,
-                        progress = 0f,
+                        progress = { 0f },
                         onExpand = {}
                     )
                 } else {
@@ -1265,7 +1265,7 @@ class PlayerLayoutSeparationTest {
                     RecordingPlayerContent(
                         isWidescreen = false,
                         data = data,
-                        progress = 0f,
+                        progress = { 0f },
                         onExpand = {}
                     )
                 }
@@ -1324,7 +1324,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = gridLayout
                 )
@@ -1488,7 +1488,7 @@ class PlayerLayoutSeparationTest {
                 StationPlayerContent(
                     isWidescreen = false,
                     data = data,
-                    progress = 1f,
+                    progress = { 1f },
                     onExpand = {},
                     gridLayout = layout
                 )

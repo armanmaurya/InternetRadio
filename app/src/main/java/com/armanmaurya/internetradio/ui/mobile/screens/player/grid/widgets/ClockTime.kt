@@ -31,6 +31,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
+import com.armanmaurya.internetradio.ui.mobile.screens.player.awaitAwake
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.ZoneId
@@ -67,10 +69,12 @@ internal fun rememberClockTime(showSeconds: Boolean): State<ZonedDateTime> {
     val time = remember { mutableStateOf(currentTime()) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val awake = LocalPlayerAwake.current
 
     LaunchedEffect(lifecycleOwner, showSeconds) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
+                awake.awaitAwake()
                 time.value = currentTime()
                 delay(millisUntilNextTick(System.currentTimeMillis(), showSeconds))
             }

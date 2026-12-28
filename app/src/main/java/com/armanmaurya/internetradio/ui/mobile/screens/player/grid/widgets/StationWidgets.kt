@@ -14,7 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +74,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.data.local.entity.TrackHistoryEntity
 import com.armanmaurya.internetradio.domain.model.PlaybackSession
+import com.armanmaurya.internetradio.ui.mobile.screens.player.LocalPlayerAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.StationExpandedArtworkPager
+import com.armanmaurya.internetradio.ui.mobile.screens.player.awaitAwake
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.HeaderPairButton
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.TrackDialog
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BindWidgetOverlay
@@ -90,6 +91,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationPlayer
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.WidgetCategory
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.rememberNoOpNestedScrollConnection
+import com.armanmaurya.internetradio.ui.mobile.screens.player.playerMarquee
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.about.AboutTab
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.HistorySessionGrouping
 import com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.history.HistoryTab
@@ -150,9 +152,11 @@ object StationTimerInfoWidget : PlayerWidget<StationWidgetType, StationPlayerDat
         val activeDuration = session.sessionActiveDurationMs
         val resumeTime = session.sessionResumeTimeMs
 
+        val awake = LocalPlayerAwake.current
         LaunchedEffect(activeDuration, resumeTime, isPlaying, isLoading) {
             if (isPlaying && !isLoading && resumeTime != null) {
                 while (true) {
+                    awake.awaitAwake()
                     val elapsed = activeDuration + (System.currentTimeMillis() - resumeTime)
                     timerSeconds = (elapsed / 1000L).coerceAtLeast(0L)
                     delay(1000L)
@@ -416,6 +420,7 @@ object StationArtworkWidget : PlayerWidget<StationWidgetType, StationPlayerData>
             )
         }
 
+        val awake = LocalPlayerAwake.current
         LaunchedEffect(session.currentPlaylistIndex, playlistSize) {
             val targetIndex = session.currentPlaylistIndex
             if (targetIndex >= 0 && playlistSize > 0) {
@@ -425,14 +430,20 @@ object StationArtworkWidget : PlayerWidget<StationWidgetType, StationPlayerData>
                     artworkPagerState.currentPage
                 }
                 if (targetIndex != currentIndex) {
-                    if (isInfinite) {
+                    val targetPage = if (isInfinite) {
                         var diff = targetIndex - currentIndex
                         val half = playlistSize / 2
                         if (diff > half) diff -= playlistSize
                         else if (diff < -half) diff += playlistSize
-                        artworkPagerState.animateScrollToPage(artworkPagerState.currentPage + diff)
+                        artworkPagerState.currentPage + diff
                     } else {
-                        artworkPagerState.animateScrollToPage(targetIndex)
+                        targetIndex
+                    }
+                    // Nobody sees it move while collapsed, so be on the right page before the sheet opens.
+                    if (awake.value) {
+                        artworkPagerState.animateScrollToPage(targetPage)
+                    } else {
+                        artworkPagerState.scrollToPage(targetPage)
                     }
                 }
             }
@@ -529,7 +540,7 @@ object StationTitleWidget : PlayerWidget<StationWidgetType, StationPlayerData>(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (marquee) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
+                    .then(if (marquee) Modifier.playerMarquee() else Modifier)
             )
         }
     }

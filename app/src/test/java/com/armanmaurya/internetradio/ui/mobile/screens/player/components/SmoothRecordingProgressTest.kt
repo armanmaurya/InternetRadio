@@ -291,7 +291,7 @@ class SmoothRecordingProgressTest {
                 RecordingPlayerContent(
                     isWidescreen = false,
                     data = recordingData,
-                    progress = 0f,
+                    progress = { 0f },
                     onExpand = {}
                 )
             }
