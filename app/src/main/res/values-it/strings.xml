@@ -18,15 +18,11 @@
     <string name="cd_clear_search">Cancella ricerca</string>
     <string name="cd_delete">Elimina</string>
     <string name="general_name">Nome</string>
-    <string name="general_hours">Ore</string>
-    <string name="general_minutes">Minuti</string>
-    <string name="general_unknown">Sconosciuto</string>
     <string name="general_station_count_msg">%1$d stazioni</string>
     <string name="general_no_recordings">Nessuna registrazione</string>
     <string name="error_unknown">Errore sconosciuto</string>
     <string name="error_something_went_wrong">Qualcosa è andato storto. Riprova.</string>
     <string name="error_station_not_found">Stazione non trovata</string>
-    <string name="error_invalid_url">URL non valido</string>
     <string name="error_cannot_open_website">Impossibile aprire il sito web</string>
     <string name="error_cannot_open_url">Impossibile aprire l\'URL</string>
     <string name="settings_title">Impostazioni</string>
@@ -181,7 +177,6 @@
     <string name="schedule_keep_playback_subtitle">Se disattivato, la riproduzione si ferma quando finisce la registrazione</string>
     <string name="auto_for_you">Per te</string>
     <string name="more_options">Altre opzioni</string>
-    <string name="nav_all_languages">Tutte le lingue</string>
     <string name="player_cd_stop">Interrompi</string>
     <string name="settings_schedule_section">Programmazioni</string>
     <string name="settings_gradual_volume">Volume programmazione graduale</string>
@@ -192,7 +187,6 @@
     </plurals>
     <string name="settings_gradual_volume_disabled">Disattivo</string>
     <string name="recordings_currently_recording">In registrazione</string>
-    <string name="recordings_saved">Registrazioni salvate</string>
     <string name="home_clear_recent_message">Sei sicuro di voler cancellare tutte le tue stazioni recenti? Questa operazione è irreversibile.</string>
     <string name="home_sort_played">Riprodotti</string>
     <string name="home_sort_added">Aggiunti</string>
@@ -243,29 +237,20 @@
     <string name="edit_station_fields_reset_message">Reimposta ai dati originali</string>
     <string name="edit_station_overwrite_title">Sovrascrivere i metadati?</string>
     <string name="edit_station_overwrite_message">Vuoi sostituire i dettagli della stazione attuale con i metadati recuperati?</string>
-    <string name="edit_station_error_empty_url">L\'URL stream non può essere vuoto</string>
     <string name="edit_station_saved_message">Salvato</string>
     <string name="edit_station_cd_reset_to_original">Reimposta ad originale</string>
     <string name="edit_station_similar_stations">Stazioni simili</string>
     <string name="edit_station_custom">Personalizzato</string>
-    <string name="edit_station_error_empty_fields">I campi obbligatori non possono essere vuoti</string>
-    <string name="edit_station_upload_save">Carica e salva</string>
-    <string name="edit_station_upload_add">Carica e aggiungi</string>
     <string name="edit_station_homepage_url_optional">URL pagina home (opzionale)</string>
     <string name="edit_station_create_tag">Crea tag: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Stazione caricata correttamente</string>
-    <string name="edit_station_upload_failed">Caricamento non riuscito: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Attiva/disattiva modalità salvataggio</string>
     <string name="edit_station_cd_remove_language">Rimuovi lingua</string>
     <string name="edit_station_cd_remove_tag">Rimuovi tag</string>
     <string name="edit_station_refresh_metadata">Aggiorna metadati</string>
     <string name="player_no_track_data">Nessun dato della traccia</string>
-    <string name="player_station_info">Informazioni stazione</string>
     <string name="player_label_tags">Tag</string>
     <string name="player_label_website">Sito web</string>
     <string name="player_sleep_timer_title">Time di sospensione</string>
     <string name="player_turn_off_timer">Disattiva timer</string>
-    <string name="player_set_sleep_timer">Imposta time di sospensione</string>
     <string name="player_start_button">Avvia</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Il timer termina tra %1$d minuto.</item>
@@ -277,12 +262,10 @@
     <string name="player_copied_track_to_clipboard">Traccia copiata negli appunti</string>
     <string name="player_copied_to_clipboard">Copiato negli appunti</string>
     <string name="player_cd_toggle_favorite">Attiva/disattiva preferiti</string>
-    <string name="player_cd_homepage">Pagina home</string>
     <string name="player_cd_cast">Trasmetti</string>
     <string name="cast_connected_to">Connesso a</string>
     <string name="cast_to_device">Trasmetti a un dispositivo</string>
     <string name="cast_available_devices">Dispositivi disponibili</string>
-    <string name="cast_no_devices_found">Nessun dispositivo trovato nella rete.</string>
     <string name="cast_disconnect">Disconnetti</string>
     <string name="cast_close">Chiudi</string>
     <string name="update_new_available">Nuovo aggiornamento disponibile</string>
@@ -329,7 +312,6 @@
         <item quantity="many">Impossibile leggere %1$d file</item>
         <item quantity="other">Impossibile leggere %1$d file</item>
     </plurals>
-    <string name="settings_imported_skipped">Saltate (esistono già): %1$d</string>
     <string name="settings_imported_updated">Aggiornate: %1$d</string>
     <string name="schedule_listen_while_recording">Ascolta durante la registrazione</string>
     <string name="schedule_listen_while_recording_subtitle">Riproduci l\'audio della stazione durante la registrazione in background</string>
@@ -362,12 +344,9 @@
     <string name="settings_custom_color_cancel">Annulla</string>
     <string name="settings_keep_screen_on_title">Mantieni schermo attivo</string>
     <string name="settings_keep_screen_on_desc">Mantieni lo schermo attivo quando il player è espanso</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Opacità sfondo</string>
-    <string name="settings_widget_transparency_subtitle">Regola l\'opacità dello sfondo del widget della schermata home</string>
     <string name="settings_widget_opacity_opaque">100% (Opaco)</string>
     <string name="settings_widget_opacity_transparent">0% (Trasparente)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_configure_title">Configurazione widget</string>
     <string name="widget_configure_apply">Applica</string>
     <string name="widget_configure_preview">Anteprima live</string>
@@ -377,7 +356,6 @@
     <string name="settings_show_station_thumbnails_desc">Loghi delle stazione negli elenchi e nel player</string>
     <string name="settings_update_section">Aggiorna</string>
     <string name="settings_view_on_play_store">Visualizza nel Play Store</string>
-    <string name="about_support">Sostieni</string>
     <string name="about_github_sponsors">Sostenitori GitHub</string>
     <string name="about_buy_me_a_coffee">Offrimi un caffè</string>
     <string name="settings_donate_section">Dona</string>
@@ -395,15 +373,10 @@
     <string name="schedule_delete_confirmation">Sei sicuro di voler eliminare questa programmazione?</string>
     <string name="shortcut_not_supported">Il launcher non supporta le scorciatoie fissate</string>
     <string name="settings_community_section">Community</string>
-    <string name="settings_community_telegram_title">Community Telegram</string>
-    <string name="settings_community_telegram_desc">Partecipa alle discussioni, ricevi aggiornamenti e condividi le stazioni</string>
-    <string name="settings_community_reddit_title">Community Reddit</string>
-    <string name="settings_community_reddit_desc">Unisciti a r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="recording_playback_channel_name">Riproduzione della registrazione</string>
     <string name="recording_playback_channel_description">Notifiche per la riproduzione di audio registrati</string>
-    <string name="recording_now_playing">Registrazione in riproduzione</string>
     <string name="recording_cd_go_to_recording">Vai alla registrazione originale</string>
     <string name="recording_cd_stop_playback">Interrompi riproduzione</string>
     <string name="recording_speed">Velocità di riproduzione</string>
@@ -417,16 +390,10 @@
     <string name="settings_volume_boost_warning_desc" formatted="false">L\'amplificazione del volume oltre il 100% applica un guadagno software (fino al 200%). Ciò potrebbe causare distorsioni audio e clipping, con il rischio di danneggiare l\'udito o i dispositivi audio più sensibili. Usa a tuo rischio e pericolo.</string>
     <string name="settings_volume_boost_warning_confirm">Attiva</string>
     <string name="player_saved_songs">Salvato</string>
-    <string name="player_station_history">Cronologia</string>
     <string name="player_cd_star_track">Salva traccia</string>
     <string name="player_cd_unstar_track">Rimuovi traccia salvata</string>
     <string name="player_track_saved">Salvata nelle tracce</string>
     <string name="player_track_removed">Rimuovi dalle tracce salvate</string>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minuto</item>
-        <item quantity="many">%1$d minuti</item>
-        <item quantity="other">%1$d minuti</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d brano</item>
         <item quantity="many">%1$d brani</item>
@@ -538,8 +505,6 @@
     <string name="lyrics_downloaded_success">Testi salvati correttamente</string>
     <string name="lyrics_download_failed">Impossibile salvare i testi</string>
     <string name="lyrics_download">Scarica testi</string>
-    <string name="lyrics_word">Parola</string>
-    <string name="lyrics_line">Riga</string>
     <string name="lyrics_word_synced">Parola</string>
     <string name="lyrics_line_synced">Riga</string>
     <string name="lyrics_providers_title">Fornitori testi</string>
@@ -582,7 +547,6 @@
     <string name="recording_file_copied">Nome del file copiato</string>
     <string name="settings_equalizer_title">Equalizzatore</string>
     <string name="settings_equalizer_off">Disattivato</string>
-    <string name="settings_equalizer_enabled">Attivato</string>
     <string name="settings_equalizer_enable_label">Attiva equalizzatore</string>
     <string name="settings_equalizer_reset">Reimposta</string>
     <string name="settings_equalizer_presets">Predefiniti</string>

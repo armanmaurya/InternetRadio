@@ -18,15 +18,11 @@
     <string name="cd_clear_search">Wyczyść wyszukiwanie</string>
     <string name="cd_delete">Usuń</string>
     <string name="general_name">Nazwa</string>
-    <string name="general_hours">Godziny</string>
-    <string name="general_minutes">Minuty</string>
-    <string name="general_unknown">Nieznany</string>
     <string name="general_station_count_msg">%1$d stacji</string>
     <string name="general_no_recordings">Brak nagrań</string>
     <string name="error_unknown">Nieznany błąd</string>
     <string name="error_something_went_wrong">Coś poszło nie tak. Spróbuj ponownie.</string>
     <string name="error_station_not_found">Stacja nie znaleziona</string>
-    <string name="error_invalid_url">Nieprawidłowy adres URL</string>
     <string name="error_cannot_open_website">Nie można otworzyć witryny</string>
     <string name="error_cannot_open_url">Nie można otworzyć adresu URL</string>
     <string name="settings_title">Ustawienia</string>
@@ -175,30 +171,21 @@
     <string name="edit_station_fields_reset_message">Przywróć oryginalne dane</string>
     <string name="edit_station_overwrite_title">Zastąpić metadane?</string>
     <string name="edit_station_overwrite_message">Czy chcesz zastąpić bieżące dane stacji pobranymi metadanymi?</string>
-    <string name="edit_station_error_empty_url">Adres URL strumienia nie może być pusty</string>
     <string name="edit_station_saved_message">Zapisano</string>
     <string name="edit_station_cd_reset_to_original">Przywróć oryginalne</string>
     <string name="edit_station_similar_stations">Podobne stacje</string>
     <string name="edit_station_custom">Niestandardowe</string>
-    <string name="edit_station_error_empty_fields">Wymagane pola nie mogą być puste</string>
-    <string name="edit_station_upload_save">Prześlij i zapisz</string>
-    <string name="edit_station_upload_add">Prześlij i dodaj</string>
     <string name="edit_station_homepage_url_optional">Adres URL strony głównej (opcjonalnie)</string>
     <string name="edit_station_create_tag">Utwórz tag: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Stacja została pomyślnie przesłana</string>
-    <string name="edit_station_upload_failed">Nie udało się przesłać: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Przełącz tryb zapisu</string>
     <string name="edit_station_cd_remove_language">Usuń język</string>
     <string name="edit_station_cd_remove_tag">Usuń tag</string>
     <string name="edit_station_refresh_metadata">Odśwież metadane</string>
     <string name="player_buffering">Buforowanie</string>
     <string name="player_no_track_data">Brak danych o utworze</string>
-    <string name="player_station_info">Informacje o stacji</string>
     <string name="player_label_tags">Tagi</string>
     <string name="player_label_website">Strona internetowa</string>
     <string name="player_sleep_timer_title">Wyłącznik czasowy</string>
     <string name="player_turn_off_timer">Wyłącz wyłącznik czasowy</string>
-    <string name="player_set_sleep_timer">Ustaw wyłącznik czasowy</string>
     <string name="player_start_button">Start</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Koniec odliczania czasu za %1$d minutę.</item>
@@ -222,7 +209,6 @@
     <string name="player_cd_next">Następny</string>
     <string name="player_cd_toggle_favorite">Przełącz ulubione</string>
     <string name="player_cd_collapse">Zwiń</string>
-    <string name="player_cd_homepage">Strona główna</string>
     <string name="player_cd_record">Nagraj</string>
     <string name="player_cd_copy_track_name">Kopiuj nazwę utworu</string>
     <string name="player_cd_search_youtube">Szukaj na YouTube</string>
@@ -244,7 +230,6 @@
     <string name="cast_connected_to">Połączono z</string>
     <string name="cast_to_device">Prześlij na urządzenie</string>
     <string name="cast_available_devices">Dostępne urządzenia</string>
-    <string name="cast_no_devices_found">Nie znaleziono urządzeń w sieci.</string>
     <string name="cast_disconnect">Rozłącz</string>
     <string name="cast_close">Zamknij</string>
     <string name="update_new_available">Nowa aktualizacja dostępna</string>
@@ -304,7 +289,6 @@
     <string name="schedule_keep_playback_subtitle">Jeśli wyłączone, odtwarzanie zostanie zatrzymane po zakończeniu nagrywania</string>
     <string name="auto_for_you">Dla Ciebie</string>
     <string name="more_options">Więcej opcji</string>
-    <string name="nav_all_languages">Wszystkie języki</string>
     <string name="player_cd_stop">Zatrzymaj</string>
     <string name="settings_schedule_section">Harmonogramy</string>
     <string name="settings_gradual_volume">Stopniowe zwiększanie głośności harmonogramu</string>
@@ -316,7 +300,6 @@
     </plurals>
     <string name="settings_gradual_volume_enabled">Czas podgłaśniania: %1$s</string>
     <string name="settings_gradual_volume_disabled">Wyłączone</string>
-    <string name="recordings_saved">Zapisane nagrania</string>
     <string name="action_stop_recording">Zatrzymaj nagrywanie</string>
     <string name="lyrics_provider_lrclib">LRCLIB</string>
     <string name="recordings_currently_recording">Trwa nagrywanie</string>
@@ -338,7 +321,6 @@
         <item quantity="many">Nie udało się odczytać %1$d plików</item>
         <item quantity="other">Nie udało się odczytać %1$d plików</item>
     </plurals>
-    <string name="settings_imported_skipped">Pominięto (istnieje już): %1$d</string>
     <string name="settings_imported_updated">Zaktualizowano: %1$d</string>
     <string name="schedule_listen_while_recording">Słuchaj podczas nagrywania</string>
     <string name="schedule_listen_while_recording_subtitle">Odtwarzanie dźwięku stacji podczas nagrywania w tle</string>
@@ -371,12 +353,9 @@
     <string name="settings_custom_color_cancel">Anuluj</string>
     <string name="settings_keep_screen_on_title">Nie wygaszaj ekranu</string>
     <string name="settings_keep_screen_on_desc">Utrzymuj ekran włączony, gdy odtwarzacz jest rozwinięty</string>
-    <string name="settings_widget_section">Widżet</string>
     <string name="settings_widget_transparency_title">Nieprzezroczystość tła</string>
-    <string name="settings_widget_transparency_subtitle">Dostosuj przezroczystość tła widżetu na ekranie głównym</string>
     <string name="settings_widget_opacity_opaque">100% (Nieprzezroczysty)</string>
     <string name="settings_widget_opacity_transparent">0% (Przezroczysty)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_configure_title">Konfiguracja widżetu</string>
     <string name="widget_configure_apply">Zastosuj</string>
     <string name="widget_configure_preview">Podgląd na żywo</string>
@@ -386,7 +365,6 @@
     <string name="settings_show_station_thumbnails_desc">Logo stacji na listach i w odtwarzaczu</string>
     <string name="settings_update_section">Aktualizacja</string>
     <string name="settings_view_on_play_store">Zobacz w Sklepie Play</string>
-    <string name="about_support">Wsparcie</string>
     <string name="about_github_sponsors">Sponsorzy GitHub</string>
     <string name="about_buy_me_a_coffee">Postaw mi kawę</string>
     <string name="settings_donate_section">Darowizna</string>
@@ -404,15 +382,10 @@
     <string name="schedule_delete_confirmation">Czy na pewno chcesz usunąć ten harmonogram?</string>
     <string name="shortcut_not_supported">Program uruchamiający nie obsługuje przypiętych skrótów</string>
     <string name="settings_community_section">Społeczność</string>
-    <string name="settings_community_telegram_title">Społeczność Telegrama</string>
-    <string name="settings_community_telegram_desc">Dołącz do dyskusji, bądź na bieżąco i udostępniaj stacje</string>
-    <string name="settings_community_reddit_title">Społeczność na Reddicie</string>
-    <string name="settings_community_reddit_desc">Dołącz do r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="recording_playback_channel_name">Odtwarzanie nagrań</string>
     <string name="recording_playback_channel_description">Powiadomienia dotyczące odtwarzania nagranego dźwięku</string>
-    <string name="recording_now_playing">Teraz odtwarzane nagranie</string>
     <string name="recording_cd_go_to_recording">Przejdź do oryginalnego nagrania</string>
     <string name="recording_cd_stop_playback">Zatrzymaj odtwarzanie</string>
     <string name="recording_speed">Szybkość odtwarzania</string>
@@ -426,17 +399,10 @@
     <string name="settings_volume_boost_warning_desc" formatted="false">Zwiększenie głośności powyżej 100% powoduje zastosowanie wzmocnienia programowego (do 200%). Może to prowadzić do zniekształceń dźwięku, przesterowań, a także stanowić zagrożenie dla słuchu lub uszkodzić sprzęt audio. Używasz tej funkcji na własne ryzyko.</string>
     <string name="settings_volume_boost_warning_confirm">Włącz</string>
     <string name="player_saved_songs">Zapisano</string>
-    <string name="player_station_history">Historia</string>
     <string name="player_cd_star_track">Zapisz utwór</string>
     <string name="player_cd_unstar_track">Usuń zapisany utwór</string>
     <string name="player_track_saved">Zapisano w utworach</string>
     <string name="player_track_removed">Usunięto z zapisanych utworów</string>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minuta</item>
-        <item quantity="few">%1$d minuty</item>
-        <item quantity="many">%1$d minut</item>
-        <item quantity="other">%1$d minut</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d utwór</item>
         <item quantity="few">%1$d utwory</item>
@@ -561,8 +527,6 @@
     <string name="lyrics_downloaded_success">Pomyślnie zapisano tekst utworu</string>
     <string name="lyrics_download_failed">Nie udało się zapisać tekstu utworu</string>
     <string name="lyrics_download">Pobierz tekst utworu</string>
-    <string name="lyrics_word">Słowo</string>
-    <string name="lyrics_line">Linia</string>
     <string name="lyrics_word_synced">Słowo</string>
     <string name="lyrics_line_synced">Linia</string>
     <string name="lyrics_plain">Zwykły</string>
@@ -585,7 +549,6 @@
     <string name="home_no_stations_found">Nie znaleziono stacji</string>
     <string name="settings_equalizer_title">Korektor dźwięku</string>
     <string name="settings_equalizer_off">Wyłączony</string>
-    <string name="settings_equalizer_enabled">Włączony</string>
     <string name="settings_equalizer_enable_label">Włącz korektor</string>
     <string name="settings_equalizer_enable_desc">Kształtuj brzmienie radia na żywo i nagrań</string>
     <string name="settings_equalizer_reset">Resetuj</string>
@@ -624,7 +587,6 @@
     <string name="recording_file_copied">Skopiowano nazwę pliku</string>
     <string name="player_grid_customize">Dostosuj układ</string>
     <string name="player_grid_done">Gotowe</string>
-    <string name="player_grid_reset">Resetuj</string>
     <string name="player_grid_add_widget">Dodaj widżet</string>
     <string name="player_grid_add_page">Dodaj stronę</string>
     <string name="player_grid_remove_page">Usuń stronę</string>
@@ -649,9 +611,7 @@
     <string name="player_widget_speed">Szybkość odtwarzania</string>
     <string name="player_widget_go_to_recording">Przejdź do nagrania</string>
     <string name="player_widget_note">Notatka</string>
-    <string name="player_widget_rewind_5s">Cofnij o 5 s</string>
     <string name="player_widget_seek_bar">Pasek postępu</string>
-    <string name="player_widget_forward_5s">Przewiń o 5 s</string>
     <string name="player_widget_loop">Zapętl</string>
     <string name="player_widget_lyrics">Tekst</string>
     <string name="player_widget_track_history">Historia utworów</string>
@@ -669,17 +629,12 @@
     <string name="player_grid_preset_minimal_desc">Okładka, utwór i podstawowe elementy sterowania odtwarzaniem</string>
     <string name="player_grid_restore_preset">Przywróć szablon</string>
     <string name="player_grid_layout_summary">%1$d str. • %2$d widż.</string>
-    <string name="player_grid_save_as">Zapisz jako</string>
-    <string name="player_grid_save_layout_title">Zapisz układ</string>
     <string name="player_grid_rename_layout_title">Zmień nazwę układu</string>
     <string name="player_grid_layout_name_hint">Nazwa układu</string>
     <string name="player_grid_rename">Zmień nazwę</string>
     <string name="player_grid_duplicate">Duplikat</string>
     <string name="player_grid_delete">Usuń</string>
-    <string name="player_grid_backup">Kopia zapasowa układu</string>
-    <string name="player_grid_export_current">Eksportuj bieżący układ</string>
     <string name="player_grid_export_all">Eksportuj wszystkie układy</string>
-    <string name="player_grid_import_layouts">Importuj kopię zapasową układu</string>
     <string name="player_grid_import_short">Importuj</string>
     <string name="player_grid_export_short">Eksportuj</string>
     <string name="player_grid_export_success">Wyeksportowano kopię zapasową układu</string>
@@ -687,7 +642,6 @@
     <string name="player_grid_import_success">Zaimportowano %1$d układ(y)</string>
     <string name="player_grid_import_failed">Nieprawidłowy plik kopii zapasowej układu</string>
     <string name="player_grid_copy_suffix">%1$s (Kopia)</string>
-    <string name="player_grid_custom_default_name">Niestandardowy</string>
     <string name="player_widget_cat_controls">Sterowanie odtwarzaniem</string>
     <string name="player_widget_cat_media">Multimedia i informacje</string>
     <string name="player_widget_cat_panels">Panele</string>
@@ -751,14 +705,10 @@
     <string name="player_widget_stacked_clock">Zegar pionowy</string>
     <string name="player_widget_analog_clock">Zegar analogowy</string>
     <string name="player_widget_minimal_clock">Zegar minimalistyczny</string>
-    <string name="player_widget_vinyl">Winyl</string>
     <string name="player_widget_setting_clock_seconds">Pokaż sekundy</string>
     <string name="player_widget_setting_clock_second_hand">Pokaż wskazówkę sekundową</string>
     <string name="player_widget_setting_clock_date">Pokaż datę</string>
-    <string name="player_widget_setting_tonearm">Pokaż ramię gramofonu</string>
     <string name="player_widget_speakers">Głośniki</string>
-    <string name="player_widget_cassette">Kaseta</string>
-    <string name="player_widget_cassette_preview_label">Moja składanka</string>
     <string name="player_widget_dancing_pet">Tańczący zwierzak</string>
     <string name="player_widget_pet_sleeping">Śpiący kot</string>
     <string name="player_widget_pet_dancing">Tańczący kot</string>
@@ -766,12 +716,9 @@
     <string name="player_widget_pet_action">Pogłaszcz</string>
     <string name="player_widget_setting_cabinet">Obudowa</string>
     <string name="player_widget_setting_grille">Pokaż maskownicę</string>
-    <string name="player_widget_setting_shell">Korpus</string>
     <string name="player_widget_setting_fur">Kolor sierści</string>
     <string name="player_widget_setting_material_wood">Drewno</string>
     <string name="player_widget_setting_material_dark">Ciemny</string>
-    <string name="player_widget_setting_material_clear">Przezroczysty</string>
-    <string name="player_widget_setting_material_smoke">Przydymiony</string>
     <string name="player_widget_setting_material_theme">Motyw</string>
     <string name="player_widget_setting_fur_orange">Pomarańczowy</string>
     <string name="player_widget_setting_fur_gray">Szary</string>
@@ -895,7 +842,6 @@
     <string name="tv_email_send_code">Wyślij kod</string>
     <string name="tv_email_code_message">Wpisz 6-cyfrowy kod, który wysłaliśmy na adres %1$s</string>
     <string name="link_tv_title">Połącz telewizor</string>
-    <string name="link_tv_row_subtitle">Zaloguj się na telewizorze za pomocą wyświetlanego na nim kodu</string>
     <string name="link_tv_enter_message">Wpisz kod wyświetlany na telewizorze.</string>
     <string name="link_tv_code_label">Kod</string>
     <string name="link_tv_sign_in_first">Najpierw zaloguj się na tym telefonie, aby telewizor mógł korzystać z tego samego konta.</string>

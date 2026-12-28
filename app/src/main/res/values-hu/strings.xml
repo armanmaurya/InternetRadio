@@ -26,9 +26,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">Név</string>
-    <string name="general_hours">Órák</string>
-    <string name="general_minutes">Percek</string>
-    <string name="general_unknown">Ismeretlen</string>
     <string name="general_station_count_msg">%1$d állomás</string>
     <string name="general_no_recordings">Nincsenek felvételek</string>
     <!-- ========================================== -->
@@ -37,7 +34,6 @@
     <string name="error_unknown">Ismeretlen hiba</string>
     <string name="error_something_went_wrong">Hiba történt. Kérjük, próbálja újra.</string>
     <string name="error_station_not_found">Az állomás nem található</string>
-    <string name="error_invalid_url">Érvénytelen URL</string>
     <string name="error_cannot_open_website">Nem lehet megnyitni a weboldalt</string>
     <string name="error_cannot_open_url">Nem lehet megnyitni az URL-t</string>
     <!-- ========================================== -->
@@ -174,12 +170,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">Pufferelés</string>
     <string name="player_no_track_data">Nincs zeneszáminformáció</string>
-    <string name="player_station_info">Állomásinformációk</string>
     <string name="player_label_tags">Címkék</string>
     <string name="player_label_website">Weboldal</string>
     <string name="player_sleep_timer_title">Elalváskapcsoló</string>
     <string name="player_turn_off_timer">Időzítő kikapcsolása</string>
-    <string name="player_set_sleep_timer">Alvásidőzítő beállítása</string>
     <string name="player_start_button">Indítás</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Az időzítő %1$d perc múlva lejár.</item>
@@ -199,7 +193,6 @@
     <string name="player_cd_next">Következő</string>
     <string name="player_cd_toggle_favorite">Kedvencekhez adás / eltávolítás</string>
     <string name="player_cd_collapse">Összecsukás</string>
-    <string name="player_cd_homepage">Kezdőlap</string>
     <string name="player_cd_record">Felvétel</string>
     <string name="player_cd_copy_track_name">Szám címének másolása</string>
     <string name="player_cd_search_youtube">Keresés a YouTube-on</string>
@@ -216,7 +209,6 @@
     <string name="cast_connected_to">Csatlakozva ehhez</string>
     <string name="cast_to_device">Átküldés eszközre</string>
     <string name="cast_available_devices">Elérhető eszközök</string>
-    <string name="cast_no_devices_found">Nem található eszköz a hálózaton.</string>
     <string name="cast_disconnect">Leválasztás</string>
     <string name="cast_close">Bezárás</string>
     <string name="cd_delete">Törlés</string>
@@ -245,7 +237,6 @@
         <item quantity="one">Nem sikerült beolvasni %1$d fájlt</item>
         <item quantity="other">Nem sikerült beolvasni %1$d fájlt</item>
     </plurals>
-    <string name="settings_imported_skipped">Kihagyva (már létezik): %1$d</string>
     <string name="settings_imported_updated">Frissítve: %1$d</string>
     <string name="home_tab_schedules">Időzítések</string>
     <string name="home_verified">Ellenőrzött</string>
@@ -286,19 +277,12 @@
     <string name="edit_station_add_tags">Címkék hozzáadása (opcionális)</string>
     <string name="edit_station_overwrite_title">Felülírja a metaadatokat?</string>
     <string name="edit_station_overwrite_message">Szeretnéd lecserélni az állomás jelenlegi adatait a lekért metaadatokra?</string>
-    <string name="edit_station_error_empty_url">A stream URL-je nem lehet üres</string>
     <string name="edit_station_similar_stations">Hasonló állomások</string>
     <string name="edit_station_custom">Egyéni</string>
-    <string name="edit_station_error_empty_fields">A kötelező mezők nem lehetnek üresek</string>
-    <string name="edit_station_upload_save">Feltöltés és mentés</string>
-    <string name="edit_station_upload_add">Feltöltés és hozzáadás</string>
     <string name="edit_station_homepage_url_optional">Weboldal URL-je (opcionális)</string>
     <string name="edit_station_create_tag">Címke létrehozása: „%1$s”</string>
-    <string name="edit_station_uploaded_successfully">Az állomás sikeresen feltöltve</string>
-    <string name="edit_station_upload_failed">feltöltés sikertelen: %1$s</string>
     <string name="library_cd_sort_options">Rendezési beállítások</string>
     <string name="library_cd_sort_a_z">A-Z</string>
-    <string name="edit_station_cd_toggle_save_mode">Mentési mód váltása</string>
     <string name="edit_station_cd_remove_language">Nyelv eltávolítása</string>
     <string name="edit_station_cd_remove_tag">Címke eltávolítása</string>
     <string name="edit_station_refresh_metadata">Metaadatok frissítése</string>
@@ -366,10 +350,8 @@
     <string name="schedule_keep_playback_subtitle">Kikapcsolva a lejátszás leáll a felvétel végén</string>
     <string name="auto_for_you">Neked</string>
     <string name="more_options">További lehetőségek</string>
-    <string name="nav_all_languages">Minden nyelv</string>
     <string name="player_cd_stop">Stop</string>
     <string name="recordings_currently_recording">Jelenleg felvétel készül</string>
-    <string name="recordings_saved">Mentett felvételek</string>
     <string name="action_stop_recording">Felvétel leállítása</string>
     <string name="action_record_station">Állomás felvétele</string>
     <string name="action_create_shortcut">Parancsikon létrehozása</string>
@@ -392,12 +374,9 @@
     <string name="settings_custom_color_cancel">Mégse</string>
     <string name="settings_keep_screen_on_title">Képernyő ébren tartása</string>
     <string name="settings_keep_screen_on_desc">Megakadályozza a képernyő kikapcsolását, amikor a képernyő ki van terjesztve</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Háttér átlátszósága</string>
-    <string name="settings_widget_transparency_subtitle">A kezdőképernyő widgetje háttérének átlátszóságának beállítása</string>
     <string name="settings_widget_opacity_opaque">100% (Átlátszatlan)</string>
     <string name="settings_widget_opacity_transparent">0% (Átlátszó)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_preview_title">Internet Radio</string>
     <string name="widget_preview_artist">Lejátszás alatt</string>
     <string name="widget_description">Gyors hozzáférés a rádiólejátszáshoz és a vezérlőkhöz</string>
@@ -411,7 +390,6 @@
     <string name="settings_show_station_thumbnails_desc">Az állomáslogók megjelenítése a listákban és a lejátszóban (kapcsold ki az adatforgalom és a memóriahasználat csökkentéséhez)</string>
     <string name="settings_update_section">Frissítés</string>
     <string name="settings_view_on_play_store">Megtekintés a Play Áruházban</string>
-    <string name="about_support">Támogatás</string>
     <string name="about_buy_me_a_coffee">Vegyél nekem egy kávét</string>
     <string name="settings_donate_section">Adományozás</string>
     <string name="about_upi">UPI</string>
@@ -432,14 +410,9 @@
     <string name="settings_volume_boost_warning_desc" formatted="false">A 100% feletti hangerő szoftveres erősítést alkalmaz (akár 200%-ig). Ez hangtorzítást, túlvezérlést okozhat, és károsíthatja az érzékeny hallást vagy a hangtechnikai eszközöket. Csak saját felelősségre használd.</string>
     <string name="settings_volume_boost_warning_confirm">Bekapcsolás</string>
     <string name="settings_community_section">Közösség</string>
-    <string name="settings_community_telegram_title">Telegram-közösség</string>
-    <string name="settings_community_telegram_desc">Csatlakozz a beszélgetésekhez, értesülj a frissítésekről, és ossz meg állomásokat</string>
-    <string name="settings_community_reddit_title">Reddit-közösség</string>
-    <string name="settings_community_reddit_desc">Csatlakozz az r/InternetRadioFolks közösséghez</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="player_saved_songs">Mentettek</string>
-    <string name="player_station_history">Előzmények</string>
     <string name="player_cd_star_track">Zeneszám mentése</string>
     <string name="player_cd_unstar_track">Zeneszám eltávolítása a mentettek közül</string>
     <string name="player_track_saved">Zeneszám mentve</string>
@@ -449,7 +422,6 @@
     <string name="shortcut_not_supported">Az indítóképernyő nem támogatja a rögzített parancsikonokat</string>
     <string name="recording_playback_channel_name">Felvételek lejátszása</string>
     <string name="recording_playback_channel_description">Értesítések a rögzített hang lejátszásáról</string>
-    <string name="recording_now_playing">Felvétel lejátszása</string>
     <string name="recording_cd_go_to_recording">Ugrás az eredeti felvételhez</string>
     <string name="recording_cd_stop_playback">Lejátszás leállítása</string>
     <string name="recording_speed">Lejátszási sebesség</string>
@@ -549,10 +521,6 @@
         <item quantity="one">%1$d állomás</item>
         <item quantity="other">%1$d állomás</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d perc</item>
-        <item quantity="other">%1$d perc</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d szám</item>
         <item quantity="other">%1$d szám</item>
@@ -567,8 +535,6 @@
     <string name="lyrics_downloaded_success">Dalszöveg sikeresen mentve</string>
     <string name="lyrics_download_failed">Nem sikerült menteni a dalszöveget</string>
     <string name="lyrics_download">Dalszöveg letöltése</string>
-    <string name="lyrics_word">Szó</string>
-    <string name="lyrics_line">Sor</string>
     <string name="lyrics_word_synced">Szó</string>
     <string name="lyrics_line_synced">Sor</string>
     <string name="lyrics_plain">Egyszerű</string>
@@ -610,7 +576,6 @@
     <string name="recording_file_copied">Fájlnév másolva</string>
     <string name="settings_equalizer_title">Hangszínszabályzó</string>
     <string name="settings_equalizer_off">Ki</string>
-    <string name="settings_equalizer_enabled">Bekapcsolva</string>
     <string name="settings_equalizer_enable_label">Hangszínszabályzó bekapcsolása</string>
     <string name="settings_equalizer_enable_desc">Az élő rádió és a felvételek hangzásának alakítása</string>
     <string name="settings_equalizer_reset">Visszaállítás</string>
@@ -635,7 +600,6 @@
     <string name="equalizer_cd_band_slider">%1$s Hz sáv erősítése</string>
     <string name="player_grid_customize">Elrendezés testreszabása</string>
     <string name="player_grid_done">Kész</string>
-    <string name="player_grid_reset">Visszaállítás</string>
     <string name="player_grid_add_widget">Widget hozzáadása</string>
     <string name="player_grid_add_page">Oldal hozzáadása</string>
     <string name="player_grid_remove_page">Oldal eltávolítása</string>
@@ -710,9 +674,7 @@
     <string name="player_widget_speed">Lejátszási sebesség</string>
     <string name="player_widget_go_to_recording">Ugrás a felvételhez</string>
     <string name="player_widget_note">Jegyzet</string>
-    <string name="player_widget_rewind_5s">5 mp vissza</string>
     <string name="player_widget_seek_bar">Folyamatjelző</string>
-    <string name="player_widget_forward_5s">5 mp előre</string>
     <string name="player_widget_loop">Ismétlés</string>
     <string name="player_widget_lyrics">Dalszöveg</string>
     <string name="player_widget_track_history">Lejátszási előzmények</string>
@@ -730,17 +692,12 @@
     <string name="player_grid_preset_minimal_desc">Borító, száminfó és alapvető lejátszásvezérlők</string>
     <string name="player_grid_restore_preset">Előbeállítás visszaállítása</string>
     <string name="player_grid_layout_summary">%1$d oldal • %2$d widget</string>
-    <string name="player_grid_save_as">Mentés másként</string>
-    <string name="player_grid_save_layout_title">Elrendezés mentése</string>
     <string name="player_grid_rename_layout_title">Elrendezés átnevezése</string>
     <string name="player_grid_layout_name_hint">Elrendezés neve</string>
     <string name="player_grid_rename">Átnevezés</string>
     <string name="player_grid_duplicate">Duplikálás</string>
     <string name="player_grid_delete">Törlés</string>
-    <string name="player_grid_backup">Elrendezések biztonsági mentése</string>
-    <string name="player_grid_export_current">Jelenlegi elrendezés exportálása</string>
     <string name="player_grid_export_all">Összes elrendezés exportálása</string>
-    <string name="player_grid_import_layouts">Elrendezésmentés importálása</string>
     <string name="player_grid_import_short">Importálás</string>
     <string name="player_grid_export_short">Exportálás</string>
     <string name="player_grid_export_success">Elrendezésmentés exportálva</string>
@@ -748,7 +705,6 @@
     <string name="player_grid_import_success">%1$d elrendezés importálva</string>
     <string name="player_grid_import_failed">Érvénytelen elrendezésmentési fájl</string>
     <string name="player_grid_copy_suffix">%1$s (másolat)</string>
-    <string name="player_grid_custom_default_name">Egyéni</string>
     <string name="player_widget_cat_controls">Lejátszásvezérlők</string>
     <string name="player_widget_cat_media">Média és információ</string>
     <string name="player_widget_cat_panels">Panelek</string>

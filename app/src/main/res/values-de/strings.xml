@@ -31,9 +31,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">Name</string>
-    <string name="general_hours">Stunden</string>
-    <string name="general_minutes">Minuten</string>
-    <string name="general_unknown">Keine Informationen</string>
     <string name="general_station_count_msg">%1$d Sender</string>
     <string name="general_no_recordings">Bisher keine Aufnahmen.</string>
 
@@ -43,7 +40,6 @@
     <string name="error_unknown">Unbekannter Fehler</string>
     <string name="error_something_went_wrong">Es ist ein Fehler aufgetreten, bitte erneut versuchen.</string>
     <string name="error_station_not_found">Sender nicht gefunden</string>
-    <string name="error_invalid_url">Ungültige URL</string>
     <string name="error_cannot_open_website">Webseite kann nicht geöffnet werden</string>
     <string name="error_cannot_open_url">URL kann nicht geöffnet werden</string>
 
@@ -114,12 +110,9 @@
     <string name="settings_rate_review">Bewerten &amp; Rezensieren</string>
     <string name="settings_view_on_play_store">Im Google Play Store ansehen</string>
     <string name="settings_track_history_limit">Titel-Verlauf Begrenzung</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Hintergrund-Deckkraft</string>
-    <string name="settings_widget_transparency_subtitle">Passe die Deckkraft des Widgets auf dem Startbildschirm an</string>
     <string name="settings_widget_opacity_opaque">100% (Opak)</string>
     <string name="settings_widget_opacity_transparent">0% (Transparent)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">Systemstandard</string>
     <string name="settings_start_week_title">Erster Tag der Woche</string>
     <string name="settings_start_week_sunday">Sonntag</string>
@@ -217,7 +210,6 @@
         <item quantity="one">%1$d Datei konnte nicht gelesen werden</item>
         <item quantity="other">%1$d Dateien konnten nicht gelesen werden</item>
     </plurals>
-    <string name="settings_imported_skipped">Übersprungen: %1$d (bereits vorhanden)</string>
     <string name="settings_imported_updated">Aktualisiert: %1$d</string>
     <string name="settings_recording_section">Aufnahmen</string>
     <string name="settings_recording_time_format_title">Zeitformat in Dateinamen</string>
@@ -227,10 +219,6 @@
 
     <!-- Community Section -->
     <string name="settings_community_section">Community</string>
-    <string name="settings_community_telegram_title">Telegram Community</string>
-    <string name="settings_community_telegram_desc">Trete Diskussionen bei, erhalte Neuigkeiten &amp; teile Sender</string>
-    <string name="settings_community_reddit_title">Reddit Community</string>
-    <string name="settings_community_reddit_desc">Trete r/InternetRadioFolks bei</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
 
@@ -250,7 +238,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">Support</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">Spenden</string>
@@ -379,20 +366,13 @@
     <string name="edit_station_reset_message">Soll dieser Sender wirklich auf seinen ursprünglichen Zustand zurückgesetzt werden? Alle Änderungen gehen dabei verloren.</string>
     <string name="edit_station_overwrite_title">Überschreibe Metadaten?</string>
     <string name="edit_station_overwrite_message">Sollen die aktuellen Senderdetails mit den abgerufenen Metadaten ersetzt werden?</string>
-    <string name="edit_station_error_empty_url">Stream-URL kann nicht leer sein</string>
     <string name="edit_station_fields_reset_message">Originaldaten wiederhergestellt</string>
     <string name="edit_station_saved_message">Gespeichert</string>
     <string name="edit_station_cd_reset_to_original">Auf Originalzustand zurückgesetzt</string>
     <string name="edit_station_similar_stations">Ähnliche Sender</string>
     <string name="edit_station_custom">Individuell</string>
-    <string name="edit_station_error_empty_fields">Benötigte Felder können nicht leer sein</string>
-    <string name="edit_station_upload_save">Speichern &amp; Hochladen</string>
-    <string name="edit_station_upload_add">Hinzufügen &amp; Hochladen</string>
     <string name="edit_station_homepage_url_optional">Homepage-URL (Optional)</string>
     <string name="edit_station_create_tag">Tag hinzufügen: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Sender erfolgreich hochgeladen</string>
-    <string name="edit_station_upload_failed">Hochladen fehlgeschlagen: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Speichermodus umschalten</string>
     <string name="edit_station_cd_remove_language">Sprache entfernen</string>
     <string name="edit_station_cd_remove_tag">Tag entfernen</string>
     <string name="edit_station_refresh_metadata">Metadaten aktualisieren</string>
@@ -402,12 +382,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">Pufferung</string>
     <string name="player_no_track_data">Keine Titelinformationen</string>
-    <string name="player_station_info">Senderinformationen</string>
     <string name="player_label_tags">Tags</string>
     <string name="player_label_website">Internetseite</string>
     <string name="player_sleep_timer_title">Sleeptimer</string>
     <string name="player_turn_off_timer">Timer ausschalten</string>
-    <string name="player_set_sleep_timer">Sleeptimer einstellen</string>
     <string name="player_start_button">Start</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Der Timer endet in %1$d Minute.</item>
@@ -429,7 +407,6 @@
     <string name="player_cd_next">Nächster Sender</string>
     <string name="player_cd_toggle_favorite">Favorit umschalten</string>
     <string name="player_cd_collapse">Einklappen</string>
-    <string name="player_cd_homepage">Startseite</string>
     <string name="player_cd_record">Aufzeichnen</string>
     <string name="player_cd_copy_track_name">Titel kopieren</string>
     <string name="player_cd_search_youtube">Suche auf YouTube</string>
@@ -451,7 +428,6 @@
     <string name="player_cd_delay_lyrics">Songtext verzögern</string>
     <string name="player_cd_fast_forward_lyrics">Songtext vorverlegen</string>
     <string name="player_saved_songs">Gespeichert</string>
-    <string name="player_station_history">Verlauf</string>
     <string name="player_cd_star_track">Titel speichern</string>
     <string name="player_cd_unstar_track">Gespeicherten Titel entfernen</string>
     <string name="player_track_saved">In Titeln gespeichert</string>
@@ -463,7 +439,6 @@
     <string name="cast_connected_to">Verbunden mit</string>
     <string name="cast_to_device">Auf Gerät übertragen</string>
     <string name="cast_available_devices">Verfügbare Geräte</string>
-    <string name="cast_no_devices_found">Keine Geräte im Netzwerk gefunden.</string>
     <string name="cast_disconnect">Trennen</string>
     <string name="cast_close">Schließen</string>
 
@@ -536,10 +511,6 @@
         <!-- <item quantity="one">%1$d track</item> -->
         <item quantity="other">%1$d Titel</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d Minute</item>
-        <item quantity="other">%1$d Minuten</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d Song</item>
         <item quantity="other">%1$d Songs</item>
@@ -559,11 +530,9 @@
     <string name="auto_for_you">Für dich</string>
 
     <string name="more_options">Mehr Optionen</string>
-    <string name="nav_all_languages">Alle Sprachen</string>
     <string name="player_cd_stop">Stop</string>
 
     <string name="recordings_currently_recording">Aktive Aufnahmen</string>
-    <string name="recordings_saved">Gespeicherte Aufnahmen</string>
     <string name="action_stop_recording">Aufnahme beenden</string>
     <string name="recording_stopped_title">Aufnahme gestoppt</string>
     <string name="recording_stopped_message">Android hat die Aufnahme gestoppt. Was bisher aufgenommen wurde, wurde gespeichert.</string>
@@ -584,8 +553,6 @@
     <string name="lyrics_downloaded_success">Songtext erfolgreich gespeichert</string>
     <string name="lyrics_download_failed">Songtext konnten nicht gespeichert werden</string>
     <string name="lyrics_download">Songtext herunterladen</string>
-    <string name="lyrics_word">Wort</string>
-    <string name="lyrics_line">Zeile</string>
     <string name="lyrics_word_synced">Wort</string>
     <string name="lyrics_line_synced">Zeile</string>
     <string name="lyrics_plain">Unformatiert</string>
@@ -624,7 +591,6 @@
     <!-- Recording Playback -->
     <string name="recording_playback_channel_name">Aufnahme-Wiedergabe</string>
     <string name="recording_playback_channel_description">Benachrichtigungen bei Wiedergabe aufgezeichneter Sendungen</string>
-    <string name="recording_now_playing">Aufnahme wird wiedergegeben</string>
     <string name="recording_cd_go_to_recording">Zur original Aufnahme gehen</string>
     <string name="recording_cd_stop_playback">Wiedergabe stoppen</string>
     <string name="recording_speed">Wiedergabegeschwindigkeit</string>
@@ -657,7 +623,6 @@
     <!-- Equalizer -->
     <string name="settings_equalizer_title">Equalizer</string>
     <string name="settings_equalizer_off">Aus</string>
-    <string name="settings_equalizer_enabled">An</string>
     <string name="settings_equalizer_enable_label">Equalizer einschalten</string>
     <string name="settings_equalizer_enable_desc">Live-Radio und Audioaufnahmen gestalten</string>
     <string name="settings_equalizer_reset">Zurücksetzen</string>
@@ -685,7 +650,6 @@
     <string name="player_grid_customize">Layout anpassen</string>
     <string name="player_grid_done">Fertig</string>
     <string name="player_grid_cd_lock_layout">Layout sperren</string>
-    <string name="player_grid_reset">Zurücksetzen</string>
     <string name="player_grid_add_widget">Widget hinzufügen</string>
     <string name="player_grid_add_page">Seite hinzufügen</string>
     <string name="player_grid_remove_page">Seite entfernen</string>
@@ -760,9 +724,7 @@
     <string name="player_widget_speed">Wiedergabegeschwindigkeit</string>
     <string name="player_widget_go_to_recording">Zur Aufnahme wechseln</string>
     <string name="player_widget_note">Notiz</string>
-    <string name="player_widget_rewind_5s">5s zurück</string>
     <string name="player_widget_seek_bar">Wiedergabeleiste</string>
-    <string name="player_widget_forward_5s">5s vor</string>
     <string name="player_widget_loop">Wiederholen</string>
     <string name="player_widget_lyrics">Songtext</string>
     <string name="player_widget_track_history">Titelverlauf</string>
@@ -774,14 +736,10 @@
     <string name="player_widget_stacked_clock">Gestapelte Clock</string>
     <string name="player_widget_analog_clock">Analoge Uhr</string>
     <string name="player_widget_minimal_clock">Minimale Uhr</string>
-    <string name="player_widget_vinyl">Vinyl</string>
     <string name="player_widget_setting_clock_seconds">Sekunden anzeigen</string>
     <string name="player_widget_setting_clock_second_hand">Sekundenzeiger anzeigen</string>
     <string name="player_widget_setting_clock_date">Datum anzeigen</string>
-    <string name="player_widget_setting_tonearm">Tonarm anzeigen</string>
     <string name="player_widget_speakers">Lautsprecher</string>
-    <string name="player_widget_cassette">Kassette</string>
-    <string name="player_widget_cassette_preview_label">Mein Musikmix</string>
     <string name="player_widget_dancing_pet">Tanzendes Haustier</string>
     <string name="player_widget_pet_sleeping">Schlafende Katze</string>
     <string name="player_widget_pet_dancing">Tanzende Katze</string>
@@ -789,12 +747,9 @@
     <string name="player_widget_pet_action">Haustier</string>
     <string name="player_widget_setting_cabinet">Schrank</string>
     <string name="player_widget_setting_grille">Gitter anzeigen</string>
-    <string name="player_widget_setting_shell">Gehäuse</string>
     <string name="player_widget_setting_fur">Fellfarbe</string>
     <string name="player_widget_setting_material_wood">Holz</string>
     <string name="player_widget_setting_material_dark">Dunkel</string>
-    <string name="player_widget_setting_material_clear">Klar</string>
-    <string name="player_widget_setting_material_smoke">Rauch</string>
     <string name="player_widget_setting_material_theme">Thema</string>
     <string name="player_widget_setting_fur_orange">Orange</string>
     <string name="player_widget_setting_fur_gray">Grau</string>
@@ -811,17 +766,12 @@
     <string name="player_grid_preset_minimal_desc">Cover, Titel und grundlegende Wiedergabesteuerung</string>
     <string name="player_grid_restore_preset">Voreinstellung wiederherstellen</string>
     <string name="player_grid_layout_summary">%1$d Seiten • %2$d Widgets</string>
-    <string name="player_grid_save_as">Speichern unter</string>
-    <string name="player_grid_save_layout_title">Layout speichern</string>
     <string name="player_grid_rename_layout_title">Layout umbenennen</string>
     <string name="player_grid_layout_name_hint">Layoutname</string>
     <string name="player_grid_rename">Umbenennen</string>
     <string name="player_grid_duplicate">Duplizieren</string>
     <string name="player_grid_delete">Löschen</string>
-    <string name="player_grid_backup">Layout Sicherung</string>
-    <string name="player_grid_export_current">Aktuelles Layout exportieren</string>
     <string name="player_grid_export_all">Alle Layouts exportieren</string>
-    <string name="player_grid_import_layouts">Layout importieren</string>
     <string name="player_grid_import_short">Importieren</string>
     <string name="player_grid_export_short">Exportieren</string>
     <string name="player_grid_export_success">Layout exportiert</string>
@@ -829,7 +779,6 @@
     <string name="player_grid_import_success">%1$d Layout(s) importiert</string>
     <string name="player_grid_import_failed">Ungültige Layout-Sicherungsdatei</string>
     <string name="player_grid_copy_suffix">%1$s (Kopie)</string>
-    <string name="player_grid_custom_default_name">Benutzerdefiniert</string>
     <string name="player_widget_cat_controls">Wiedergabesteuerung</string>
     <string name="player_widget_cat_media">Medien &amp; Informationen</string>
     <string name="player_widget_cat_panels">Paneele/Bedienfelder</string>
@@ -925,7 +874,6 @@
     <string name="tv_email_send_code">Code senden</string>
     <string name="tv_email_code_message">Gib den 6 stelligenm Code ein der an %1$s gesendet wurde</string>
     <string name="link_tv_title">Mit TV verbinden</string>
-    <string name="link_tv_row_subtitle">Auf einem Fernseher mit dem angzeigten Code einloggen</string>
     <string name="link_tv_enter_message">Gib den auf dem Fernseher angezeigten Code ein.</string>
     <string name="link_tv_code_label">Code</string>
     <string name="link_tv_sign_in_first">Zuerst auf diesem Smartphone einloggen, dann kann der Fernseher denselben Account verwenden.</string>

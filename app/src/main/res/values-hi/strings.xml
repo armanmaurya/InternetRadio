@@ -29,9 +29,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">नाम</string>
-    <string name="general_hours">घंटे</string>
-    <string name="general_minutes">मिनट</string>
-    <string name="general_unknown">अज्ञात</string>
     <string name="general_station_count_msg">%1$d स्टेशन</string>
     <string name="general_no_recordings">अभी कोई रिकॉर्डिंग नहीं</string>
 
@@ -41,7 +38,6 @@
     <string name="error_unknown">अज्ञात त्रुटि</string>
     <string name="error_something_went_wrong">कुछ गलत हो गया। कृपया पुनः प्रयास करें।</string>
     <string name="error_station_not_found">स्टेशन नहीं मिला</string>
-    <string name="error_invalid_url">अमान्य URL</string>
     <string name="error_cannot_open_website">वेबसाइट नहीं खोली जा सकती</string>
     <string name="error_cannot_open_url">URL नहीं खोला जा सकता</string>
 
@@ -101,12 +97,9 @@
     <string name="settings_rate_review">रेट और रिव्यू करें</string>
     <string name="settings_view_on_play_store">Play Store पर देखें</string>
     <string name="settings_track_history_limit">ट्रैक इतिहास सीमा</string>
-    <string name="settings_widget_section">विजेट</string>
     <string name="settings_widget_transparency_title">पृष्ठभूमि अपारदर्शिता</string>
-    <string name="settings_widget_transparency_subtitle">होम स्क्रीन विजेट की पृष्ठभूमि अपारदर्शिता समायोजित करें</string>
     <string name="settings_widget_opacity_opaque">100% (अपारदर्शी)</string>
     <string name="settings_widget_opacity_transparent">0% (पारदर्शी)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">सिस्टम डिफ़ॉल्ट</string>
     <string name="settings_start_week_title">सप्ताह का आरंभ</string>
     <string name="settings_start_week_sunday">रविवार</string>
@@ -146,7 +139,6 @@
         <item quantity="one">%1$d फ़ाइल पढ़ने में विफल</item>
         <item quantity="other">%1$d फ़ाइलें पढ़ने में विफल</item>
     </plurals>
-    <string name="settings_imported_skipped">छोड़ा गया (पहले से मौजूद): %1$d</string>
     <string name="settings_imported_updated">अपडेट किया गया: %1$d</string>
     <string name="settings_schedule_section">शेड्यूल</string>
 
@@ -166,7 +158,6 @@
     <string name="about_cd_linkedin">लिंक्डइन</string>
     <string name="about_cd_github">गिटहब</string>
     <string name="about_cd_instagram">इंस्टाग्राम</string>
-    <string name="about_support">समर्थन</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">दान करें</string>
@@ -279,19 +270,12 @@
     <string name="edit_station_fields_reset_message">मूल डेटा पर रीसेट करें</string>
     <string name="edit_station_overwrite_title">मेटाडेटा बदलें?</string>
     <string name="edit_station_overwrite_message">क्या आप अपने वर्तमान स्टेशन विवरण को प्राप्त मेटाडेटा से बदलना चाहते हैं?</string>
-    <string name="edit_station_error_empty_url">स्ट्रीम URL खाली नहीं हो सकता</string>
     <string name="edit_station_saved_message">सहेजा गया</string>
     <string name="edit_station_cd_reset_to_original">मूल पर रीसेट करें</string>
     <string name="edit_station_similar_stations">समान स्टेशन</string>
     <string name="edit_station_custom">कस्टम</string>
-    <string name="edit_station_error_empty_fields">आवश्यक फ़ील्ड खाली नहीं हो सकते</string>
-    <string name="edit_station_upload_save">अपलोड और सहेजें</string>
-    <string name="edit_station_upload_add">अपलोड करें और जोड़ें</string>
     <string name="edit_station_homepage_url_optional">होमपेज URL (वैकल्पिक)</string>
     <string name="edit_station_create_tag">टैग बनाएँ: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">स्टेशन सफलतापूर्वक अपलोड हो गया</string>
-    <string name="edit_station_upload_failed">अपलोड विफल: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">सेव मोड टॉगल करें</string>
     <string name="edit_station_cd_remove_language">भाषा हटाएँ</string>
     <string name="edit_station_cd_remove_tag">टैग हटाएँ</string>
     <string name="edit_station_refresh_metadata">मेटाडेटा ताज़ा करें</string>
@@ -301,12 +285,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">बफ़रिंग...</string>
     <string name="player_no_track_data">कोई ट्रैक डेटा नहीं</string>
-    <string name="player_station_info">स्टेशन की जानकारी</string>
     <string name="player_label_tags">टैग</string>
     <string name="player_label_website">वेबसाइट</string>
     <string name="player_sleep_timer_title">स्लीप टाइमर</string>
     <string name="player_turn_off_timer">टाइमर बंद करें</string>
-    <string name="player_set_sleep_timer">स्लीप टाइमर सेट करें</string>
     <string name="player_start_button">शुरू करें</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">टाइमर %1$d मिनट में समाप्त होगा।</item>
@@ -328,7 +310,6 @@
     <string name="player_cd_next">अगला</string>
     <string name="player_cd_toggle_favorite">पसंदीदा टॉगल करें</string>
     <string name="player_cd_collapse">छोटा करें</string>
-    <string name="player_cd_homepage">होमपेज</string>
     <string name="player_cd_record">रिकॉर्ड</string>
     <string name="player_cd_copy_track_name">ट्रैक का नाम कॉपी करें</string>
     <string name="player_cd_search_youtube">यूट्यूब पर खोजें</string>
@@ -356,7 +337,6 @@
     <string name="cast_connected_to">से कनेक्ट है</string>
     <string name="cast_to_device">डिवाइस पर कास्ट करें</string>
     <string name="cast_available_devices">उपलब्ध डिवाइस</string>
-    <string name="cast_no_devices_found">नेटवर्क पर कोई डिवाइस नहीं मिला।</string>
     <string name="cast_disconnect">डिस्कनेक्ट करें</string>
     <string name="cast_close">बंद करें</string>
 
@@ -428,11 +408,9 @@
     <string name="auto_for_you">आपके लिए</string>
 
     <string name="more_options">अधिक विकल्प</string>
-    <string name="nav_all_languages">सभी भाषाएँ</string>
     <string name="player_cd_stop">रोकें</string>
 
     <string name="recordings_currently_recording">वर्तमान में रिकॉर्ड हो रहा है</string>
-    <string name="recordings_saved">सहेजी गई रिकॉर्डिंग</string>
     <string name="action_stop_recording">रिकॉर्डिंग रोकें</string>
     <string name="action_record_station">स्टेशन रिकॉर्ड करें</string>
     <string name="action_create_shortcut">शॉर्टकट बनाएँ</string>
@@ -470,10 +448,6 @@
     <string name="settings_time_format_12_hour">12-घंटे</string>
     <string name="settings_time_format_24_hour">24-घंटे</string>
     <string name="settings_community_section">कम्युनिटी</string>
-    <string name="settings_community_telegram_title">Telegram कम्युनिटी</string>
-    <string name="settings_community_telegram_desc">चर्चाओं में शामिल हों, अपडेट पाएँ और स्टेशन शेयर करें</string>
-    <string name="settings_community_reddit_title">Reddit कम्युनिटी</string>
-    <string name="settings_community_reddit_desc">r/InternetRadioFolks से जुड़ें</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="library_remove_title">%1$s को लाइब्रेरी से हटाएँ?</string>
@@ -489,7 +463,6 @@
     <string name="library_cd_lock_reordering">क्रम बदलना लॉक करें</string>
     <string name="library_cd_unlock_reordering">क्रम बदलना अनलॉक करें</string>
     <string name="player_saved_songs">सहेजे गए</string>
-    <string name="player_station_history">इतिहास</string>
     <string name="player_cd_star_track">ट्रैक सहेजें</string>
     <string name="player_cd_unstar_track">सहेजा गया ट्रैक हटाएँ</string>
     <string name="player_track_saved">ट्रैक में सहेजा गया</string>
@@ -501,10 +474,6 @@
     <plurals name="stations_count">
         <item quantity="one">%1$d स्टेशन</item>
         <item quantity="other">%1$d स्टेशन</item>
-    </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d मिनट</item>
-        <item quantity="other">%1$d मिनट</item>
     </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d गाना</item>
@@ -522,7 +491,6 @@
     <string name="shortcut_not_supported">लॉन्चर पिन किए गए शॉर्टकट को सपोर्ट नहीं करता</string>
     <string name="recording_playback_channel_name">रिकॉर्डिंग प्लेबैक</string>
     <string name="recording_playback_channel_description">रिकॉर्ड किया गया ऑडियो चलाने की सूचनाएँ</string>
-    <string name="recording_now_playing">रिकॉर्डिंग चल रही है</string>
     <string name="recording_cd_go_to_recording">मूल रिकॉर्डिंग पर जाएँ</string>
     <string name="recording_cd_stop_playback">प्लेबैक रोकें</string>
     <string name="recording_speed">प्लेबैक स्पीड</string>
@@ -618,8 +586,6 @@
     <string name="lyrics_downloaded_success">बोल सफलतापूर्वक सहेजे गए</string>
     <string name="lyrics_download_failed">बोल सहेजने में विफल</string>
     <string name="lyrics_download">बोल डाउनलोड करें</string>
-    <string name="lyrics_word">शब्द</string>
-    <string name="lyrics_line">पंक्ति</string>
     <string name="lyrics_word_synced">शब्द</string>
     <string name="lyrics_line_synced">पंक्ति</string>
     <string name="lyrics_plain">सादा</string>
@@ -641,7 +607,6 @@
     <!-- Equalizer -->
     <string name="settings_equalizer_title">इक्वलाइज़र</string>
     <string name="settings_equalizer_off">बंद</string>
-    <string name="settings_equalizer_enabled">चालू</string>
     <string name="settings_equalizer_enable_label">इक्वलाइज़र चालू करें</string>
     <string name="settings_equalizer_enable_desc">लाइव रेडियो और रिकॉर्डिंग ऑडियो को ट्यून करें</string>
     <string name="settings_equalizer_reset">रीसेट करें</string>

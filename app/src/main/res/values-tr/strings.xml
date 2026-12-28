@@ -26,9 +26,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">İsim</string>
-    <string name="general_hours">Saat</string>
-    <string name="general_minutes">Dakika</string>
-    <string name="general_unknown">Bilinmeyen</string>
     <string name="general_station_count_msg">%1$d istasyon</string>
     <string name="general_no_recordings">Henüz kayıt yok</string>
     <!-- ========================================== -->
@@ -37,7 +34,6 @@
     <string name="error_unknown">Bilinmeyen hata</string>
     <string name="error_something_went_wrong">Bir şeyler yanlış gitti. Lütfen tekrar deneyin.</string>
     <string name="error_station_not_found">İstasyon bulunamadı</string>
-    <string name="error_invalid_url">Geçersiz URL</string>
     <string name="error_cannot_open_website">Web sitesi açılamıyor</string>
     <string name="error_cannot_open_url">URL açılamıyor</string>
     <!-- ========================================== -->
@@ -165,12 +161,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">Ara belleğe alınıyor...</string>
     <string name="player_no_track_data">Parça verisi yok</string>
-    <string name="player_station_info">İstasyon Bilgisi</string>
     <string name="player_label_tags">Etiketler</string>
     <string name="player_label_website">Web Sitesi</string>
     <string name="player_sleep_timer_title">Uyku Zamanlayıcısı</string>
     <string name="player_turn_off_timer">Zamanlayıcıyı Kapat</string>
-    <string name="player_set_sleep_timer">Uyku Zamanlayıcısını Ayarla</string>
     <string name="player_start_button">Başlat</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Zamanlayıcı %1$s dakika içinde bitiyor.</item>
@@ -189,7 +183,6 @@
     <string name="player_cd_next">Sonraki</string>
     <string name="player_cd_toggle_favorite">Favoriyi Değiştir</string>
     <string name="player_cd_collapse">Daralt</string>
-    <string name="player_cd_homepage">Ana Sayfa</string>
     <string name="player_cd_record">Kaydet</string>
     <string name="player_cd_copy_track_name">Parça adını kopyala</string>
     <string name="player_cd_search_youtube">YouTube\'da ara</string>

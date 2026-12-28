@@ -55,13 +55,11 @@
     <string name="select_tags_cd_apply">Rakenda</string>
     <string name="select_tags_cd_remove_tag">Eemalda silt</string>
     <string name="select_tags_discard_changes">Kas loobud muudatustest?</string>
-    <string name="general_unknown">Pole teada</string>
     <string name="general_station_count_msg">%1$d veebiraadiojaama</string>
     <string name="general_no_recordings">Ühtegi salvestust veel ei leidu</string>
     <string name="error_unknown">Tundmatu viga</string>
     <string name="error_something_went_wrong">Midagi läks valesti. Palun proovi uuesti.</string>
     <string name="error_station_not_found">Veebiraadiojaama ei leidu</string>
-    <string name="error_invalid_url">Vigane võrguaadress</string>
     <string name="error_cannot_open_website">Veebisaidi avamine ei õnnestu</string>
     <string name="error_cannot_open_url">Võrguaadressi avamine ei õnnestu</string>
     <string name="settings_title">Seadistused</string>
@@ -140,12 +138,10 @@
     <string name="edit_station_fields_reset_message">Lähtesta algandmeteks</string>
     <string name="player_buffering">Puhverdan andmeid</string>
     <string name="player_no_track_data">Saate/loo kohta pole andmeid</string>
-    <string name="player_station_info">Veebiraadiojaama teave</string>
     <string name="player_label_tags">Sildid</string>
     <string name="player_label_website">Veebisait</string>
     <string name="player_sleep_timer_title">Unetaimer</string>
     <string name="player_turn_off_timer">Lülita taimer välja</string>
-    <string name="player_set_sleep_timer">Seadista unetaimer</string>
     <string name="player_start_button">Käivita</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Taimeeri töö lõppeb %1$d minuti möödumisel.</item>
@@ -156,8 +152,6 @@
     <string name="player_copied_to_clipboard">Kopeeritud lõikelauale</string>
     <string name="player_website_copied">Veebisait on kopeeritud</string>
     <string name="app_name">Internetiraadio</string>
-    <string name="general_hours">Tunnid</string>
-    <string name="general_minutes">Minutid</string>
     <string name="settings_rate_review">Hinda ja koosta arvustus</string>
     <string name="settings_track_history_limit">Saadete/lugude ajaloo ülempiir</string>
     <string name="settings_system_default">Süsteemi vaikeseadistus</string>
@@ -180,7 +174,6 @@
     <string name="player_cd_next">Järgmine</string>
     <string name="player_cd_toggle_favorite">Muuda olekut lemmikuna</string>
     <string name="player_cd_collapse">Ahenda vaadet</string>
-    <string name="player_cd_homepage">Avaleht</string>
     <string name="player_cd_record">Salvesta</string>
     <string name="player_cd_copy_track_name">Kopeeri saate/loo nimi</string>
     <string name="player_cd_search_youtube">Otsi YouTube\'ist</string>
@@ -196,7 +189,6 @@
     <string name="cast_connected_to">Ühendatud seadmega</string>
     <string name="cast_to_device">Ühenda seadmega</string>
     <string name="cast_available_devices">Saadaval seadmed</string>
-    <string name="cast_no_devices_found">Kohtvõrgus ei leidu sobivaid seadmeid.</string>
     <string name="cast_disconnect">Katkesta ühendus</string>
     <string name="cast_close">Sulge</string>
     <string name="action_retry">Proovi uuesti</string>
@@ -242,9 +234,6 @@
     <string name="edit_station_add_languages">Lisa keeli (kui soovid)</string>
     <string name="edit_station_add_tags">Lisa silte (kui soovid)</string>
     <string name="edit_station_similar_stations">Sarnased raadiojaamad</string>
-    <string name="edit_station_error_empty_fields">Nõutavad väljad ei saa jääda tühjaks</string>
-    <string name="edit_station_upload_save">Laadi üles ja salvesta</string>
-    <string name="edit_station_upload_add">Laadi üles ja lisa</string>
     <string name="edit_station_homepage_url_optional">Avalehe võrguaadress (kui tahad lisada)</string>
     <string name="edit_station_cd_remove_tag">Eemalda silt</string>
     <string name="edit_station_cd_remove_language">Eemalda keel</string>
@@ -265,7 +254,6 @@
         <item quantity="one">%1$d saade/lugu</item>
         <item quantity="other">%1$d saade/lugu</item>
     </plurals>
-    <string name="nav_all_languages">Kõik keeled</string>
     <string name="player_cd_stop">Lõpeta</string>
     <string name="settings_schedule_section">Ajastamised</string>
     <plurals name="settings_gradual_volume_seconds">
@@ -281,9 +269,6 @@
     <string name="edit_station_state_field">Osariik / piirkond (kui soovid)</string>
     <string name="edit_station_custom">Sinu seadistatud</string>
     <string name="edit_station_create_tag">Lisa silt: %1$s</string>
-    <string name="edit_station_uploaded_successfully">Raadiojaama üleslaadimine õnnestus</string>
-    <string name="edit_station_upload_failed">Üleslaadimine ei õnnestunud: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Lülita salvestusrežiim sisse/välja</string>
     <string name="player_cd_cast">Peegelda välisseadmesse</string>
     <string name="player_cd_delay_lyrics">Viivitus laulusõnade kuvamisel</string>
     <string name="player_cd_fast_forward_lyrics">Keri laulusõnade edasi</string>
@@ -303,9 +288,7 @@
     <string name="settings_pause_on_volume_zero_desc">Seadme helivaljuse summutamisel peata taasesitus</string>
     <string name="edit_station_overwrite_title">Kas kirjutame metateabe üle?</string>
     <string name="edit_station_overwrite_message">Kas soovid hetkel sisestatud raadiojaama teabe asendada allalaaditud metateabega?</string>
-    <string name="edit_station_error_empty_url">Voogedastuse võrguaadress ei tohi olla tühi</string>
     <string name="recordings_currently_recording">Hetkel salvestamas</string>
-    <string name="recordings_saved">Talletatud salvestised</string>
     <string name="action_stop_recording">Lõpeta salvestamine</string>
     <string name="lyrics_powered_by">Kasutusel on</string>
     <string name="action_record_station">Salvesta raadiojaama</string>
@@ -321,7 +304,6 @@
         <item quantity="one">%1$d faili lugemine ei õnnestunud</item>
         <item quantity="other">%1$d faili lugemine ei õnnestunud</item>
     </plurals>
-    <string name="settings_imported_skipped">Vahelejäetud (juba on olemas): %1$d</string>
     <string name="settings_imported_updated">Uuendatud: %1$d</string>
     <string name="schedule_listen_while_recording">Kuula salvestamise ajal</string>
     <string name="schedule_listen_while_recording_subtitle">Taustal salvestamise ajal võimalda kuulata ka voogedastust</string>
@@ -350,12 +332,9 @@
     <string name="settings_custom_color_cancel">Katkesta</string>
     <string name="settings_keep_screen_on_title">Hoia ekraan sisselülitatuna</string>
     <string name="settings_keep_screen_on_desc">Kui pleier on täisvaates, siis takista ekraani väljalülitamist</string>
-    <string name="settings_widget_section">Vidin</string>
     <string name="settings_widget_transparency_title">Tausta läbipaistmatus</string>
-    <string name="settings_widget_transparency_subtitle">Kohenda avalehe vidina tausta läbipaistamtust</string>
     <string name="settings_widget_opacity_opaque">100% (läbipaistmatu)</string>
     <string name="settings_widget_opacity_transparent">0% (läbipaistev)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_preview_title">Internetiraadio</string>
     <string name="widget_preview_artist">Hetkel esitamisel</string>
     <string name="widget_description">Kiire ligipääs raadiokuulamisele ja juhtnuppudele</string>
@@ -369,7 +348,6 @@
     <string name="settings_show_station_thumbnails_desc">Jaamade logod loendites ja pleieris</string>
     <string name="settings_update_section">Uuendus</string>
     <string name="settings_view_on_play_store">Vaata Play Store\'is</string>
-    <string name="about_support">Kasutajatugi</string>
     <string name="about_github_sponsors">Sponsorid GitHubis</string>
     <string name="about_buy_me_a_coffee">Osta mulle tass kohvi</string>
     <string name="settings_donate_section">Toeta meid rahaliselt</string>
@@ -387,17 +365,12 @@
     <string name="schedule_delete_confirmation">Kas oled kindel, et soovid ajastamise kustutada?</string>
     <string name="shortcut_not_supported">Sinu käivitaja ei toeta viidete/linkide esiletõstmise võimalust</string>
     <string name="settings_community_section">Kogukond</string>
-    <string name="settings_community_telegram_title">Kogukond Telegramis</string>
-    <string name="settings_community_telegram_desc">Liitu aruteludega, jälgi uuendusi ja jaga veebiraadiojaamu</string>
-    <string name="settings_community_reddit_title">Kogukond Redditis</string>
-    <string name="settings_community_reddit_desc">Liitu r/InternetRadioFolks alamredditiga</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="recording_reconnecting">Ühendan uuesti…</string>
     <string name="recording_notification_reconnecting">Ühendus on katkenud, proovin uuesti… • %1$s</string>
     <string name="recording_playback_channel_name">Salvestuse esitus</string>
     <string name="recording_playback_channel_description">Salvestatud heli esituse teavitused</string>
-    <string name="recording_now_playing">Hetkel esitamisel salvestus</string>
     <string name="recording_cd_go_to_recording">Mine algse salvestuse juurde</string>
     <string name="recording_cd_stop_playback">Lõpeta esitus</string>
     <string name="recording_speed">Esituse kiirus</string>
@@ -409,15 +382,10 @@
     <string name="settings_volume_boost_warning_desc" formatted="false">Helivaljuse võimendamist tavalisest sajast protsendist kõrgemale toimib tarkvaraliselt (kuni 200%). See võib põhjustada helimoonutusi, klippimist, aga ka kahjustada tundlikku kuulmist või helisüsteeme. Sa kasutad seda võimalust omal vastutusel.</string>
     <string name="settings_volume_boost_warning_confirm">Võta kasutusele</string>
     <string name="player_saved_songs">Salvestatud</string>
-    <string name="player_station_history">Ajalugu</string>
     <string name="player_cd_star_track">Salvesta saade/lugu</string>
     <string name="player_cd_unstar_track">Eemalda salvestatud saade/lugu</string>
     <string name="player_track_saved">Salvestatud saadete/lugude kausta</string>
     <string name="player_track_removed">Eemaldatud salvestatud saadete/lugude kaustast</string>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minut</item>
-        <item quantity="other">%1$d minutit</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d lugu</item>
         <item quantity="other">%1$d lugu</item>
@@ -530,8 +498,6 @@
     <string name="lyrics_downloaded_success">Laulusõnade salvestamine õnnestus</string>
     <string name="lyrics_download_failed">Laulusõnade salvestamine ei õnnestunud</string>
     <string name="lyrics_download">Laadi laulusõnad alla</string>
-    <string name="lyrics_word">Sõna</string>
-    <string name="lyrics_line">Rida</string>
     <string name="lyrics_word_synced">Sõna</string>
     <string name="lyrics_line_synced">Rida</string>
     <string name="lyrics_plain">Tavaline</string>
@@ -565,7 +531,6 @@
     <string name="import_cd_playing">Esitamisel</string>
     <string name="settings_equalizer_title">Ekvalaiser</string>
     <string name="settings_equalizer_off">Pole kasutusel</string>
-    <string name="settings_equalizer_enabled">Kasutusel</string>
     <string name="settings_equalizer_enable_label">Võta ekvalaiser kasutusele</string>
     <string name="settings_equalizer_enable_desc">Võid tuunida raadio ja salvestuse heli</string>
     <string name="settings_equalizer_reset">Lähtesta</string>
@@ -586,7 +551,6 @@
     <string name="equalizer_preset_custom">Sinu loodud helimuster</string>
     <string name="player_grid_customize">Kohenda paigutust</string>
     <string name="player_grid_done">Valmis</string>
-    <string name="player_grid_reset">Lähtesta</string>
     <string name="player_grid_add_widget">Lisa vidin</string>
     <string name="player_grid_add_page">Lisa leht</string>
     <string name="player_grid_remove_page">Eemalda leht</string>
@@ -611,9 +575,7 @@
     <string name="player_widget_speed">Esituse kiirus</string>
     <string name="player_widget_go_to_recording">Vaata salvestist</string>
     <string name="player_widget_note">Märge</string>
-    <string name="player_widget_rewind_5s">Keri tagasi 5 sek</string>
     <string name="player_widget_seek_bar">Kerimisriba</string>
-    <string name="player_widget_forward_5s">Keri edasi 5 sek</string>
     <string name="player_widget_loop">Korda</string>
     <string name="player_widget_lyrics">Laulusõnad</string>
     <string name="player_widget_track_history">Lugude ajalugu</string>
@@ -630,17 +592,12 @@
     <string name="player_grid_preset_minimal_desc">Kaanepilt, heliriba/lugu ja põhilised juhtunupud</string>
     <string name="player_grid_restore_preset">Taasta eelseadistused</string>
     <string name="player_grid_layout_summary">%1$d leht(e) • %2$d vidin(at)</string>
-    <string name="player_grid_save_as">Salvesta kui</string>
-    <string name="player_grid_save_layout_title">Salvesta paigutus</string>
     <string name="player_grid_rename_layout_title">Muuda paigutuse nime</string>
     <string name="player_grid_layout_name_hint">Paigutuse nimi</string>
     <string name="player_grid_rename">Muuda nime</string>
     <string name="player_grid_duplicate">Tee koopia</string>
     <string name="player_grid_delete">Kustuta</string>
-    <string name="player_grid_backup">Paigutuste varundus</string>
-    <string name="player_grid_export_current">Ekspordi praegune paigutus</string>
     <string name="player_grid_export_all">Ekspordi kõik paigutused</string>
-    <string name="player_grid_import_layouts">Impordi paigutuse varukoopia</string>
     <string name="player_grid_import_short">Impordi</string>
     <string name="player_grid_export_short">Ekspordi</string>
     <string name="player_grid_export_success">Paigutuse varukoopia on eksporditud</string>
@@ -648,7 +605,6 @@
     <string name="player_grid_import_success">%1$d paigutus(t) on imporditud</string>
     <string name="player_grid_import_failed">Vigane varukoopiafail</string>
     <string name="player_grid_copy_suffix">%1$s (koopia)</string>
-    <string name="player_grid_custom_default_name">Kohendatud</string>
     <string name="import_keep_all_plays_desc">Suurendab salvestatava ajaloo kirjete arvu: %1$d → %2$d. Vastasel juhul salvestatakse jaama kohta vaid %1$d viimast lugu.</string>
     <string name="player_widget_mode_switcher">Režiimide vahetaja</string>
     <string name="equalizer_cd_band_slider">%1$s Hz sagedusriba võimendus</string>
@@ -718,14 +674,10 @@
     <string name="player_widget_stacked_clock">Kihiline kell</string>
     <string name="player_widget_analog_clock">Sihverplaadiga kell</string>
     <string name="player_widget_minimal_clock">Napp kell</string>
-    <string name="player_widget_vinyl">Vinüülplaat</string>
     <string name="player_widget_setting_clock_seconds">Näita sekundeid</string>
     <string name="player_widget_setting_clock_second_hand">Näita teist seierit</string>
     <string name="player_widget_setting_clock_date">Näita kuupäeva</string>
-    <string name="player_widget_setting_tonearm">Näita helikäppa</string>
     <string name="player_widget_speakers">Kõlarid</string>
-    <string name="player_widget_cassette">Kassett</string>
-    <string name="player_widget_cassette_preview_label">Minu mixtape</string>
     <string name="player_widget_dancing_pet">Tantsiv lemmikloom</string>
     <string name="player_widget_pet_sleeping">Uinuv kass</string>
     <string name="player_widget_pet_dancing">Tantsiv kass</string>
@@ -733,12 +685,9 @@
     <string name="player_widget_pet_action">Lemmikloom</string>
     <string name="player_widget_setting_cabinet">Kabinett</string>
     <string name="player_widget_setting_grille">Näita radiaatorivõret</string>
-    <string name="player_widget_setting_shell">Kest</string>
     <string name="player_widget_setting_fur">Karva värv</string>
     <string name="player_widget_setting_material_wood">Puit</string>
     <string name="player_widget_setting_material_dark">Tume</string>
-    <string name="player_widget_setting_material_clear">Selge</string>
-    <string name="player_widget_setting_material_smoke">Suitsune</string>
     <string name="player_widget_setting_material_theme">Kujundus</string>
     <string name="player_widget_setting_fur_orange">Oranž</string>
     <string name="player_widget_setting_fur_gray">Hall</string>
@@ -848,7 +797,6 @@
     <string name="tv_email_send_code">Saada kood</string>
     <string name="tv_email_code_message">Sisesta 6-kohaline kood, mille saatsime aadressile %1$s</string>
     <string name="link_tv_title">Seo teler</string>
-    <string name="link_tv_row_subtitle">Logi teleris sisse seal kuvatava koodiga</string>
     <string name="link_tv_enter_message">Sisesta teleris kuvatav kood.</string>
     <string name="link_tv_code_label">Kood</string>
     <string name="link_tv_sign_in_first">Logi esmalt sisse selles telefonis, seejärel saab teler kasutada sama kontot.</string>

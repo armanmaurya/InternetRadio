@@ -18,15 +18,11 @@
     <string name="cd_clear_search">Limpar pesquisa</string>
     <string name="cd_delete">Apagar</string>
     <string name="general_name">Nome</string>
-    <string name="general_hours">Horas</string>
-    <string name="general_minutes">Minutos</string>
-    <string name="general_unknown">Desconhecido</string>
     <string name="general_station_count_msg">%1$d rádios</string>
     <string name="general_no_recordings">Não há gravações ainda</string>
     <string name="error_unknown">Erro desconhecido</string>
     <string name="error_something_went_wrong">Alguma coisa deu errado. Por favor, tente de novo.</string>
     <string name="error_station_not_found">Radio não encontrada</string>
-    <string name="error_invalid_url">URL inválida</string>
     <string name="error_cannot_open_website">Não foi possível abrir o site</string>
     <string name="error_cannot_open_url">Não foi possível abrir URL</string>
     <string name="settings_title">Configurações</string>
@@ -92,12 +88,9 @@
     <string name="settings_rate_review">Avaliar e comentar</string>
     <string name="settings_view_on_play_store">Ver na Play Store</string>
     <string name="settings_track_history_limit">Limite do histórico de faixas</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Opacidade do fundo</string>
-    <string name="settings_widget_transparency_subtitle">Ajustar a opacidade do fundo do widget na tela inicial</string>
     <string name="settings_widget_opacity_opaque">100% (Opaco)</string>
     <string name="settings_widget_opacity_transparent">0% (Transparente)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">Padrão do sistema</string>
     <string name="settings_start_week_title">Início da semana</string>
     <string name="settings_start_week_sunday">Domingo</string>
@@ -133,7 +126,6 @@
         <item quantity="one">Falha ao ler %1$d arquivo</item>
         <item quantity="other">Falha ao ler %1$d arquivos</item>
     </plurals>
-    <string name="settings_imported_skipped">Ignoradas (já existentes): %1$d</string>
     <string name="settings_imported_updated">Atualizadas: %1$d</string>
     <string name="settings_recording_section">Gravação</string>
     <string name="settings_recording_time_format_title">Formato de hora nos nomes de arquivo</string>
@@ -141,10 +133,6 @@
     <string name="settings_time_format_24_hour">24 horas</string>
     <string name="settings_schedule_section">Agendamentos</string>
     <string name="settings_community_section">Comunidade</string>
-    <string name="settings_community_telegram_title">Comunidade no Telegram</string>
-    <string name="settings_community_telegram_desc">Participe das conversas, receba novidades e compartilhe estações</string>
-    <string name="settings_community_reddit_title">Comunidade no Reddit</string>
-    <string name="settings_community_reddit_desc">Entre no r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="about_title">Sobre</string>
@@ -160,7 +148,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">Apoio</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">Doar</string>
@@ -265,30 +252,21 @@
     <string name="edit_station_fields_reset_message">Redefinido para os dados originais</string>
     <string name="edit_station_overwrite_title">Substituir metadados?</string>
     <string name="edit_station_overwrite_message">Deseja substituir os detalhes atuais da estação pelos metadados obtidos?</string>
-    <string name="edit_station_error_empty_url">A URL do stream não pode ficar vazia</string>
     <string name="edit_station_saved_message">Salvo</string>
     <string name="edit_station_cd_reset_to_original">Redefinir para o original</string>
     <string name="edit_station_similar_stations">Estações semelhantes</string>
     <string name="edit_station_custom">Personalizado</string>
-    <string name="edit_station_error_empty_fields">Os campos obrigatórios não podem ficar vazios</string>
-    <string name="edit_station_upload_save">Enviar e salvar</string>
-    <string name="edit_station_upload_add">Enviar e adicionar</string>
     <string name="edit_station_homepage_url_optional">URL da página inicial (opcional)</string>
     <string name="edit_station_create_tag">Criar tag: “%1$s”</string>
-    <string name="edit_station_uploaded_successfully">Estação enviada com sucesso</string>
-    <string name="edit_station_upload_failed">Falha no envio: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Alternar modo de salvamento</string>
     <string name="edit_station_cd_remove_language">Remover idioma</string>
     <string name="edit_station_cd_remove_tag">Remover tag</string>
     <string name="edit_station_refresh_metadata">Atualizar metadados</string>
     <string name="player_buffering">Carregando</string>
     <string name="player_no_track_data">Sem dados da faixa</string>
-    <string name="player_station_info">Informações da estação</string>
     <string name="player_label_tags">Tags</string>
     <string name="player_label_website">Site</string>
     <string name="player_sleep_timer_title">Timer de desligamento</string>
     <string name="player_turn_off_timer">Desligar timer</string>
-    <string name="player_set_sleep_timer">Definir timer de desligamento</string>
     <string name="player_start_button">Iniciar</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">O timer termina em %1$d minuto.</item>
@@ -310,7 +288,6 @@
     <string name="player_cd_next">Próxima</string>
     <string name="player_cd_toggle_favorite">Alternar favorito</string>
     <string name="player_cd_collapse">Recolher</string>
-    <string name="player_cd_homepage">Página inicial</string>
     <string name="player_cd_record">Gravar</string>
     <string name="player_cd_copy_track_name">Copiar nome da faixa</string>
     <string name="player_cd_search_youtube">Pesquisar no YouTube</string>
@@ -332,7 +309,6 @@
     <string name="player_cd_delay_lyrics">Atrasar letra</string>
     <string name="player_cd_fast_forward_lyrics">Adiantar letra</string>
     <string name="player_saved_songs">Salvas</string>
-    <string name="player_station_history">Histórico</string>
     <string name="player_cd_star_track">Salvar faixa</string>
     <string name="player_cd_unstar_track">Remover faixa salva</string>
     <string name="player_track_saved">Salva nas faixas</string>
@@ -340,7 +316,6 @@
     <string name="cast_connected_to">Conectado a</string>
     <string name="cast_to_device">Transmitir para dispositivo</string>
     <string name="cast_available_devices">Dispositivos disponíveis</string>
-    <string name="cast_no_devices_found">Nenhum dispositivo encontrado na rede.</string>
     <string name="cast_disconnect">Desconectar</string>
     <string name="cast_close">Fechar</string>
     <string name="update_new_available">Nova atualização disponível</string>
@@ -406,10 +381,6 @@
         <item quantity="one">%1$d faixa</item>
         <item quantity="other">%1$d faixas</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minuto</item>
-        <item quantity="other">%1$d minutos</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d música</item>
         <item quantity="other">%1$d músicas</item>
@@ -424,10 +395,8 @@
     <string name="schedule_keep_playback_subtitle">Se desativado, a reprodução para quando a gravação terminar</string>
     <string name="auto_for_you">Para você</string>
     <string name="more_options">Mais opções</string>
-    <string name="nav_all_languages">Todos os idiomas</string>
     <string name="player_cd_stop">Parar</string>
     <string name="recordings_currently_recording">Gravando agora</string>
-    <string name="recordings_saved">Gravações salvas</string>
     <string name="action_stop_recording">Parar gravação</string>
     <string name="recording_reconnecting">Reconectando…</string>
     <string name="recording_notification_reconnecting">Conexão perdida, tentando novamente… • %1$s</string>
@@ -451,7 +420,6 @@
     <string name="settings_widget_appearance_title">Aparência do widget</string>
     <string name="recording_playback_channel_name">Reprodução de gravações</string>
     <string name="recording_playback_channel_description">Notificações ao tocar áudio gravado</string>
-    <string name="recording_now_playing">Tocando gravação</string>
     <string name="recording_cd_go_to_recording">Ir para a gravação original</string>
     <string name="recording_cd_stop_playback">Parar reprodução</string>
     <string name="recording_speed">Velocidade de reprodução</string>
@@ -547,8 +515,6 @@
     <string name="lyrics_downloaded_success">Letra salva com sucesso</string>
     <string name="lyrics_download_failed">Falha ao salvar a letra</string>
     <string name="lyrics_download">Baixar letra</string>
-    <string name="lyrics_word">Palavra</string>
-    <string name="lyrics_line">Linha</string>
     <string name="lyrics_word_synced">Palavra</string>
     <string name="lyrics_line_synced">Linha</string>
     <string name="lyrics_plain">Simples</string>
@@ -570,7 +536,6 @@
     <!-- Equalizer -->
     <string name="settings_equalizer_title">Equalizador</string>
     <string name="settings_equalizer_off">Desligado</string>
-    <string name="settings_equalizer_enabled">Ativado</string>
     <string name="settings_equalizer_enable_label">Ativar equalizador</string>
     <string name="settings_equalizer_enable_desc">Ajustar o áudio de rádios ao vivo e gravações</string>
     <string name="settings_equalizer_reset">Redefinir</string>
@@ -597,7 +562,6 @@
     <string name="settings_show_station_name_in_title_desc">Adiciona o nome da estação ao título da faixa no Android Auto, na tela de bloqueio e nas notificações</string>
     <string name="player_grid_customize">Personalizar layout</string>
     <string name="player_grid_done">Concluído</string>
-    <string name="player_grid_reset">Redefinir</string>
     <string name="player_grid_add_widget">Adicionar widget</string>
     <string name="player_grid_add_page">Adicionar página</string>
     <string name="player_grid_remove_page">Remover página</string>
@@ -672,9 +636,7 @@
     <string name="player_widget_speed">Velocidade de reprodução</string>
     <string name="player_widget_go_to_recording">Ir para a gravação</string>
     <string name="player_widget_note">Nota</string>
-    <string name="player_widget_rewind_5s">Retroceder 5s</string>
     <string name="player_widget_seek_bar">Barra de progresso</string>
-    <string name="player_widget_forward_5s">Avançar 5s</string>
     <string name="player_widget_loop">Repetir</string>
     <string name="player_widget_lyrics">Letras</string>
     <string name="player_widget_track_history">Histórico de faixas</string>
@@ -692,17 +654,12 @@
     <string name="player_grid_preset_minimal_desc">Capa, faixa e controles essenciais de reprodução</string>
     <string name="player_grid_restore_preset">Restaurar predefinição</string>
     <string name="player_grid_layout_summary">%1$d páginas • %2$d widgets</string>
-    <string name="player_grid_save_as">Salvar como</string>
-    <string name="player_grid_save_layout_title">Salvar layout</string>
     <string name="player_grid_rename_layout_title">Renomear layout</string>
     <string name="player_grid_layout_name_hint">Nome do layout</string>
     <string name="player_grid_rename">Renomear</string>
     <string name="player_grid_duplicate">Duplicar</string>
     <string name="player_grid_delete">Excluir</string>
-    <string name="player_grid_backup">Backup de layouts</string>
-    <string name="player_grid_export_current">Exportar layout atual</string>
     <string name="player_grid_export_all">Exportar todos os layouts</string>
-    <string name="player_grid_import_layouts">Importar backup de layouts</string>
     <string name="player_grid_import_short">Importar</string>
     <string name="player_grid_export_short">Exportar</string>
     <string name="player_grid_export_success">Backup de layouts exportado</string>
@@ -710,7 +667,6 @@
     <string name="player_grid_import_success">%1$d layout(s) importado(s)</string>
     <string name="player_grid_import_failed">Arquivo de backup de layouts inválido</string>
     <string name="player_grid_copy_suffix">%1$s (Cópia)</string>
-    <string name="player_grid_custom_default_name">Personalizado</string>
     <string name="player_widget_cat_controls">Controles de reprodução</string>
     <string name="player_widget_cat_media">Mídia e informações</string>
     <string name="player_widget_cat_panels">Painéis</string>

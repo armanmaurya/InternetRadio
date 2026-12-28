@@ -18,15 +18,11 @@
     <string name="cd_clear_search">Очистить поиск</string>
     <string name="cd_delete">Удалить</string>
     <string name="general_name">Название</string>
-    <string name="general_hours">Часы</string>
-    <string name="general_minutes">Минуты</string>
-    <string name="general_unknown">Неизвестно</string>
     <string name="general_station_count_msg">%1$d радиостанции</string>
     <string name="general_no_recordings">Нет записей</string>
     <string name="error_unknown">Неизвестная ошибка</string>
     <string name="error_something_went_wrong">Что-то пошло не так. Попробуйте позже.</string>
     <string name="error_station_not_found">Радиостанция не найдена</string>
-    <string name="error_invalid_url">Неверная ссылка</string>
     <string name="error_cannot_open_website">Невозможно открыть сайт</string>
     <string name="error_cannot_open_url">Невозможно перейти по ссылке</string>
     <string name="settings_title">Настройки</string>
@@ -169,20 +165,14 @@
     <string name="edit_station_fields_reset_message">Восстановить исходные данные</string>
     <string name="edit_station_overwrite_title">Перезаписать данные?</string>
     <string name="edit_station_overwrite_message">Заменить текущие данные о станции на полученные из сети?</string>
-    <string name="edit_station_error_empty_url">Ссылка станции не может быть пустой</string>
     <string name="edit_station_saved_message">Сохранённые</string>
     <string name="edit_station_cd_reset_to_original">Очистить изменения</string>
     <string name="edit_station_similar_stations">Похожие станции</string>
     <string name="edit_station_custom">Своё</string>
-    <string name="edit_station_error_empty_fields">Заполните обязательные поля</string>
-    <string name="edit_station_upload_save">Загрузить и сохранить</string>
-    <string name="edit_station_upload_add">Загрузить и добавить</string>
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
     <string name="edit_station_create_tag">Создать тег для \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Станция загружена успешно</string>
-    <string name="edit_station_upload_failed">Загрузка не удалась: %1$s</string>
     <string name="edit_station_cd_remove_language">Удалить язык</string>
     <string name="edit_station_cd_remove_tag">Удалить тег</string>
     <string name="edit_station_refresh_metadata">Обновить данные</string>
@@ -202,7 +192,6 @@
     <string name="player_cd_next">Следующий</string>
     <string name="player_cd_toggle_favorite">Добавить в избранное</string>
     <string name="player_cd_collapse">Свернуть</string>
-    <string name="player_cd_homepage">Домашная страница</string>
     <string name="player_cd_record">Записать</string>
     <string name="player_cd_copy_track_name">Скопировать название трека</string>
     <string name="player_cd_search_youtube">Поиск на YouTube</string>
@@ -224,7 +213,6 @@
     <string name="cast_connected_to">Подключено к</string>
     <string name="cast_to_device">Вывод на устройство</string>
     <string name="cast_available_devices">Доступные устройства</string>
-    <string name="cast_no_devices_found">Устройства в сети не найдены.</string>
     <string name="cast_disconnect">Отключить</string>
     <string name="cast_close">Закрыть</string>
     <string name="update_new_available">Обновление доступно</string>
@@ -284,7 +272,6 @@
     <string name="schedule_keep_playback_subtitle">Воспроизведение останавливается по окончании записи</string>
     <string name="auto_for_you">Для вас</string>
     <string name="more_options">Расширенные настройки</string>
-    <string name="nav_all_languages">Все языки</string>
     <string name="player_cd_stop">Стоп</string>
     <string name="settings_schedule_section">Расписания</string>
     <string name="settings_gradual_volume">Плавная регулировка громкости</string>
@@ -297,7 +284,6 @@
     <string name="settings_gradual_volume_enabled">%1$s затухание</string>
     <string name="settings_gradual_volume_disabled">Выключить</string>
     <string name="recordings_currently_recording">Идёт запись</string>
-    <string name="recordings_saved">Сохранённые записи</string>
     <string name="action_stop_recording">Остановить запись</string>
     <string name="action_record_station">Запись станции</string>
     <string name="lyrics_powered_by">Текст предоставлен</string>
@@ -305,14 +291,11 @@
     <string name="home_clicks">Запуски</string>
     <string name="home_trend">Актуальные</string>
     <string name="edit_station_homepage_url_optional">Адрес сайта (необязательно)</string>
-    <string name="edit_station_cd_toggle_save_mode">Режим экономии</string>
     <string name="player_no_track_data">Нет данных о треке</string>
-    <string name="player_station_info">Данные о станции</string>
     <string name="player_label_tags">Теги</string>
     <string name="player_label_website">Сайт</string>
     <string name="player_sleep_timer_title">Таймер сна</string>
     <string name="player_turn_off_timer">Выключить таймер</string>
-    <string name="player_set_sleep_timer">Установить таймер сна</string>
     <string name="player_start_button">Старт</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Таймер истечёт через %1$d минуту.</item>
@@ -337,7 +320,6 @@
         <item quantity="many">Не удалось открыть %1$d файлов</item>
         <item quantity="other">Не удалось открыть %1$d файлов</item>
     </plurals>
-    <string name="settings_imported_skipped">Пропущено (уже существует): %1$d</string>
     <string name="settings_imported_updated">Обновлено: %1$d</string>
     <string name="schedule_listen_while_recording">Слушать во время записи</string>
     <string name="schedule_listen_while_recording_subtitle">Слушать станцию во время фоновой записи</string>
@@ -370,12 +352,9 @@
     <string name="settings_custom_color_cancel">Отменить</string>
     <string name="settings_keep_screen_on_title">Не гасить экран</string>
     <string name="settings_keep_screen_on_desc">Не отключать экран в развёрнутом режиме</string>
-    <string name="settings_widget_section">Виджет</string>
     <string name="settings_widget_transparency_title">Непрозрачность фона</string>
-    <string name="settings_widget_transparency_subtitle">Настроить непрозрачность фона виджета</string>
     <string name="settings_widget_opacity_opaque">100% (непрозрачный)</string>
     <string name="settings_widget_opacity_transparent">0% (прозрачный)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="widget_configure_title">Настройка виджета</string>
     <string name="widget_configure_apply">Применить</string>
     <string name="widget_configure_preview">Предпросмотр</string>
@@ -385,7 +364,6 @@
     <string name="settings_show_station_thumbnails_desc">Обложка станции в списке и плеере</string>
     <string name="settings_update_section">Обновить</string>
     <string name="settings_view_on_play_store">Страница в Play Store</string>
-    <string name="about_support">Поддержать</string>
     <string name="about_github_sponsors">Спонсоры на GitHub</string>
     <string name="about_buy_me_a_coffee">Подарить кофеёк</string>
     <string name="settings_donate_section">Донат</string>
@@ -413,10 +391,6 @@
     <string name="settings_time_format_12_hour">12-часовой</string>
     <string name="settings_time_format_24_hour">24-часовой</string>
     <string name="settings_community_section">Сообщество</string>
-    <string name="settings_community_telegram_title">Сообщество в Telegram</string>
-    <string name="settings_community_telegram_desc">Участвуйте в обсуждениях, получайте новости и делитесь радиостанциями</string>
-    <string name="settings_community_reddit_title">Сообщество в Reddit</string>
-    <string name="settings_community_reddit_desc">Присоединяйтесь к r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="library_remove_title">Удалить %1$s из библиотеки?</string>
@@ -434,7 +408,6 @@
     <string name="library_cd_lock_reordering">Заблокировать сортировку</string>
     <string name="library_cd_unlock_reordering">Разблокировать сортировку</string>
     <string name="player_saved_songs">Сохранённые</string>
-    <string name="player_station_history">История</string>
     <string name="player_cd_star_track">Сохранить трек</string>
     <string name="player_cd_unstar_track">Удалить сохранённый трек</string>
     <string name="player_track_saved">Сохранено в треки</string>
@@ -448,12 +421,6 @@
         <item quantity="few">%1$d радиостанции</item>
         <item quantity="many">%1$d радиостанций</item>
         <item quantity="other">%1$d радиостанций</item>
-    </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d минута</item>
-        <item quantity="few">%1$d минуты</item>
-        <item quantity="many">%1$d минут</item>
-        <item quantity="other">%1$d минут</item>
     </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d песня</item>
@@ -473,7 +440,6 @@
     <string name="shortcut_not_supported">Лаунчер не поддерживает закреплённые ярлыки</string>
     <string name="recording_playback_channel_name">Воспроизведение записей</string>
     <string name="recording_playback_channel_description">Уведомления при воспроизведении записанного аудио</string>
-    <string name="recording_now_playing">Воспроизводится запись</string>
     <string name="recording_cd_go_to_recording">Перейти к исходной записи</string>
     <string name="recording_cd_stop_playback">Остановить воспроизведение</string>
     <string name="recording_speed">Скорость воспроизведения</string>
@@ -567,8 +533,6 @@
     <string name="lyrics_downloaded_success">Текст песни сохранён</string>
     <string name="lyrics_download_failed">Не удалось сохранить текст песни</string>
     <string name="lyrics_download">Скачать текст</string>
-    <string name="lyrics_word">По словам</string>
-    <string name="lyrics_line">По строкам</string>
     <string name="lyrics_word_synced">По словам</string>
     <string name="lyrics_line_synced">По строкам</string>
     <string name="lyrics_plain">Обычный</string>
@@ -601,7 +565,6 @@
     <string name="recording_file_copied">Имя файла скопировано</string>
     <string name="settings_equalizer_title">Эквалайзер</string>
     <string name="settings_equalizer_off">Выкл.</string>
-    <string name="settings_equalizer_enabled">Включён</string>
     <string name="settings_equalizer_enable_label">Включить эквалайзер</string>
     <string name="settings_equalizer_enable_desc">Настройка звука радио и записей</string>
     <string name="settings_equalizer_reset">Сбросить</string>
@@ -626,7 +589,6 @@
     <string name="equalizer_cd_band_slider">Усиление полосы %1$s Гц</string>
     <string name="player_grid_customize">Настроить макет</string>
     <string name="player_grid_done">Готово</string>
-    <string name="player_grid_reset">Сбросить</string>
     <string name="player_grid_add_widget">Добавить виджет</string>
     <string name="player_grid_add_page">Добавить страницу</string>
     <string name="player_grid_remove_page">Удалить страницу</string>
@@ -701,9 +663,7 @@
     <string name="player_widget_speed">Скорость воспроизведения</string>
     <string name="player_widget_go_to_recording">Перейти к записи</string>
     <string name="player_widget_note">Заметка</string>
-    <string name="player_widget_rewind_5s">Назад на 5 с</string>
     <string name="player_widget_seek_bar">Полоса перемотки</string>
-    <string name="player_widget_forward_5s">Вперёд на 5 с</string>
     <string name="player_widget_loop">Повтор</string>
     <string name="player_widget_lyrics">Текст песни</string>
     <string name="player_widget_track_history">История треков</string>
@@ -721,17 +681,12 @@
     <string name="player_grid_preset_minimal_desc">Обложка, трек и основные элементы управления</string>
     <string name="player_grid_restore_preset">Восстановить пресет</string>
     <string name="player_grid_layout_summary">Страниц: %1$d • Виджетов: %2$d</string>
-    <string name="player_grid_save_as">Сохранить как</string>
-    <string name="player_grid_save_layout_title">Сохранить макет</string>
     <string name="player_grid_rename_layout_title">Переименовать макет</string>
     <string name="player_grid_layout_name_hint">Название макета</string>
     <string name="player_grid_rename">Переименовать</string>
     <string name="player_grid_duplicate">Дублировать</string>
     <string name="player_grid_delete">Удалить</string>
-    <string name="player_grid_backup">Резервная копия макетов</string>
-    <string name="player_grid_export_current">Экспортировать текущий макет</string>
     <string name="player_grid_export_all">Экспортировать все макеты</string>
-    <string name="player_grid_import_layouts">Импортировать резервную копию</string>
     <string name="player_grid_import_short">Импорт</string>
     <string name="player_grid_export_short">Экспорт</string>
     <string name="player_grid_export_success">Резервная копия макетов экспортирована</string>
@@ -739,7 +694,6 @@
     <string name="player_grid_import_success">Импортировано макетов: %1$d</string>
     <string name="player_grid_import_failed">Недопустимый файл резервной копии макетов</string>
     <string name="player_grid_copy_suffix">%1$s (копия)</string>
-    <string name="player_grid_custom_default_name">Пользовательский</string>
     <string name="player_widget_cat_controls">Управление воспроизведением</string>
     <string name="player_widget_cat_media">Медиа и информация</string>
     <string name="player_widget_cat_panels">Панели</string>

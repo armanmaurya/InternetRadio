@@ -31,9 +31,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">名称</string>
-    <string name="general_hours">小时</string>
-    <string name="general_minutes">分钟</string>
-    <string name="general_unknown">未知</string>
     <string name="general_station_count_msg">%1$d 个电台</string>
     <string name="general_no_recordings">暂无录音</string>
 
@@ -43,7 +40,6 @@
     <string name="error_unknown">未知错误</string>
     <string name="error_something_went_wrong">出了点问题，请重试。</string>
     <string name="error_station_not_found">未找到电台</string>
-    <string name="error_invalid_url">无效的 URL</string>
     <string name="error_cannot_open_website">无法打开网站</string>
     <string name="error_cannot_open_url">无法打开 URL</string>
 
@@ -112,12 +108,9 @@
     <string name="settings_rate_review">评分和评价</string>
     <string name="settings_view_on_play_store">在 Play 商店中查看</string>
     <string name="settings_track_history_limit">曲目历史记录上限</string>
-    <string name="settings_widget_section">小部件</string>
     <string name="settings_widget_transparency_title">背景不透明度</string>
-    <string name="settings_widget_transparency_subtitle">调整主屏幕小部件的背景不透明度</string>
     <string name="settings_widget_opacity_opaque">100%（不透明）</string>
     <string name="settings_widget_opacity_transparent">0%（透明）</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">跟随系统</string>
     <string name="settings_start_week_title">每周起始日</string>
     <string name="settings_start_week_sunday">星期日</string>
@@ -208,7 +201,6 @@
     <plurals name="settings_imported_failed">
         <item quantity="other">%1$d 个文件读取失败</item>
     </plurals>
-    <string name="settings_imported_skipped">已跳过（已存在）：%1$d</string>
     <string name="settings_imported_updated">已更新：%1$d</string>
     <string name="settings_recording_section">录音</string>
     <string name="settings_recording_time_format_title">文件名中的时间格式</string>
@@ -218,10 +210,6 @@
 
     <!-- Community Section -->
     <string name="settings_community_section">社区</string>
-    <string name="settings_community_telegram_title">Telegram 社区</string>
-    <string name="settings_community_telegram_desc">参与讨论、获取更新并分享电台</string>
-    <string name="settings_community_reddit_title">Reddit 社区</string>
-    <string name="settings_community_reddit_desc">加入 r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
 
@@ -241,7 +229,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">支持</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">捐赠</string>
@@ -365,19 +352,12 @@
     <string name="edit_station_fields_reset_message">已重置为原始数据</string>
     <string name="edit_station_overwrite_title">覆盖元数据？</string>
     <string name="edit_station_overwrite_message">要用获取到的元数据替换当前的电台信息吗？</string>
-    <string name="edit_station_error_empty_url">流媒体 URL 不能为空</string>
     <string name="edit_station_saved_message">已保存</string>
     <string name="edit_station_cd_reset_to_original">重置为原始数据</string>
     <string name="edit_station_similar_stations">相似电台</string>
     <string name="edit_station_custom">自定义</string>
-    <string name="edit_station_error_empty_fields">必填字段不能为空</string>
-    <string name="edit_station_upload_save">上传并保存</string>
-    <string name="edit_station_upload_add">上传并添加</string>
     <string name="edit_station_homepage_url_optional">主页 URL（可选）</string>
     <string name="edit_station_create_tag">创建标签：“%1$s”</string>
-    <string name="edit_station_uploaded_successfully">电台上传成功</string>
-    <string name="edit_station_upload_failed">上传失败：%1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">切换保存模式</string>
     <string name="edit_station_cd_remove_language">移除语言</string>
     <string name="edit_station_cd_remove_tag">移除标签</string>
     <string name="edit_station_refresh_metadata">刷新元数据</string>
@@ -387,12 +367,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">正在缓冲</string>
     <string name="player_no_track_data">无曲目信息</string>
-    <string name="player_station_info">电台信息</string>
     <string name="player_label_tags">标签</string>
     <string name="player_label_website">网站</string>
     <string name="player_sleep_timer_title">睡眠定时器</string>
     <string name="player_turn_off_timer">关闭定时器</string>
-    <string name="player_set_sleep_timer">设置睡眠定时器</string>
     <string name="player_start_button">开始</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="other">定时器将在 %1$d 分钟后结束。</item>
@@ -413,7 +391,6 @@
     <string name="player_cd_next">下一个</string>
     <string name="player_cd_toggle_favorite">切换收藏</string>
     <string name="player_cd_collapse">收起</string>
-    <string name="player_cd_homepage">主页</string>
     <string name="player_cd_record">录音</string>
     <string name="player_cd_copy_track_name">复制曲目名称</string>
     <string name="player_cd_search_youtube">在 YouTube 上搜索</string>
@@ -435,7 +412,6 @@
     <string name="player_cd_delay_lyrics">延后歌词</string>
     <string name="player_cd_fast_forward_lyrics">提前歌词</string>
     <string name="player_saved_songs">已保存</string>
-    <string name="player_station_history">历史记录</string>
     <string name="player_cd_star_track">保存曲目</string>
     <string name="player_cd_unstar_track">移除已保存的曲目</string>
     <string name="player_track_saved">已保存到曲目</string>
@@ -447,7 +423,6 @@
     <string name="cast_connected_to">已连接到</string>
     <string name="cast_to_device">投放到设备</string>
     <string name="cast_available_devices">可用设备</string>
-    <string name="cast_no_devices_found">在网络中未找到设备。</string>
     <string name="cast_disconnect">断开连接</string>
     <string name="cast_close">关闭</string>
 
@@ -515,9 +490,6 @@
     <plurals name="tracks_count">
         <item quantity="other">%1$d 首曲目</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="other">%1$d 分钟</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="other">%1$d 首歌曲</item>
     </plurals>
@@ -536,11 +508,9 @@
     <string name="auto_for_you">为您推荐</string>
 
     <string name="more_options">更多选项</string>
-    <string name="nav_all_languages">所有语言</string>
     <string name="player_cd_stop">停止</string>
 
     <string name="recordings_currently_recording">正在录音</string>
-    <string name="recordings_saved">已保存的录音</string>
     <string name="action_stop_recording">停止录音</string>
     <string name="recording_reconnecting">正在重新连接…</string>
     <string name="recording_notification_reconnecting">连接已断开，正在重试… • %1$s</string>
@@ -551,8 +521,6 @@
     <string name="lyrics_downloaded_success">歌词已成功保存</string>
     <string name="lyrics_download_failed">保存歌词失败</string>
     <string name="lyrics_download">下载歌词</string>
-    <string name="lyrics_word">逐字</string>
-    <string name="lyrics_line">逐行</string>
     <string name="lyrics_word_synced">逐字</string>
     <string name="lyrics_line_synced">逐行</string>
     <string name="lyrics_plain">纯文本</string>
@@ -591,7 +559,6 @@
     <!-- Recording Playback -->
     <string name="recording_playback_channel_name">录音播放</string>
     <string name="recording_playback_channel_description">播放录音时的通知</string>
-    <string name="recording_now_playing">正在播放录音</string>
     <string name="recording_cd_go_to_recording">前往原始录音</string>
     <string name="recording_cd_stop_playback">停止播放</string>
     <string name="recording_speed">播放速度</string>
@@ -624,7 +591,6 @@
     <!-- Equalizer -->
     <string name="settings_equalizer_title">均衡器</string>
     <string name="settings_equalizer_off">关闭</string>
-    <string name="settings_equalizer_enabled">已启用</string>
     <string name="settings_equalizer_enable_label">启用均衡器</string>
     <string name="settings_equalizer_enable_desc">调节在线广播和录音的音频效果</string>
     <string name="settings_equalizer_reset">重置</string>
@@ -651,7 +617,6 @@
     <string name="settings_show_station_name_in_title_desc">在 Android Auto、锁屏和通知中将电台名称附加到曲目标题后</string>
     <string name="player_grid_customize">自定义布局</string>
     <string name="player_grid_done">完成</string>
-    <string name="player_grid_reset">重置</string>
     <string name="player_grid_add_widget">添加小部件</string>
     <string name="player_grid_add_page">添加页面</string>
     <string name="player_grid_remove_page">移除页面</string>
@@ -726,9 +691,7 @@
     <string name="player_widget_speed">播放速度</string>
     <string name="player_widget_go_to_recording">转到录音</string>
     <string name="player_widget_note">备注</string>
-    <string name="player_widget_rewind_5s">快退 5 秒</string>
     <string name="player_widget_seek_bar">进度条</string>
-    <string name="player_widget_forward_5s">快进 5 秒</string>
     <string name="player_widget_loop">循环</string>
     <string name="player_widget_lyrics">歌词</string>
     <string name="player_widget_track_history">曲目历史</string>
@@ -746,17 +709,12 @@
     <string name="player_grid_preset_minimal_desc">封面、曲目和基本播放控件</string>
     <string name="player_grid_restore_preset">恢复预设</string>
     <string name="player_grid_layout_summary">%1$d 个页面 • %2$d 个小部件</string>
-    <string name="player_grid_save_as">另存为</string>
-    <string name="player_grid_save_layout_title">保存布局</string>
     <string name="player_grid_rename_layout_title">重命名布局</string>
     <string name="player_grid_layout_name_hint">布局名称</string>
     <string name="player_grid_rename">重命名</string>
     <string name="player_grid_duplicate">复制</string>
     <string name="player_grid_delete">删除</string>
-    <string name="player_grid_backup">布局备份</string>
-    <string name="player_grid_export_current">导出当前布局</string>
     <string name="player_grid_export_all">导出所有布局</string>
-    <string name="player_grid_import_layouts">导入布局备份</string>
     <string name="player_grid_import_short">导入</string>
     <string name="player_grid_export_short">导出</string>
     <string name="player_grid_export_success">布局备份已导出</string>
@@ -764,7 +722,6 @@
     <string name="player_grid_import_success">已导入 %1$d 个布局</string>
     <string name="player_grid_import_failed">无效的布局备份文件</string>
     <string name="player_grid_copy_suffix">%1$s（副本）</string>
-    <string name="player_grid_custom_default_name">自定义</string>
     <string name="player_widget_cat_controls">播放控件</string>
     <string name="player_widget_cat_media">媒体与信息</string>
     <string name="player_widget_cat_panels">面板</string>

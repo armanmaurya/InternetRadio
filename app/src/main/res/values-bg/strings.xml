@@ -20,15 +20,11 @@
     <string name="cd_clear_search">Изчистване на търсенето</string>
     <string name="cd_delete">Изтриване</string>
     <string name="general_name">Име</string>
-    <string name="general_hours">Часове</string>
-    <string name="general_minutes">Минути</string>
-    <string name="general_unknown">Неизвестно</string>
     <string name="general_station_count_msg">%1$d радиостанции</string>
     <string name="general_no_recordings">Все още няма записи</string>
     <string name="error_unknown">Неизвестна грешка</string>
     <string name="error_something_went_wrong">Възникна проблем. Моля, опитайте отново.</string>
     <string name="error_station_not_found">Радиостанцията не е намерена</string>
-    <string name="error_invalid_url">Невалиден URL адрес</string>
     <string name="error_cannot_open_website">Уебсайтът не може да бъде отворен</string>
     <string name="error_cannot_open_url">URL адресът не може да бъде отворен</string>
     <string name="settings_title">Настройки</string>
@@ -95,12 +91,9 @@
     <string name="settings_rate_review">Оценка и отзив</string>
     <string name="settings_view_on_play_store">Вижте в Play Store</string>
     <string name="settings_track_history_limit">Лимит на историята на композициите</string>
-    <string name="settings_widget_section">Уиджет</string>
     <string name="settings_widget_transparency_title">Непрозрачност на фона</string>
-    <string name="settings_widget_transparency_subtitle">Регулиране на непрозрачността на фона на уиджета на началния екран</string>
     <string name="settings_widget_opacity_opaque">100% (непрозрачен)</string>
     <string name="settings_widget_opacity_transparent">0% (прозрачен)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">Системна настройка</string>
     <string name="settings_start_week_title">Начало на седмицата</string>
     <string name="settings_start_week_sunday">Неделя</string>
@@ -168,7 +161,6 @@
     <string name="import_source_radiodroid_ext">.m3u, .m3u8</string>
     <string name="settings_imported">Импортирани: %1$d</string>
     <string name="settings_imported_empty">Няма промени — всички радиостанции вече съществуват</string>
-    <string name="settings_imported_skipped">Пропуснати (вече съществуват): %1$d</string>
     <string name="settings_imported_updated">Актуализирани: %1$d</string>
     <string name="settings_recording_section">Записване</string>
     <string name="settings_recording_time_format_title">Формат на часа в имената на файловете</string>
@@ -176,10 +168,6 @@
     <string name="settings_time_format_24_hour">24-часов</string>
     <string name="settings_schedule_section">Графици</string>
     <string name="settings_community_section">Общност</string>
-    <string name="settings_community_telegram_title">Общност в Telegram</string>
-    <string name="settings_community_telegram_desc">Присъединете се към дискусиите, получавайте новини и споделяйте радиостанции</string>
-    <string name="settings_community_reddit_title">Общност в Reddit</string>
-    <string name="settings_community_reddit_desc">Присъединете се към r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="about_title">Информация</string>
@@ -195,7 +183,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">Подкрепа</string>
     <string name="about_github_sponsors">Спонсори в GitHub</string>
     <string name="about_buy_me_a_coffee">Почерпете ме с кафе</string>
     <string name="settings_donate_section">Дарения</string>
@@ -293,30 +280,21 @@
     <string name="edit_station_fields_reset_message">Възстановяване на първоначалните данни</string>
     <string name="edit_station_overwrite_title">Замяна на метаданните?</string>
     <string name="edit_station_overwrite_message">Искате ли да замените текущите данни за радиостанцията с извлечените метаданни?</string>
-    <string name="edit_station_error_empty_url">URL адресът на потока не може да бъде празен</string>
     <string name="edit_station_saved_message">Запазено</string>
     <string name="edit_station_cd_reset_to_original">Възстановяване на оригиналното</string>
     <string name="edit_station_similar_stations">Подобни радиостанции</string>
     <string name="edit_station_custom">Персонализирано</string>
-    <string name="edit_station_error_empty_fields">Задължителните полета не могат да бъдат празни</string>
-    <string name="edit_station_upload_save">Качване и запазване</string>
-    <string name="edit_station_upload_add">Качване и добавяне</string>
     <string name="edit_station_homepage_url_optional">URL адрес на началната страница (по избор)</string>
     <string name="edit_station_create_tag">Създаване на етикет: „%1$s“</string>
-    <string name="edit_station_uploaded_successfully">Радиостанцията е качена успешно</string>
-    <string name="edit_station_upload_failed">Качването не бе успешно: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Превключване на режима за запазване</string>
     <string name="edit_station_cd_remove_language">Премахване на език</string>
     <string name="edit_station_cd_remove_tag">Премахване на етикет</string>
     <string name="edit_station_refresh_metadata">Обновяване на метаданните</string>
     <string name="player_buffering">Буфериране</string>
     <string name="player_no_track_data">Няма данни за композицията</string>
-    <string name="player_station_info">Информация за радиостанцията</string>
     <string name="player_label_tags">Етикети</string>
     <string name="player_label_website">Уебсайт</string>
     <string name="player_sleep_timer_title">Таймер за заспиване</string>
     <string name="player_turn_off_timer">Изключване на таймера</string>
-    <string name="player_set_sleep_timer">Задаване на таймер за заспиване</string>
     <string name="player_start_button">Старт</string>
     <string name="player_timer_min">%1$d мин</string>
     <string name="player_recording_saved">Записът е запазен!</string>
@@ -334,7 +312,6 @@
     <string name="player_cd_next">Следващ</string>
     <string name="player_cd_toggle_favorite">Превключване на любимите</string>
     <string name="player_cd_collapse">Свиване</string>
-    <string name="player_cd_homepage">Начална страница</string>
     <string name="player_cd_record">Запис</string>
     <string name="player_cd_copy_track_name">Копиране на името на композицията</string>
     <string name="player_cd_search_youtube">Търсене в YouTube</string>
@@ -356,7 +333,6 @@
     <string name="player_cd_delay_lyrics">Забавяне на текста</string>
     <string name="player_cd_fast_forward_lyrics">Ускоряване на текста</string>
     <string name="player_saved_songs">Запазени</string>
-    <string name="player_station_history">История</string>
     <string name="player_cd_star_track">Добавяне на композицията в любими</string>
     <string name="player_cd_unstar_track">Премахване на композицията от любимите</string>
     <string name="player_track_saved">Композицията е добавена в запазените</string>
@@ -364,7 +340,6 @@
     <string name="cast_connected_to">Свързано с</string>
     <string name="cast_to_device">Предаване към устройство</string>
     <string name="cast_available_devices">Налични устройства</string>
-    <string name="cast_no_devices_found">В мрежата не са намерени устройства.</string>
     <string name="cast_disconnect">Прекъсване на връзката</string>
     <string name="cast_close">Затваряне</string>
     <string name="update_new_available">Налична е нова актуализация</string>
@@ -424,10 +399,8 @@
     <string name="schedule_keep_playback_subtitle">Ако е изключено, възпроизвеждането спира след края на записа</string>
     <string name="auto_for_you">За вас</string>
     <string name="more_options">Още опции</string>
-    <string name="nav_all_languages">Всички езици</string>
     <string name="player_cd_stop">Спиране</string>
     <string name="recordings_currently_recording">В момента се записва</string>
-    <string name="recordings_saved">Запазени записи</string>
     <string name="action_stop_recording">Спиране на записа</string>
     <string name="recording_reconnecting">Повторно свързване…</string>
     <string name="recording_notification_reconnecting">Връзката е прекъсната, нов опит… • %1$s</string>
@@ -438,8 +411,6 @@
     <string name="lyrics_downloaded_success">Текстът е запазен успешно</string>
     <string name="lyrics_download_failed">Неуспешно запазване на текста</string>
     <string name="lyrics_download">Изтегляне на текста</string>
-    <string name="lyrics_word">Дума</string>
-    <string name="lyrics_line">Ред</string>
     <string name="lyrics_word_synced">Дума</string>
     <string name="lyrics_line_synced">Ред</string>
     <string name="lyrics_plain">Обикновен</string>
@@ -473,7 +444,6 @@
     <string name="settings_widget_appearance_title">Външен вид на уиджета</string>
     <string name="recording_playback_channel_name">Възпроизвеждане на записи</string>
     <string name="recording_playback_channel_description">Известия при възпроизвеждане на записан звук</string>
-    <string name="recording_now_playing">Възпроизвежда се запис</string>
     <string name="recording_cd_go_to_recording">Към оригиналния запис</string>
     <string name="recording_cd_stop_playback">Спиране на възпроизвеждането</string>
     <string name="recording_speed">Скорост на възпроизвеждане</string>
@@ -504,7 +474,6 @@
     <string name="recording_file_copied">Името на файла е копирано</string>
     <string name="settings_equalizer_title">Еквалайзер</string>
     <string name="settings_equalizer_off">Изключен</string>
-    <string name="settings_equalizer_enabled">Включен</string>
     <string name="settings_equalizer_enable_label">Включване на еквалайзера</string>
     <string name="settings_equalizer_enable_desc">Настройване на звука при радио и записи</string>
     <string name="settings_equalizer_reset">Нулиране</string>
@@ -529,7 +498,6 @@
     <string name="equalizer_cd_band_slider">Усилване на честотната лента %1$s Hz</string>
     <string name="player_grid_customize">Персонализиране на оформлението</string>
     <string name="player_grid_done">Готово</string>
-    <string name="player_grid_reset">Нулиране</string>
     <string name="player_grid_add_widget">Добавяне на уиджет</string>
     <string name="player_grid_add_page">Добавяне на страница</string>
     <string name="player_grid_remove_page">Премахване на страница</string>
@@ -604,9 +572,7 @@
     <string name="player_widget_speed">Скорост на възпроизвеждане</string>
     <string name="player_widget_go_to_recording">Към записа</string>
     <string name="player_widget_note">Бележка</string>
-    <string name="player_widget_rewind_5s">Превъртане назад с 5 сек</string>
     <string name="player_widget_seek_bar">Лента за позицията</string>
-    <string name="player_widget_forward_5s">Превъртане напред с 5 сек</string>
     <string name="player_widget_loop">Повтаряне</string>
     <string name="player_widget_lyrics">Текстове</string>
     <string name="player_widget_track_history">История на композициите</string>
@@ -624,17 +590,12 @@
     <string name="player_grid_preset_minimal_desc">Обложка, композиция и основни контроли за възпроизвеждане</string>
     <string name="player_grid_restore_preset">Възстановяване на предварителната настройка</string>
     <string name="player_grid_layout_summary">%1$d страници • %2$d уиджета</string>
-    <string name="player_grid_save_as">Запазване като</string>
-    <string name="player_grid_save_layout_title">Запазване на оформлението</string>
     <string name="player_grid_rename_layout_title">Преименуване на оформлението</string>
     <string name="player_grid_layout_name_hint">Име на оформлението</string>
     <string name="player_grid_rename">Преименуване</string>
     <string name="player_grid_duplicate">Дублиране</string>
     <string name="player_grid_delete">Изтриване</string>
-    <string name="player_grid_backup">Архив на оформлението</string>
-    <string name="player_grid_export_current">Изнасяне на текущото оформление</string>
     <string name="player_grid_export_all">Изнасяне на всички оформления</string>
-    <string name="player_grid_import_layouts">Внасяне на архив с оформления</string>
     <string name="player_grid_import_short">Внасяне</string>
     <string name="player_grid_export_short">Изнасяне</string>
     <string name="player_grid_export_success">Архивът на оформлението е изнесен успешно</string>
@@ -642,7 +603,6 @@
     <string name="player_grid_import_success">Импортирани оформления: %1$d</string>
     <string name="player_grid_import_failed">Невалиден архивен файл с оформления</string>
     <string name="player_grid_copy_suffix">%1$s (копие)</string>
-    <string name="player_grid_custom_default_name">Персонализирано</string>
     <string name="player_widget_cat_controls">Контроли за възпроизвеждане</string>
     <string name="player_widget_cat_media">Медия и информация</string>
     <string name="player_widget_cat_panels">Панели</string>
@@ -702,10 +662,6 @@
         <item quantity="one">%1$d композиция</item>
         <item quantity="other">%1$d композиции</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d минута</item>
-        <item quantity="other">%1$d минути</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d песен</item>
         <item quantity="other">%1$d песни</item>
@@ -718,14 +674,10 @@
     <string name="player_widget_stacked_clock">Многоредов часовник</string>
     <string name="player_widget_analog_clock">Аналогов часовник</string>
     <string name="player_widget_minimal_clock">Изчистен часовник</string>
-    <string name="player_widget_vinyl">Винилова плоча</string>
     <string name="player_widget_setting_clock_seconds">Показване на секундите</string>
     <string name="player_widget_setting_clock_second_hand">Показване на секундната стрелка</string>
     <string name="player_widget_setting_clock_date">Показване на датата</string>
-    <string name="player_widget_setting_tonearm">Показване на рамото</string>
     <string name="player_widget_speakers">Високоговорители</string>
-    <string name="player_widget_cassette">Касета</string>
-    <string name="player_widget_cassette_preview_label">Моят микстейп</string>
     <string name="player_widget_dancing_pet">Танцуващ любимец</string>
     <string name="player_widget_pet_sleeping">Заспала котка</string>
     <string name="player_widget_pet_dancing">Танцуваща котка</string>
@@ -733,12 +685,9 @@
     <string name="player_widget_pet_action">Любимец</string>
     <string name="player_widget_setting_cabinet">Корпус</string>
     <string name="player_widget_setting_grille">Показване на решетката</string>
-    <string name="player_widget_setting_shell">Корпус</string>
     <string name="player_widget_setting_fur">Цвят на козината</string>
     <string name="player_widget_setting_material_wood">Дърво</string>
     <string name="player_widget_setting_material_dark">Тъмен</string>
-    <string name="player_widget_setting_material_clear">Прозрачен</string>
-    <string name="player_widget_setting_material_smoke">Опушен</string>
     <string name="player_widget_setting_material_theme">Тема</string>
     <string name="player_widget_setting_fur_orange">Оранжев</string>
     <string name="player_widget_setting_fur_gray">Сив</string>
@@ -834,7 +783,6 @@
     <string name="tv_email_send_code">Изпращане на код</string>
     <string name="tv_email_code_message">Въведете 6-цифрения код, изпратен на %1$s</string>
     <string name="link_tv_title">Свързване на телевизор</string>
-    <string name="link_tv_row_subtitle">Влезте на телевизор чрез показания на него код</string>
     <string name="link_tv_enter_message">Въведете кода, показан на телевизора.</string>
     <string name="link_tv_code_label">Код</string>
     <string name="link_tv_sign_in_first">Първо влезте от този телефон, след което телевизорът ще може да използва същия профил.</string>

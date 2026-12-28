@@ -17,15 +17,11 @@
     <string name="cd_search">Căutare</string>
     <string name="cd_clear_search">Șterge căutarea</string>
     <string name="general_name">Nume</string>
-    <string name="general_hours">ore</string>
-    <string name="general_minutes">minute</string>
-    <string name="general_unknown">Necunoscut</string>
     <string name="general_station_count_msg">%1$d posturi</string>
     <string name="general_no_recordings">Nu există încă înregistrări</string>
     <string name="error_unknown">Eroare necunoscută</string>
     <string name="error_something_went_wrong">Ceva a mers prost. Încearcă din nou.</string>
     <string name="error_station_not_found">Postul nu a fost găsit</string>
-    <string name="error_invalid_url">URL nevalid</string>
     <string name="error_cannot_open_website">Nu se poate deschide site-ul web</string>
     <string name="error_cannot_open_url">URL-ul nu poate fi deschis</string>
     <string name="settings_title">Setări</string>
@@ -139,12 +135,10 @@
     <string name="edit_station_cd_reset_to_original">Resetează la valorile originale</string>
     <string name="player_buffering">Tamponare</string>
     <string name="player_no_track_data">Fără date despre piesă</string>
-    <string name="player_station_info">Informații post</string>
     <string name="player_label_tags">Etichete</string>
     <string name="player_label_website">Pagina web</string>
     <string name="player_sleep_timer_title">Temporizator</string>
     <string name="player_turn_off_timer">Oprește temporizatorul</string>
-    <string name="player_set_sleep_timer">Setează temporizatorul</string>
     <string name="player_start_button">Pornește</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Temporizatorul se va opri într-un minut.</item>
@@ -165,7 +159,6 @@
     <string name="player_cd_next">Următoarea</string>
     <string name="player_cd_toggle_favorite">Comutare Favorit</string>
     <string name="player_cd_collapse">Restrânge</string>
-    <string name="player_cd_homepage">Pagina principală</string>
     <string name="player_cd_record">Înregistrare</string>
     <string name="player_cd_copy_track_name">Copiază numele piesei</string>
     <string name="player_cd_search_youtube">Caută pe YouTube</string>
@@ -179,7 +172,6 @@
     <string name="cast_connected_to">Conectat la</string>
     <string name="cast_to_device">Distribuire pe dispozitiv</string>
     <string name="cast_available_devices">Dispozitive disponibile</string>
-    <string name="cast_no_devices_found">Nu s-au găsit dispozitive în rețea.</string>
     <string name="cast_disconnect">Deconectare</string>
     <string name="cast_close">Închide</string>
     <string name="action_retry">Reîncearcă</string>
@@ -215,14 +207,8 @@
     <string name="edit_station_add_tags">Adaugă etichete (opțional)</string>
     <string name="edit_station_similar_stations">Posturi similare</string>
     <string name="edit_station_custom">Personalizat</string>
-    <string name="edit_station_error_empty_fields">Câmpurile necesare nu pot fi goale</string>
-    <string name="edit_station_upload_save">Încarcă și salvează</string>
-    <string name="edit_station_upload_add">Încarcă și adaugă</string>
     <string name="edit_station_homepage_url_optional">URL pagină de pornire (opțional)</string>
     <string name="edit_station_create_tag">Creează eticheta: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Post încărcat cu succes</string>
-    <string name="edit_station_upload_failed">Încărcare eșuată: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Comută modul de salvare</string>
     <string name="edit_station_cd_remove_language">Elimină limba</string>
     <string name="edit_station_cd_remove_tag">Elimină eticheta</string>
     <string name="edit_station_refresh_metadata">Reîmprospătează metadatele</string>
@@ -280,7 +266,6 @@
     <string name="schedule_keep_playback_subtitle">Dacă această setare este oprită, redarea va fi oprită odată ce înregistrarea este finalizată</string>
     <string name="auto_for_you">Pentru tine</string>
     <string name="more_options">Mai multe opțiuni</string>
-    <string name="nav_all_languages">Toate limbile</string>
     <string name="player_cd_stop">Stop</string>
     <string name="settings_schedule_section">Programe</string>
     <string name="settings_gradual_volume_disabled">Oprit</string>
@@ -309,9 +294,7 @@
     <string name="settings_pause_on_volume_zero_desc">Pune pe pauză când dispozitivul este pe mut</string>
     <string name="edit_station_overwrite_title">Suprascrieți metadatele?</string>
     <string name="edit_station_overwrite_message">Doriți să înlocuiți detaliile stației curente cu metadatele preluate din server?</string>
-    <string name="edit_station_error_empty_url">URL-ul fluxului nu poate fi gol</string>
     <string name="recordings_currently_recording">În prezent se înregistrează</string>
-    <string name="recordings_saved">Înregistrări salvate</string>
     <string name="action_stop_recording">Oprește înregistrarea</string>
     <string name="action_record_station">Înregistrează stația</string>
     <string name="lyrics_powered_by">Cu sprijinul</string>
@@ -329,7 +312,6 @@
         <item quantity="few">Nu s-au putut citi %1$d fișiere</item>
         <item quantity="other">Nu s-au putut citi %1$d de fișiere</item>
     </plurals>
-    <string name="settings_imported_skipped">Omis (existent deja): %1$d</string>
     <string name="settings_imported_updated">Actualizat: %1$d</string>
     <string name="schedule_listen_while_recording">Ascultă în timpul înregistrării</string>
     <string name="schedule_listen_while_recording_subtitle">Ascultă postul de radio în timpul înregistrării în fundal</string>
@@ -353,12 +335,9 @@
     <string name="settings_support_app">Susține aplicația</string>
     <string name="settings_keep_screen_on_title">Menține ecranul activ</string>
     <string name="settings_keep_screen_on_desc">Menține ecranul activ cât timp fereastra player-ului este extinsă</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Opacitatea fundalului</string>
-    <string name="settings_widget_transparency_subtitle">Ajustează opacitatea fundalului widget-ului ecranului de pornire</string>
     <string name="settings_widget_opacity_opaque">100% (Opac)</string>
     <string name="settings_widget_opacity_transparent">0% (transparent)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="review_message_foss">Îți place Internet Radio? Dacă da, te rugăm să susții proiectul lăsând o stea pe GitHub. Sprijinul tău contează foarte mult!</string>
     <string name="review_message_play">Îți place Internet Radio? Dacă da, te rugăm să te ne acorzi un moment pentru a evalua aplicația. Sprijinul tău contează foarte mult!</string>
     <string name="review_rate_now">Evaluează acum</string>
@@ -377,7 +356,6 @@
     <string name="settings_show_station_thumbnails_desc">Logo-urile posturilor de radio în liste și în player</string>
     <string name="settings_update_section">Actualizează</string>
     <string name="settings_view_on_play_store">Vezi în Magazin Play</string>
-    <string name="about_support">Sprijin</string>
     <string name="about_github_sponsors">Sponsori GitHub</string>
     <string name="about_buy_me_a_coffee">Cumpără-mi o cafea</string>
     <string name="settings_donate_section">Donează</string>
@@ -395,15 +373,10 @@
     <string name="schedule_delete_confirmation">Ești sigur că vrei să ștergi acest program?</string>
     <string name="shortcut_not_supported">Lansatorul nu acceptă comenzi rapide fixate</string>
     <string name="settings_community_section">Comunitate</string>
-    <string name="settings_community_telegram_title">Comunitatea Telegram</string>
-    <string name="settings_community_telegram_desc">Participă la discuții, primește noutăți și recomandă posturi de radio</string>
-    <string name="settings_community_reddit_title">Comunitatea Reddit</string>
-    <string name="settings_community_reddit_desc">Alătură-te comunității r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="recording_playback_channel_name">Redare înregistrare</string>
     <string name="recording_playback_channel_description">Notificări privind redarea fișierelor audio înregistrate</string>
-    <string name="recording_now_playing">Redare în curs a înregistrării</string>
     <string name="recording_cd_go_to_recording">Accesează înregistrarea originală</string>
     <string name="recording_cd_stop_playback">Oprește redarea</string>
     <string name="recording_speed">Viteza de redare</string>
@@ -417,16 +390,10 @@
     <string name="settings_volume_boost_warning_desc" formatted="false">Amplificarea volumului peste 100% implică aplicarea unui câștig software (până la 200%). Acest lucru poate provoca distorsiuni audio, saturare și ar putea dăuna auzului sensibil sau echipamentelor audio. Utilizează pe propria răspundere.</string>
     <string name="settings_volume_boost_warning_confirm">Activează</string>
     <string name="player_saved_songs">Salvat</string>
-    <string name="player_station_history">Istoric</string>
     <string name="player_cd_star_track">Salvează melodia</string>
     <string name="player_cd_unstar_track">Șterge melodia salvată</string>
     <string name="player_track_saved">Salvată la melodii</string>
     <string name="player_track_removed">Eliminată din lista melodiilor salvate</string>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minut</item>
-        <item quantity="few">%1$d minute</item>
-        <item quantity="other">%1$d de minute</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d melodie</item>
         <item quantity="few">%1$d melodii</item>
@@ -548,8 +515,6 @@
     <string name="lyrics_downloaded_success">Versurile au fost salvate cu succes</string>
     <string name="lyrics_download_failed">Nu s-au putut salva versurile</string>
     <string name="lyrics_download">Descarcă versurile</string>
-    <string name="lyrics_word">Cuvânt</string>
-    <string name="lyrics_line">Linie</string>
     <string name="lyrics_word_synced">Cuvânt</string>
     <string name="lyrics_line_synced">Linie</string>
     <string name="lyrics_plain">Simplu</string>
@@ -569,7 +534,6 @@
     <string name="lyrics_cd_options">Opțiuni și căutare versuri</string>
     <string name="settings_equalizer_title">Egalizator</string>
     <string name="settings_equalizer_off">Oprit</string>
-    <string name="settings_equalizer_enabled">Pornit</string>
     <string name="settings_equalizer_enable_label">Activează egalizatorul</string>
     <string name="settings_equalizer_enable_desc">Formează emisiuni radio în direct și înregistrează fișiere audio</string>
     <string name="settings_equalizer_reset">Resetează</string>
@@ -607,7 +571,6 @@
     <string name="recording_file_copied">Numele fișierului a fost copiat</string>
     <string name="player_grid_customize">Personalizează aspectul</string>
     <string name="player_grid_done">Finalizat</string>
-    <string name="player_grid_reset">Resetează</string>
     <string name="player_grid_add_widget">Adaugă widget</string>
     <string name="player_grid_add_page">Adaugă pagină</string>
     <string name="player_grid_remove_page">Elimină pagina</string>
@@ -631,9 +594,7 @@
     <string name="player_widget_speed">Viteza de redare</string>
     <string name="player_widget_go_to_recording">Accesează secțiunea „Înregistrări”</string>
     <string name="player_widget_note">Notă</string>
-    <string name="player_widget_rewind_5s">Derulează înapoi cu 5 secunde</string>
     <string name="player_widget_seek_bar">Bara de căutare</string>
-    <string name="player_widget_forward_5s">Derulează înainte cu 5 secunde</string>
     <string name="player_widget_loop">Repetare</string>
     <string name="player_widget_lyrics">Versuri</string>
     <string name="player_widget_track_history">Istoric melodii</string>
@@ -652,17 +613,12 @@
     <string name="player_grid_preset_minimal_desc">Coperta, piesa și comenzile esențiale de redare</string>
     <string name="player_grid_restore_preset">Restaurare presetare</string>
     <string name="player_grid_layout_summary">%1$d pagini • %2$d widget-uri</string>
-    <string name="player_grid_save_as">Salvează ca</string>
-    <string name="player_grid_save_layout_title">Salvează aspectul</string>
     <string name="player_grid_rename_layout_title">Redenumire aspect</string>
     <string name="player_grid_layout_name_hint">Nume aspect</string>
     <string name="player_grid_rename">Redenumește</string>
     <string name="player_grid_duplicate">Duplicat</string>
     <string name="player_grid_delete">Șterge</string>
-    <string name="player_grid_backup">Copie de rezervă pentru aspect</string>
-    <string name="player_grid_export_current">Exportă aspectul curent</string>
     <string name="player_grid_export_all">Exportă toate aspectele</string>
-    <string name="player_grid_import_layouts">Importare copie de rezervă a aspectului</string>
     <string name="player_grid_import_short">Import</string>
     <string name="player_grid_export_short">Exportă</string>
     <string name="player_grid_export_success">S-a exportat copia de rezervă a aspectului</string>
@@ -670,7 +626,6 @@
     <string name="player_grid_import_success">S-au importat %1$d aspecte</string>
     <string name="player_grid_import_failed">Fișier de rezervă al structurii de pagină nevalid</string>
     <string name="player_grid_copy_suffix">%1$s (Copie)</string>
-    <string name="player_grid_custom_default_name">Personalizat</string>
     <string name="player_widget_cat_controls">Comenzi de redare</string>
     <string name="player_widget_cat_media">Media și informații</string>
     <string name="player_widget_cat_panels">Panouri</string>
@@ -734,14 +689,10 @@
     <string name="player_widget_stacked_clock">Ceas suprapus</string>
     <string name="player_widget_analog_clock">Ceas analogic</string>
     <string name="player_widget_minimal_clock">Ceas minimalist</string>
-    <string name="player_widget_vinyl">Vinil</string>
     <string name="player_widget_setting_clock_seconds">Arată secundele</string>
     <string name="player_widget_setting_clock_second_hand">Afișează secundarul ceasului</string>
     <string name="player_widget_setting_clock_date">Afișează data</string>
-    <string name="player_widget_setting_tonearm">Afișează brațul de citire</string>
     <string name="player_widget_speakers">Difuzoare</string>
-    <string name="player_widget_cassette">Casetă</string>
-    <string name="player_widget_cassette_preview_label">Mixtape-ul meu</string>
     <string name="player_widget_dancing_pet">Animal de companie dansator</string>
     <string name="player_widget_pet_sleeping">Pisică adormită</string>
     <string name="player_widget_pet_dancing">Pisică dansatoare</string>
@@ -749,12 +700,9 @@
     <string name="player_widget_pet_action">Animal de companie</string>
     <string name="player_widget_setting_cabinet">Cabinet</string>
     <string name="player_widget_setting_grille">Afișează grila</string>
-    <string name="player_widget_setting_shell">Coajă</string>
     <string name="player_widget_setting_fur">Culoarea blănii</string>
     <string name="player_widget_setting_material_wood">Lemn</string>
     <string name="player_widget_setting_material_dark">Întunecat</string>
-    <string name="player_widget_setting_material_clear">Curat</string>
-    <string name="player_widget_setting_material_smoke">Fum</string>
     <string name="player_widget_setting_material_theme">Temă</string>
     <string name="player_widget_setting_fur_orange">Portocaliu</string>
     <string name="player_widget_setting_fur_gray">Gri</string>
@@ -871,7 +819,6 @@
     <string name="tv_email_send_code">Trimite codul</string>
     <string name="tv_email_code_message">Introdu codul din 6 cifre pe care l-am trimis la %1$s</string>
     <string name="link_tv_title">Link către TV</string>
-    <string name="link_tv_row_subtitle">Conectează-te la televizor folosind codul afișat pe ecran</string>
     <string name="link_tv_enter_message">Introdu codul afișat pe televizor.</string>
     <string name="link_tv_code_label">Cod</string>
     <string name="link_tv_sign_in_first">Conectează-te mai întâi pe acest telefon, iar apoi televizorul va putea utiliza același cont.</string>

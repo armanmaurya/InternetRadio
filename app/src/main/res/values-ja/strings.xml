@@ -20,15 +20,11 @@
     <string name="cd_clear_search">検索をクリア</string>
     <string name="cd_delete">削除</string>
     <string name="general_name">局名</string>
-    <string name="general_hours">時間</string>
-    <string name="general_minutes">分</string>
-    <string name="general_unknown">不明</string>
     <string name="general_station_count_msg">%1$d 個の局</string>
     <string name="general_no_recordings">録音がありません</string>
     <string name="error_unknown">不明なエラー</string>
     <string name="error_something_went_wrong">問題が発生しました。もう一度お試しください。</string>
     <string name="error_station_not_found">局が見つかりません</string>
-    <string name="error_invalid_url">無効なURL</string>
     <string name="error_cannot_open_website">ウェブサイトを開けません</string>
     <string name="error_cannot_open_url">URLを開けません</string>
     <string name="settings_title">設定</string>
@@ -87,12 +83,9 @@
     <string name="settings_rate_review">評価とレビュー</string>
     <string name="settings_view_on_play_store">Play ストアで見る</string>
     <string name="settings_track_history_limit">トラック履歴上限</string>
-    <string name="settings_widget_section">ウィジェット</string>
     <string name="settings_widget_transparency_title">背景の不透明度</string>
-    <string name="settings_widget_transparency_subtitle">ホーム画面ウィジェットの背景の不透明度を調整します</string>
     <string name="settings_widget_opacity_opaque">100%（不透明）</string>
     <string name="settings_widget_opacity_transparent">0%（透明）</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">システムの既定</string>
     <string name="settings_start_week_title">週の始まり</string>
     <string name="settings_start_week_sunday">日曜日</string>
@@ -144,7 +137,6 @@
     <plurals name="settings_imported_failed">
         <item quantity="other">%1$d 個のファイルの読み込みに失敗しました</item>
     </plurals>
-    <string name="settings_imported_skipped">スキップ（重複）: %1$d</string>
     <string name="settings_imported_updated">更新: %1$d</string>
     <string name="settings_gradual_volume_disabled">オフ</string>
     <string name="settings_recording_section">録音</string>
@@ -153,10 +145,6 @@
     <string name="settings_time_format_24_hour">24時間制</string>
     <string name="settings_schedule_section">スケジュール</string>
     <string name="settings_community_section">コミュニティ</string>
-    <string name="settings_community_telegram_title">Telegram コミュニティ</string>
-    <string name="settings_community_telegram_desc">議論に参加し、最新情報を入手し、ラジオ局を共有しましょう</string>
-    <string name="settings_community_reddit_title">Reddit コミュニティ</string>
-    <string name="settings_community_reddit_desc">r/InternetRadioFolks に参加</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
     <string name="about_title">概要</string>
@@ -172,7 +160,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">支援</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">寄付</string>
@@ -283,30 +270,21 @@
     <string name="edit_station_fields_reset_message">元のデータにリセット</string>
     <string name="edit_station_overwrite_title">メタデータを上書きしますか？</string>
     <string name="edit_station_overwrite_message">現在のラジオ局の情報を、取得したメタデータで置き換えますか？</string>
-    <string name="edit_station_error_empty_url">ストリームURLを空にすることはできません</string>
     <string name="edit_station_saved_message">保存しました</string>
     <string name="edit_station_cd_reset_to_original">元のデータにリセット</string>
     <string name="edit_station_similar_stations">類似のラジオ局</string>
     <string name="edit_station_custom">カスタム</string>
-    <string name="edit_station_error_empty_fields">必須項目を空にすることはできません</string>
-    <string name="edit_station_upload_save">アップロードして保存</string>
-    <string name="edit_station_upload_add">アップロードして追加</string>
     <string name="edit_station_homepage_url_optional">ホームページURL（任意）</string>
     <string name="edit_station_create_tag">タグを作成: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">ステーションのアップロードが完了しました</string>
-    <string name="edit_station_upload_failed">アップロードに失敗: %1$s</string>
     <string name="edit_station_cd_remove_language">言語を削除</string>
     <string name="edit_station_cd_remove_tag">タグを削除</string>
-    <string name="edit_station_cd_toggle_save_mode">保存モードの切り替え</string>
     <string name="edit_station_refresh_metadata">メタデータを更新</string>
     <string name="player_buffering">バッファリング中</string>
     <string name="player_no_track_data">トラックデータなし</string>
-    <string name="player_station_info">局情報</string>
     <string name="player_label_tags">タグ</string>
     <string name="player_label_website">ウェブサイト</string>
     <string name="player_sleep_timer_title">スリープタイマー</string>
     <string name="player_turn_off_timer">タイマーをオフ</string>
-    <string name="player_set_sleep_timer">スリープタイマーをセット</string>
     <string name="player_start_button">開始</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Timer ends in %1$d minute.</item>
@@ -328,7 +306,6 @@
     <string name="player_cd_next">次</string>
     <string name="player_cd_toggle_favorite">お気に入りの切り替え</string>
     <string name="player_cd_collapse">折りたたむ</string>
-    <string name="player_cd_homepage">ホームページ</string>
     <string name="player_cd_record">録音</string>
     <string name="player_cd_copy_track_name">トラック名をコピー</string>
     <string name="player_cd_search_youtube">YouTubeで検索</string>
@@ -346,7 +323,6 @@
     <string name="player_cast_connected">接続済み</string>
     <string name="player_cd_delay_lyrics">歌詞の遅延</string>
     <string name="player_saved_songs">保存済み</string>
-    <string name="player_station_history">履歴</string>
     <string name="player_cd_star_track">トラックを保存</string>
     <string name="player_cd_unstar_track">保存済みトラックを削除</string>
     <string name="player_track_saved">トラックに保存しました</string>
@@ -355,7 +331,6 @@
     <string name="cast_connected_to">接続先</string>
     <string name="cast_to_device">デバイスにキャスト</string>
     <string name="cast_available_devices">利用可能なデバイス</string>
-    <string name="cast_no_devices_found">ネットワーク上にデバイスが見つかりません。</string>
     <string name="cast_disconnect">切断</string>
     <string name="cast_close">閉じる</string>
     <string name="update_new_available">新しいアップデートが利用可能です</string>
@@ -420,10 +395,6 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d 個のトラック</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d 分</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d 曲</item>
@@ -438,10 +409,8 @@
     <string name="schedule_keep_playback_subtitle">オフの場合、録音終了時に再生が停止します</string>
     <string name="auto_for_you">おすすめ</string>
     <string name="more_options">その他のオプション</string>
-    <string name="nav_all_languages">すべての言語</string>
     <string name="player_cd_stop">停止</string>
     <string name="recordings_currently_recording">現在録音中</string>
-    <string name="recordings_saved">保存済み録音</string>
     <string name="action_stop_recording">録音停止</string>
     <string name="recording_reconnecting">再接続中…</string>
     <string name="recording_notification_reconnecting">接続が切断されました。再試行中… • %1$s</string>
@@ -452,8 +421,6 @@
     <string name="lyrics_download_failed">歌詞の保存に失敗しました</string>
     <string name="lyrics_download">歌詞をダウンロード</string>
     <string name="action_record_station">ラジオ局を録音</string>
-    <string name="lyrics_word">単語</string>
-    <string name="lyrics_line">行</string>
     <string name="lyrics_word_synced">単語</string>
     <string name="lyrics_line_synced">行</string>
     <string name="lyrics_plain">シンプル</string>
@@ -487,7 +454,6 @@
     <string name="settings_widget_appearance_title">ウィジェットの外観</string>
     <string name="recording_playback_channel_name">録音の再生</string>
     <string name="recording_playback_channel_description">録音済み音声の再生通知</string>
-    <string name="recording_now_playing">録音を再生中</string>
     <string name="recording_cd_go_to_recording">元の録音へ</string>
     <string name="recording_cd_stop_playback">再生を停止</string>
     <string name="recording_speed">再生速度</string>
@@ -518,7 +484,6 @@
     <string name="recording_file_copied">ファイル名をコピーしました</string>
     <string name="settings_equalizer_title">イコライザー</string>
     <string name="settings_equalizer_off">オフ</string>
-    <string name="settings_equalizer_enabled">有効</string>
     <string name="settings_equalizer_enable_label">イコライザーを有効化</string>
     <string name="settings_equalizer_enable_desc">ライブラジオと音声録音の編集</string>
     <string name="settings_equalizer_reset">リセット</string>
