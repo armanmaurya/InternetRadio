@@ -31,9 +31,6 @@
     <!-- 3. GENERAL LABELS                          -->
     <!-- ========================================== -->
     <string name="general_name">Name</string>
-    <string name="general_hours">Hours</string>
-    <string name="general_minutes">Minutes</string>
-    <string name="general_unknown">Unknown</string>
     <string name="general_station_count_msg">%1$d stations</string>
     <string name="general_no_recordings">No recordings yet</string>
 
@@ -43,7 +40,6 @@
     <string name="error_unknown">Unknown error</string>
     <string name="error_something_went_wrong">Something went wrong. Please try again.</string>
     <string name="error_station_not_found">Station not found</string>
-    <string name="error_invalid_url">Invalid URL</string>
     <string name="error_cannot_open_website">Cannot open website</string>
     <string name="error_cannot_open_url">Cannot open URL</string>
 
@@ -114,12 +110,9 @@
     <string name="settings_rate_review">Rate &amp; Review</string>
     <string name="settings_view_on_play_store">View on Play Store</string>
     <string name="settings_track_history_limit">Track History Limit</string>
-    <string name="settings_widget_section">Widget</string>
     <string name="settings_widget_transparency_title">Background opacity</string>
-    <string name="settings_widget_transparency_subtitle">Adjust home screen widget background opacity</string>
     <string name="settings_widget_opacity_opaque">100% (Opaque)</string>
     <string name="settings_widget_opacity_transparent">0% (Transparent)</string>
-    <string name="settings_widget_opacity_percent">%1$d%%</string>
     <string name="settings_system_default">System Default</string>
     <string name="settings_start_week_title">Start Week on</string>
     <string name="settings_start_week_sunday">Sunday</string>
@@ -217,7 +210,6 @@
         <item quantity="one">Failed to read %1$d file</item>
         <item quantity="other">Failed to read %1$d files</item>
     </plurals>
-    <string name="settings_imported_skipped">Skipped (already existing): %1$d</string>
     <string name="settings_imported_updated">Updated: %1$d</string>
     <string name="settings_recording_section">Recording</string>
     <string name="settings_recording_time_format_title">Time format in file names</string>
@@ -227,10 +219,6 @@
 
     <!-- Community Section -->
     <string name="settings_community_section">Community</string>
-    <string name="settings_community_telegram_title">Telegram Community</string>
-    <string name="settings_community_telegram_desc">Join discussions, get updates &amp; share stations</string>
-    <string name="settings_community_reddit_title">Reddit Community</string>
-    <string name="settings_community_reddit_desc">Join r/InternetRadioFolks</string>
     <string name="about_cd_telegram">Telegram</string>
     <string name="about_cd_reddit">Reddit</string>
 
@@ -250,7 +238,6 @@
     <string name="about_cd_linkedin">LinkedIn</string>
     <string name="about_cd_github">GitHub</string>
     <string name="about_cd_instagram">Instagram</string>
-    <string name="about_support">Support</string>
     <string name="about_github_sponsors">GitHub Sponsors</string>
     <string name="about_buy_me_a_coffee">Buy Me a Coffee</string>
     <string name="settings_donate_section">Donate</string>
@@ -380,19 +367,12 @@
     <string name="edit_station_fields_reset_message">Reset to original data</string>
     <string name="edit_station_overwrite_title">Overwrite metadata?</string>
     <string name="edit_station_overwrite_message">Do you want to replace your current station details with the fetched metadata?</string>
-    <string name="edit_station_error_empty_url">Stream URL cannot be empty</string>
     <string name="edit_station_saved_message">Saved</string>
     <string name="edit_station_cd_reset_to_original">Reset to Original</string>
     <string name="edit_station_similar_stations">Similar Stations</string>
     <string name="edit_station_custom">Custom</string>
-    <string name="edit_station_error_empty_fields">Required fields cannot be empty</string>
-    <string name="edit_station_upload_save">Upload &amp; Save</string>
-    <string name="edit_station_upload_add">Upload &amp; Add</string>
     <string name="edit_station_homepage_url_optional">Homepage URL (Optional)</string>
     <string name="edit_station_create_tag">Create Tag: \'%1$s\'</string>
-    <string name="edit_station_uploaded_successfully">Station uploaded successfully</string>
-    <string name="edit_station_upload_failed">Upload failed: %1$s</string>
-    <string name="edit_station_cd_toggle_save_mode">Toggle save mode</string>
     <string name="edit_station_cd_remove_language">Remove language</string>
     <string name="edit_station_cd_remove_tag">Remove tag</string>
     <string name="edit_station_refresh_metadata">Refresh Metadata</string>
@@ -402,12 +382,10 @@
     <!-- ========================================== -->
     <string name="player_buffering">Buffering</string>
     <string name="player_no_track_data">No track data</string>
-    <string name="player_station_info">Station Info</string>
     <string name="player_label_tags">Tags</string>
     <string name="player_label_website">Website</string>
     <string name="player_sleep_timer_title">Sleep Timer</string>
     <string name="player_turn_off_timer">Turn Off Timer</string>
-    <string name="player_set_sleep_timer">Set Sleep Timer</string>
     <string name="player_start_button">Start</string>
     <plurals name="player_timer_ends_in_msg">
         <item quantity="one">Timer ends in %1$d minute.</item>
@@ -429,7 +407,6 @@
     <string name="player_cd_next">Next</string>
     <string name="player_cd_toggle_favorite">Toggle Favorite</string>
     <string name="player_cd_collapse">Collapse</string>
-    <string name="player_cd_homepage">Homepage</string>
     <string name="player_cd_record">Record</string>
     <string name="player_cd_copy_track_name">Copy track name</string>
     <string name="player_cd_search_youtube">Search on YouTube</string>
@@ -451,7 +428,6 @@
     <string name="player_cd_delay_lyrics">Delay Lyrics</string>
     <string name="player_cd_fast_forward_lyrics">Fast Forward Lyrics</string>
     <string name="player_saved_songs">Saved</string>
-    <string name="player_station_history">History</string>
     <string name="player_cd_star_track">Save track</string>
     <string name="player_cd_unstar_track">Remove saved track</string>
     <string name="player_track_saved">Saved to tracks</string>
@@ -463,7 +439,6 @@
     <string name="cast_connected_to">Connected to</string>
     <string name="cast_to_device">Cast to device</string>
     <string name="cast_available_devices">Available Devices</string>
-    <string name="cast_no_devices_found">No devices found on the network.</string>
     <string name="cast_disconnect">Disconnect</string>
     <string name="cast_close">Close</string>
 
@@ -536,10 +511,6 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
-    <plurals name="minutes_count">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d minutes</item>
-    </plurals>
     <plurals name="player_session_songs_count">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
@@ -559,11 +530,9 @@
     <string name="auto_for_you">For You</string>
 
     <string name="more_options">More options</string>
-    <string name="nav_all_languages">All Languages</string>
     <string name="player_cd_stop">Stop</string>
 
     <string name="recordings_currently_recording">Currently Recording</string>
-    <string name="recordings_saved">Saved Recordings</string>
     <string name="action_stop_recording">Stop Recording</string>
     <string name="recording_stopped_title">Recording stopped</string>
     <string name="recording_stopped_message">Android stopped the recording. What was recorded is saved.</string>
@@ -584,8 +553,6 @@
     <string name="lyrics_downloaded_success">Lyrics saved successfully</string>
     <string name="lyrics_download_failed">Failed to save lyrics</string>
     <string name="lyrics_download">Download Lyrics</string>
-    <string name="lyrics_word">Word</string>
-    <string name="lyrics_line">Line</string>
     <string name="lyrics_word_synced">Word</string>
     <string name="lyrics_line_synced">Line</string>
     <string name="lyrics_plain">Plain</string>
@@ -624,7 +591,6 @@
     <!-- Recording Playback -->
     <string name="recording_playback_channel_name">Recording Playback</string>
     <string name="recording_playback_channel_description">Notifications for playing recorded audio</string>
-    <string name="recording_now_playing">Now Playing Recording</string>
     <string name="recording_cd_go_to_recording">Go to original recording</string>
     <string name="recording_cd_stop_playback">Stop playback</string>
     <string name="recording_speed">Playback Speed</string>
@@ -657,7 +623,6 @@
     <!-- Equalizer -->
     <string name="settings_equalizer_title">Equalizer</string>
     <string name="settings_equalizer_off">Off</string>
-    <string name="settings_equalizer_enabled">Enabled</string>
     <string name="settings_equalizer_enable_label">Enable equalizer</string>
     <string name="settings_equalizer_enable_desc">Shape live radio and recording audio</string>
     <string name="settings_equalizer_reset">Reset</string>
@@ -685,7 +650,6 @@
     <string name="player_grid_customize">Customize Layout</string>
     <string name="player_grid_done">Done</string>
     <string name="player_grid_cd_lock_layout">Lock layout</string>
-    <string name="player_grid_reset">Reset</string>
     <string name="player_grid_add_widget">Add Widget</string>
     <string name="player_grid_add_page">Add Page</string>
     <string name="player_grid_remove_page">Remove Page</string>
@@ -760,9 +724,7 @@
     <string name="player_widget_speed">Playback Speed</string>
     <string name="player_widget_go_to_recording">Go to Recording</string>
     <string name="player_widget_note">Note</string>
-    <string name="player_widget_rewind_5s">Rewind 5s</string>
     <string name="player_widget_seek_bar">Seek Bar</string>
-    <string name="player_widget_forward_5s">Forward 5s</string>
     <string name="player_widget_loop">Loop</string>
     <string name="player_widget_lyrics">Lyrics</string>
     <string name="player_widget_track_history">Track History</string>
@@ -774,14 +736,10 @@
     <string name="player_widget_stacked_clock">Stacked Clock</string>
     <string name="player_widget_analog_clock">Analog Clock</string>
     <string name="player_widget_minimal_clock">Minimal Clock</string>
-    <string name="player_widget_vinyl">Vinyl</string>
     <string name="player_widget_setting_clock_seconds">Show seconds</string>
     <string name="player_widget_setting_clock_second_hand">Show second hand</string>
     <string name="player_widget_setting_clock_date">Show date</string>
-    <string name="player_widget_setting_tonearm">Show tonearm</string>
     <string name="player_widget_speakers">Speakers</string>
-    <string name="player_widget_cassette">Cassette</string>
-    <string name="player_widget_cassette_preview_label">My mixtape</string>
     <string name="player_widget_dancing_pet">Dancing Pet</string>
     <string name="player_widget_pet_sleeping">Sleeping cat</string>
     <string name="player_widget_pet_dancing">Dancing cat</string>
@@ -789,12 +747,9 @@
     <string name="player_widget_pet_action">Pet</string>
     <string name="player_widget_setting_cabinet">Cabinet</string>
     <string name="player_widget_setting_grille">Show grille</string>
-    <string name="player_widget_setting_shell">Shell</string>
     <string name="player_widget_setting_fur">Fur color</string>
     <string name="player_widget_setting_material_wood">Wood</string>
     <string name="player_widget_setting_material_dark">Dark</string>
-    <string name="player_widget_setting_material_clear">Clear</string>
-    <string name="player_widget_setting_material_smoke">Smoke</string>
     <string name="player_widget_setting_material_theme">Theme</string>
     <string name="player_widget_setting_fur_orange">Orange</string>
     <string name="player_widget_setting_fur_gray">Gray</string>
@@ -811,17 +766,12 @@
     <string name="player_grid_preset_minimal_desc">Artwork, track, and essential playback controls</string>
     <string name="player_grid_restore_preset">Restore preset</string>
     <string name="player_grid_layout_summary">%1$d pages • %2$d widgets</string>
-    <string name="player_grid_save_as">Save As</string>
-    <string name="player_grid_save_layout_title">Save Layout</string>
     <string name="player_grid_rename_layout_title">Rename Layout</string>
     <string name="player_grid_layout_name_hint">Layout name</string>
     <string name="player_grid_rename">Rename</string>
     <string name="player_grid_duplicate">Duplicate</string>
     <string name="player_grid_delete">Delete</string>
-    <string name="player_grid_backup">Layout Backup</string>
-    <string name="player_grid_export_current">Export Current Layout</string>
     <string name="player_grid_export_all">Export All Layouts</string>
-    <string name="player_grid_import_layouts">Import Layout Backup</string>
     <string name="player_grid_import_short">Import</string>
     <string name="player_grid_export_short">Export</string>
     <string name="player_grid_export_success">Layout backup exported</string>
@@ -829,7 +779,6 @@
     <string name="player_grid_import_success">Imported %1$d layout(s)</string>
     <string name="player_grid_import_failed">Invalid layout backup file</string>
     <string name="player_grid_copy_suffix">%1$s (Copy)</string>
-    <string name="player_grid_custom_default_name">Custom</string>
     <string name="player_widget_cat_controls">Playback Controls</string>
     <string name="player_widget_cat_media">Media &amp; Info</string>
     <string name="player_widget_cat_panels">Panels</string>
@@ -925,7 +874,6 @@
     <string name="tv_email_send_code">Send code</string>
     <string name="tv_email_code_message">Enter the 6-digit code we sent to %1$s</string>
     <string name="link_tv_title">Link a TV</string>
-    <string name="link_tv_row_subtitle">Sign in on a TV with the code it shows</string>
     <string name="link_tv_enter_message">Enter the code shown on your TV.</string>
     <string name="link_tv_code_label">Code</string>
     <string name="link_tv_sign_in_first">Sign in on this phone first, then the TV can use the same account.</string>
