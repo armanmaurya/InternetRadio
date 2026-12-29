@@ -67,7 +67,8 @@ internal class Mp3Muxer private constructor(private val sampleRate: Int, private
             val header = generateSequence(plain) { it + (1 shl BITRATE_SHIFT) }
                 .first { MpegAudioUtil.getFrameSize(it) >= tagPosition + TAG_SIZE }
             data = ByteArray(MpegAudioUtil.getFrameSize(header))
-            ByteBuffer.wrap(data).putInt(header).put(tagPosition, tag(0.0, 0L))
+            ByteBuffer.wrap(data).putInt(header)
+            tag(0.0, 0L).copyInto(data, tagPosition)
         }
 
         fun onFrame(bitrate: Int, seconds: Double, position: Long) {
