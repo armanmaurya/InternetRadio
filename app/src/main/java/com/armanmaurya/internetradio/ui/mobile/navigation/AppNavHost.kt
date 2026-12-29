@@ -185,7 +185,7 @@ fun AppNavHost(
             val syncViewModel: StationSyncViewModel = hiltViewModel()
             val syncState by syncViewModel.state.collectAsStateWithLifecycle()
             fun openReview() = navController.navigate(AppDestination.SyncReview.route) { launchSingleTop = true }
-            // The user has just signed in or turned sync on, so they are asked right away.
+            // The user has just signed in, turned sync on or asked for a sync, so they are asked right away.
             LaunchedEffect(syncViewModel) { syncViewModel.reviewNow.collect { openReview() } }
             // Signed out, deleted or expired; null only means it isn't known yet
             LaunchedEffect(accountState) {

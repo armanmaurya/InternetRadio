@@ -20,6 +20,7 @@ import java.security.MessageDigest
  * The app sends what the user changed, and saves what the server answers. The server takes the first
  * change to arrive and leaves out one that no longer fits. What this device changed too is never
  * replaced by the answer: it becomes an [OpenConflict], which stays here until the user chooses.
+ * While there is one, the app sends nothing at all and only fetches.
  *
  * To know what to send, the device keeps each station as the server last answered it ("the copy").
  * What the user changed is the difference between the library and the copy, so nothing has to be
@@ -62,13 +63,9 @@ object StationSyncRules {
     /**
      * What the user changed since the copy, removes first so that they free room on the account. A
      * station that is here although the account removed it was added again, so it is sent as new.
-     * What [conflicts] says is still open is left out.
+     * Not to be sent while the user has conflicts to settle.
      */
-    fun changes(
-        library: List<SyncItem>,
-        copy: Map<String, SyncItem?>,
-        conflicts: Map<String, OpenConflict> = emptyMap()
-    ): List<SyncChange> {
+    fun changes(library: List<SyncItem>, copy: Map<String, SyncItem?>): List<SyncChange> {
         val local = library.filter { isSyncable(it.id) }
         val localIds = local.map { it.id }.toSet()
         val removes = copy.filter { (id, known) -> known != null && id !in localIds }.keys.sorted()
@@ -78,17 +75,15 @@ object StationSyncRules {
         val edits = mutableListOf<SyncChange>()
         for (item in local) {
             val base = copy[item.id]
-            val conflict = conflicts[item.id]
             if (base == null) {
-                if (conflict !is OpenConflict.Removed) adds += SyncChange.Add(item)
+                adds += SyncChange.Add(item)
                 continue
             }
-            val open = (conflict as? OpenConflict.Details)?.fields.orEmpty()
             if (item.position != base.position) moves += SyncChange.Move(item.id, base.position, item.position)
             val fields = StationField.entries.mapNotNull { field ->
                 val from = field.get(base.station)
                 val to = field.get(item.station)
-                if (from != to && field !in open) FieldEdit(field, from, to) else null
+                if (from != to) FieldEdit(field, from, to) else null
             }
             if (fields.isNotEmpty()) edits += SyncChange.Edit(item.id, fields)
         }
@@ -294,8 +289,8 @@ object StationSyncRules {
     )
 
     /**
-     * Settles what the user chose. Details kept from this device need no write: once they are no
-     * longer open, [changes] sends them. A choice only counts for what the user was shown, so where
+     * Settles what the user chose. Details kept from this device need no write: once nothing is
+     * open any more, [changes] sends them. A choice only counts for what the user was shown, so where
      * the account changed again since, the conflict stays open.
      */
     fun resolve(

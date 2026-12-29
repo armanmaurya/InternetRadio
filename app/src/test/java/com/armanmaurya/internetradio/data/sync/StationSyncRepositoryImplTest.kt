@@ -89,7 +89,7 @@ class StationSyncRepositoryImplTest {
         a.rename(1, "From A")
         a.sync()
         b.rename(1, "From B")
-        assertEquals(StationSyncResult.Synced, b.sync())
+        assertEquals(StationSyncResult.NeedsReview, b.sync())
 
         assertEquals("From B", b.station(1)?.name)
         assertEquals("From A", rules.library.single().station.name)
@@ -129,19 +129,77 @@ class StationSyncRepositoryImplTest {
     }
 
     @Test
-    fun `the rest of the library keeps syncing while a conflict waits`() {
+    fun `nothing is sent while a conflict waits, but what others change still arrives`() {
         val (a, b) = bothRenamed()
         b.add(2)
         b.move(1, "x")
+        b.star(1, "Song")
         a.add(3)
         a.sync()
-        b.sync()
-        a.sync()
-        assertEquals(setOf(id(1), id(2), id(3)), a.order().toSet())
-        assertEquals("x", a.station(1)?.position)
+        val before = requests.size
+        assertEquals(StationSyncResult.NeedsReview, b.sync())
+        assertEquals(listOf(emptyList<Any>()), requests.drop(before).map { SyncJson.changesOf(it) })
         assertNotNull(b.station(3))
-        assertEquals("From B", b.station(1)?.name)
-        assertEquals(1, b.state().conflicts)
+        assertEquals("From B" to "x", b.station(1)?.let { it.name to it.position })
+        assertEquals(StationSyncStatus.WAITING, runBlocking { b.sync.stationStatuses.first() }[id(2)])
+
+        // Once the user chose, everything that waited goes out.
+        b.choose(account = true)
+        assertEquals(StationSyncResult.Synced, b.sync())
+        assertEquals(setOf(id(1), id(2), id(3)), rules.library.map { it.id }.toSet())
+        assertEquals("From A" to "x", rules.library.first { it.id == id(1) }.let { it.station.name to it.position })
+        assertEquals(listOf("Song"), rules.tracks.map { it.track.title })
+    }
+
+    @Test
+    fun `nothing is sent until the last conflict is settled`() {
+        val a = Phone("a")
+        a.add(1)
+        a.add(2)
+        a.sync()
+        val b = Phone("b")
+        b.sync()
+        for (n in 1..2) a.rename(n, "From A")
+        a.sync()
+        for (n in 1..2) b.rename(n, "From B")
+        b.sync()
+
+        b.choose(mapOf(b.conflicts().first() to false))
+        assertEquals(StationSyncResult.NeedsReview, b.sync())
+        assertEquals(listOf("From A", "From A"), rules.library.map { it.station.name })
+        b.choose(account = false)
+        assertEquals(StationSyncResult.Synced, b.sync())
+        assertEquals(listOf("From B", "From B"), rules.library.map { it.station.name })
+    }
+
+    @Test
+    fun `sending goes on if the user ends the conflict without the review`() {
+        val (_, b) = bothRenamed()
+        b.add(2)
+        b.rename(1, "From A")
+        runBlocking { assertEquals(StationSyncResult.Synced, b.sync.sync(onlyIfChanged = true)) }
+        assertEquals(listOf(id(1), id(2)), rules.library.map { it.id })
+    }
+
+    @Test
+    fun `what the server refused before a conflict isn't sent again after it`() {
+        rules.maxStations = 1
+        val (a, b) = bothRenamed()
+        b.choose(account = true)
+        b.add(2)
+        b.sync()
+        assertEquals(1, b.state().notSynced)
+
+        a.rename(1, "Newer from A")
+        a.sync()
+        b.rename(1, "Newer from B")
+        b.sync()
+        b.sync()
+        assertEquals(1, b.state().notSynced)
+        b.choose(account = true)
+        val before = requests.size
+        b.sync()
+        assertEquals(emptyList<Any>(), requests.drop(before).flatMap { SyncJson.changesOf(it) })
     }
 
     @Test
@@ -182,7 +240,7 @@ class StationSyncRepositoryImplTest {
         a.sync()
         b.rename(1, "From B")
         b.star(1, "New", at = 2_000)
-        assertEquals(StationSyncResult.Synced, b.sync())
+        assertEquals(StationSyncResult.NeedsReview, b.sync())
         return a to b
     }
 
@@ -276,7 +334,10 @@ class StationSyncRepositoryImplTest {
         val (_, b) = bothRenamed()
         val never = phones.phone("never", signedIn = false)
         never.add(1, name = "From B", position = b.station(1)!!.position)
+        never.add(2)
+        b.add(2)
         b.signOut()
+        assertEquals("not sent on the way out", listOf(id(1)), rules.library.map { it.id })
         assertEquals(never.stored(), b.stored())
         assertTrue(b.conflicts().isEmpty())
 
@@ -337,18 +398,19 @@ class StationSyncRepositoryImplTest {
         b.add(1, name = "Phone's")
         b.add(2)
         b.add(5)
-        assertEquals(StationSyncResult.Synced, b.sync())
+        assertEquals(StationSyncResult.NeedsReview, b.sync())
         assertEquals("Phone's", b.station(1)?.name)
         assertEquals("Account's", rules.library.first().station.name)
         assertEquals(listOf(id(1)), b.conflicts().map { it.id })
         assertEquals(listOf(id(1), id(2), id(5)), b.order())
         a.sync()
-        assertEquals(listOf(id(1), id(2), id(5)), a.order())
+        assertEquals("not sent before the review", listOf(id(1), id(2)), a.order())
 
         b.choose(account = false)
         b.sync()
         a.sync()
         assertEquals("Phone's", a.station(1)?.name)
+        assertEquals(listOf(id(1), id(2), id(5)), a.order())
     }
 
     @Test

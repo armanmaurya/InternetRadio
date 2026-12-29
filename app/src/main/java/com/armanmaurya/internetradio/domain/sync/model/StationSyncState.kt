@@ -22,7 +22,7 @@ sealed interface StationSyncState {
         /** As [notSynced] and [accountFull], for saved songs. */
         val songsNotSynced: Int = 0,
         val songsFull: Boolean = false,
-        /** Stations changed here and on the account, which wait for the user to choose. */
+        /** Stations changed here and on the account. Nothing is sent until the user has chosen for all of them. */
         val conflicts: Int = 0
     ) : StationSyncState
 }
@@ -31,6 +31,9 @@ sealed interface StationSyncState {
 sealed interface StationSyncResult {
     data object Synced : StationSyncResult
     data class Failed(val error: CloudError) : StationSyncResult
+
+    /** Fetched, but nothing is sent until the user settles the conflicts. */
+    data object NeedsReview : StationSyncResult
 
     /** Sync is off, signed out, or there is no server. */
     data object Off : StationSyncResult

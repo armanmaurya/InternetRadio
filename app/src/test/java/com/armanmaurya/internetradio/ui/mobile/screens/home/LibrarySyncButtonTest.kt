@@ -51,6 +51,7 @@ class LibrarySyncButtonTest {
         val sync = FakeStationSyncRepository()
         sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null, conflicts = 3)
         show(sync)
+        compose.onNodeWithText("Changes on this device aren't sent until you review them.").assertIsDisplayed()
         compose.onNodeWithText("3 stations to review").performClick()
         assertEquals(1, reviews)
         sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null)
@@ -72,6 +73,16 @@ class LibrarySyncButtonTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithContentDescription("Sync now").assertIsDisplayed()
         compose.onNodeWithText("You're offline. It will sync when you're back online.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the button opens the review if a sync needs one`() {
+        val sync = FakeStationSyncRepository()
+        sync.answer.complete(StationSyncResult.NeedsReview)
+        show(sync)
+        compose.onNodeWithContentDescription("Sync now").performClick()
+        compose.waitForIdle()
+        assertEquals(1, reviews)
     }
 
     @Test

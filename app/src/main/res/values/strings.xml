@@ -823,6 +823,8 @@
     <string name="account_sync_synced">Synced %1$s</string>
     <string name="account_sync_just_now">Synced just now</string>
     <string name="account_sync_never">Not synced yet</string>
+    <!-- Shown instead of "Synced …" while stations were changed both here and in the account. -->
+    <string name="account_sync_review">Waiting for your review</string>
     <string name="account_sync_offline">Waiting for a connection</string>
     <string name="account_sync_login_expired">Sign in again to sync</string>
     <string name="account_sync_error">Couldn\'t sync. It will try again.</string>
@@ -856,6 +858,8 @@
         <item quantity="one">%d station to review</item>
         <item quantity="other">%d stations to review</item>
     </plurals>
+    <!-- Shown with the number of stations to review. -->
+    <string name="sync_review_waiting">Changes on this device aren\'t sent until you review them.</string>
     <string name="sync_review_open">Review</string>
     <string name="sync_review_section_changed">Different in your account</string>
     <string name="sync_review_section_removed">Removed on another device</string>

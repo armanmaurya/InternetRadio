@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -91,6 +92,7 @@ internal fun StationSyncSection(
                     headlineContent = {
                         Text(pluralStringResource(R.plurals.sync_review_stations, on.conflicts, on.conflicts))
                     },
+                    supportingContent = { Text(stringResource(R.string.sync_review_waiting)) },
                     leadingContent = { StatusIcon(Icons.Default.Difference, isError = false) },
                     trailingContent = {
                         TextButton(onClick = onReview, shapes = ButtonDefaults.shapes()) {
@@ -134,6 +136,7 @@ private fun StatusRow(
         error == CloudError.Offline -> Icons.Default.CloudOff to stringResource(R.string.account_sync_offline)
         error == CloudError.LoginExpired -> Icons.Default.ErrorOutline to stringResource(R.string.account_sync_login_expired)
         error != null -> Icons.Default.ErrorOutline to stringResource(R.string.account_sync_error)
+        state.conflicts > 0 -> Icons.Default.CloudQueue to stringResource(R.string.account_sync_review)
         else -> Icons.Default.CloudDone to syncedText(state.lastSyncedAt)
     }
     val notSynced = notSyncedTexts(state)
@@ -192,10 +195,10 @@ internal fun syncedText(lastSyncedAt: Long?): String {
     return stringResource(R.string.account_sync_synced, ago)
 }
 
-/** What to tell someone who asked for a sync that ended with [result], or null if it worked. */
+/** What to tell someone who asked for a sync that ended with [result], or null if nothing went wrong. */
 @StringRes
 internal fun syncProblem(result: StationSyncResult): Int? = when (result) {
-    StationSyncResult.Synced, StationSyncResult.Off -> null
+    StationSyncResult.Synced, StationSyncResult.NeedsReview, StationSyncResult.Off -> null
     is StationSyncResult.Failed -> when (result.error) {
         CloudError.Offline -> R.string.library_sync_offline
         CloudError.LoginExpired -> R.string.account_sync_login_expired

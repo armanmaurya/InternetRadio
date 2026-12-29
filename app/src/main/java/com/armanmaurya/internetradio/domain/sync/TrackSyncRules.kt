@@ -31,19 +31,17 @@ object TrackSyncRules {
 
     /**
      * What the user changed since the copy, to send after [stationChanges]. The account removes the
-     * songs of a removed station by itself, so of those only one saved again since is sent. Songs of
-     * [undecided] stations wait: another device removed the station, and the user has to choose.
+     * songs of a removed station by itself, so of those only one saved again since is sent.
      */
     fun changes(
         library: List<SavedTrack>,
         copy: Map<String, SavedTrack?>,
-        stationChanges: List<SyncChange>,
-        undecided: Set<String> = emptySet()
+        stationChanges: List<SyncChange>
     ): List<TrackChange> {
         val account = applied(copy, stationChanges)
         val here = library.mapTo(HashSet()) { it.id }
         val removed = account.keys.filter { it !in here }.map { TrackChange.Unstar(it) }
-        val saved = library.filter { it.track.stationId !in undecided }.mapNotNull { mine ->
+        val saved = library.mapNotNull { mine ->
             val known = account[mine.id] ?: return@mapNotNull TrackChange.Star(mine)
             edit(mine, known)
         }
@@ -67,7 +65,8 @@ object TrackSyncRules {
      * and [changes] sends it next. [since] is the version the request was based on.
      *
      * On the first sync with an account there is no copy yet, so both sides are joined and nothing
-     * here is deleted. Nor is a song of the [undecided] stations, as in [changes].
+     * here is deleted. Nor is a song of the [undecided] stations: another device removed the station,
+     * and the user has to choose.
      */
     fun merge(
         library: List<SavedTrack>,

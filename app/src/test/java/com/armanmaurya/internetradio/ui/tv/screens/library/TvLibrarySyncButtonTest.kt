@@ -80,6 +80,7 @@ class TvLibrarySyncButtonTest {
         val sync = FakeStationSyncRepository()
         sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null, conflicts = 3)
         show(sync)
+        compose.onNodeWithText("Changes on this device aren't sent until you review them.").assertIsDisplayed()
         button("3 stations to review").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, reviews)
         sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null)
@@ -96,6 +97,17 @@ class TvLibrarySyncButtonTest {
         sync.answer.complete(StationSyncResult.Failed(CloudError.Offline))
         compose.mainClock.advanceTimeBy(500)
         assertEquals("You're offline. It will sync when you're back online.", ShadowToast.getTextOfLatestToast())
+        button("Sync now").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the button opens the review if a sync needs one`() {
+        val sync = FakeStationSyncRepository()
+        sync.answer.complete(StationSyncResult.NeedsReview)
+        show(sync)
+        button("Sync now").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, reviews)
         button("Sync now").assertIsDisplayed()
     }
 

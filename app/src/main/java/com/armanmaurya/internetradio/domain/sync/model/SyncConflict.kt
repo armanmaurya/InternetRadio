@@ -1,11 +1,11 @@
 package com.armanmaurya.internetradio.domain.sync.model
 
 /**
- * What a station's sync waits for until the user chooses, remembered between syncs. The station
- * keeps this device's version meanwhile.
+ * What the user has to choose for a station, remembered between syncs. The station keeps this
+ * device's version meanwhile, and nothing is sent to the account while any conflict is open.
  */
 sealed interface OpenConflict {
-    /** Details that changed both here and on the account. The rest of the station keeps syncing. */
+    /** Details that changed both here and on the account. */
     data class Details(val fields: Set<StationField>) : OpenConflict
 
     /**

@@ -43,6 +43,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideOut
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.home.components.ToggleChi
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
 import com.armanmaurya.internetradio.ui.mobile.components.SheetAction
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.ui.mobile.screens.account.syncProblem
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibrarySyncViewModel
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LibraryViewModel
@@ -103,8 +105,10 @@ fun LibraryContent(
     val conflicts by syncViewModel.conflicts.collectAsStateWithLifecycle()
     val snackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
     val context = LocalContext.current
+    val openReview by rememberUpdatedState(onReviewSync)
     LaunchedEffect(syncViewModel) {
         syncViewModel.syncResults.collect { result ->
+            if (result == StationSyncResult.NeedsReview) openReview()
             syncProblem(result)?.let { snackbarHostState.showSnackbar(context.getString(it)) }
         }
     }
@@ -466,7 +470,7 @@ fun LibraryContent(
 } // Crossfade closes
 } // LibraryContent closes
 
-/** Says that stations changed here and on the account; tapping it opens the review. */
+/** Says that stations changed here and on the account, so nothing is sent; tapping it opens the review. */
 @Composable
 private fun ReviewBanner(count: Int, onClick: () -> Unit) {
     Surface(
@@ -481,11 +485,13 @@ private fun ReviewBanner(count: Int, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Icon(Icons.Default.Difference, contentDescription = null)
-            Text(
-                text = pluralStringResource(R.plurals.sync_review_stations, count, count),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = pluralStringResource(R.plurals.sync_review_stations, count, count),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(stringResource(R.string.sync_review_waiting), style = MaterialTheme.typography.bodySmall)
+            }
             Text(stringResource(R.string.sync_review_open), style = MaterialTheme.typography.labelLarge)
         }
     }

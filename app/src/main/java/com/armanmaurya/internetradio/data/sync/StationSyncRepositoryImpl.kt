@@ -245,27 +245,33 @@ class StationSyncRepositoryImpl @Inject constructor(
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
             }
             startWith(accountId, account)
-            if (openConflicts().isNotEmpty()) askNow.trySend(Unit)
+            if (openConflicts().isNotEmpty()) {
+                askNow.trySend(Unit)
+                return StationSyncResult.NeedsReview
+            }
         }
 
         // Each round sends one batch; the first also fetches what changed elsewhere.
         repeat(MAX_ROUNDS) { round ->
             val request = nextRequest(skipIfNothing = onlyIfChanged || round > 0)
-                ?: return StationSyncResult.Synced
+                ?: return upToDate()
             val waiting = openConflicts()
             when (val result = send(request)) {
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
                 is Sent.Answer -> removeSchedules(save(request, result.response))
             }
             // An answer can end a conflict, and what waited for it can be sent then.
-            if (SyncJson.changesOf(request).isEmpty() && openConflicts() == waiting) return StationSyncResult.Synced
+            if (SyncJson.changesOf(request).isEmpty() && openConflicts() == waiting) return upToDate()
         }
-        return StationSyncResult.Synced
+        return upToDate()
     }
+
+    private suspend fun upToDate() =
+        if (openConflicts().isEmpty()) StationSyncResult.Synced else StationSyncResult.NeedsReview
 
     /**
      * The stored request if one is unanswered, or a new one with the next changes. Null when
-     * [skipIfNothing] and there is nothing to send.
+     * [skipIfNothing] and there is nothing to send, as while the user has conflicts to settle.
      */
     private suspend fun nextRequest(skipIfNothing: Boolean): String? {
         val state = syncDao.getState(STATION_KIND) ?: return null
@@ -277,7 +283,7 @@ class StationSyncRepositoryImpl @Inject constructor(
             syncDao.upsertState(state.copy(pendingRequest = renumbered))
             return renumbered
         }
-        val changes = database.withTransaction {
+        val batch = database.withTransaction {
             stationDao.fillMissingAddedAt(now())
             val fixes = StationSyncRules.positionFixes(library())
             fixes.forEach { (id, position) -> stationDao.updatePosition(id, position) }
@@ -286,10 +292,11 @@ class StationSyncRepositoryImpl @Inject constructor(
             // Some may be over, as the user edited or removed the station since.
             val conflicts = StationSyncRules.stillOpen(library, copy, openConflicts())
             saveConflicts(conflicts)
-            val stationChanges = StationSyncRules.changes(library, copy, conflicts)
-            stationChanges + songs.changes(stationChanges, conflicts.undecided())
+            if (conflicts.isNotEmpty()) return@withTransaction emptyList()
+            val stationChanges = StationSyncRules.changes(library, copy)
+            val changes = stationChanges + songs.changes(stationChanges)
+            StationSyncRules.nextBatch(changes, refused(changes), SyncJson::size)
         }
-        val batch = StationSyncRules.nextBatch(changes, refused(changes), SyncJson::size)
         if (batch.isEmpty()) return if (skipIfNothing) null else SyncJson.request(state.since, 0, emptyList())
         val request = SyncJson.request(state.since, sessionStore.nextBatch(), batch)
         syncDao.upsertState(state.copy(pendingRequest = request))

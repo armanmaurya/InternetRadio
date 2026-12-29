@@ -72,8 +72,24 @@ class StationSyncSectionTest {
         state = on(lastSyncedAt = 1).copy(conflicts = 2)
         show()
         compose.onNodeWithText("2 stations to review").assertIsDisplayed()
+        compose.onNodeWithText("Changes on this device aren't sent until you review them.").assertIsDisplayed()
         compose.onNodeWithText("Review").performClick()
         assertEquals(listOf("review"), events)
+    }
+
+    @Test
+    fun `with stations to review the status doesn't say it is synced`() {
+        val synced = on(lastSyncedAt = System.currentTimeMillis())
+        state = synced.copy(conflicts = 2)
+        show()
+        compose.onNodeWithText("Waiting for your review").assertIsDisplayed()
+        compose.onNodeWithText("Synced just now").assertDoesNotExist()
+
+        state = synced.copy(conflicts = 2, error = CloudError.Offline)
+        compose.onNodeWithText("Waiting for a connection").assertIsDisplayed()
+
+        state = synced
+        compose.onNodeWithText("Synced just now").assertIsDisplayed()
     }
 
     @Test

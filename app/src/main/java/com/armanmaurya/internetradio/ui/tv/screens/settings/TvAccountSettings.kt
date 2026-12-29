@@ -153,9 +153,11 @@ private fun syncDescription(sync: StationSyncState): String {
         error == CloudError.Offline -> stringResource(R.string.account_sync_offline)
         error == CloudError.LoginExpired -> stringResource(R.string.account_sync_login_expired)
         error != null -> stringResource(R.string.account_sync_error)
+        sync.conflicts > 0 -> stringResource(R.string.account_sync_review)
         else -> syncedText(sync.lastSyncedAt)
     }
-    return (listOf(status) + notSyncedTexts(sync)).joinToString(" · ")
+    val waiting = if (sync.conflicts > 0) listOf(stringResource(R.string.sync_review_waiting)) else emptyList()
+    return (listOf(status) + waiting + notSyncedTexts(sync)).joinToString(" · ")
 }
 
 /**

@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -274,7 +275,7 @@ fun LibraryScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (syncOn) SyncButton(syncViewModel)
+                        if (syncOn) SyncButton(syncViewModel, onReviewSync)
                         Button(
                             onClick = onAddStation,
                             colors = ButtonDefaults.colors(
@@ -292,11 +293,19 @@ fun LibraryScreen(
             if (conflicts > 0) {
                 item(key = "sync_review", span = { GridItemSpan(maxLineSpan) }) {
                     // A row of its own, as the one above is full.
-                    Row {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
                         Button(onClick = onReviewSync) {
                             Icon(Icons.Default.Difference, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                             Text(pluralStringResource(R.plurals.sync_review_stations, conflicts, conflicts))
                         }
+                        Text(
+                            text = stringResource(R.string.sync_review_waiting),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -424,14 +433,16 @@ fun LibraryScreen(
     }
 }
 
-/** Syncs the library now, and says on the button itself how that is going. */
+/** Syncs the library now, and says on the button itself how that is going. Opens the review if one is needed. */
 @Composable
-private fun SyncButton(viewModel: LibrarySyncViewModel) {
+private fun SyncButton(viewModel: LibrarySyncViewModel, onReview: () -> Unit) {
+    val openReview by rememberUpdatedState(onReview)
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
     var justSynced by remember { mutableStateOf(false) }
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.syncResults.collectLatest { result ->
+            if (result == StationSyncResult.NeedsReview) openReview()
             syncProblem(result)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
             justSynced = result == StationSyncResult.Synced
             delay(3_000)

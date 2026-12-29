@@ -43,7 +43,10 @@ data class SyncStateEntity(
     val lastSyncedAt: Long? = null
 )
 
-/** A station that changed here and on the account, until the user chooses. It keeps this device's version. */
+/**
+ * A station that changed here and on the account, until the user chooses. It keeps this device's
+ * version. While there is one, nothing is sent to the account.
+ */
 @Entity(tableName = "sync_conflict")
 data class SyncConflictEntity(
     @PrimaryKey val id: String,

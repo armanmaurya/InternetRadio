@@ -49,8 +49,10 @@ class StationSyncSimulationTest {
                 StationSyncRules.positionFixes(library.values.toList()).forEach { (id, position) ->
                     library[id] = library.getValue(id).copy(position = position)
                 }
-                val batch = StationSyncRules.nextBatch(
-                    StationSyncRules.changes(library.values.toList(), copy, conflicts), refused.values, size = { 1 }
+                conflicts = StationSyncRules.stillOpen(library.values, copy, conflicts)
+                // Nothing is sent while the user has something to review.
+                val batch = if (conflicts.isNotEmpty()) emptyList() else StationSyncRules.nextBatch(
+                    StationSyncRules.changes(library.values.toList(), copy), refused.values, size = { 1 }
                 )
                 val response = server.sync(since, batch)
                 val merge = StationSyncRules.merge(library.values.toList(), copy, batch, response, since, conflicts)
@@ -106,10 +108,11 @@ class StationSyncSimulationTest {
             2 -> {
                 if (stations.size < 2) return
                 val station = stations.random(random)
-                val others = stations - station
-                val at = random.nextInt(others.size + 1)
-                val position = Positions.between(others.getOrNull(at - 1)?.position, others.getOrNull(at)?.position)
-                phone.library[station.id] = station.copy(position = position)
+                val order = (stations - station).toMutableList().apply { add(random.nextInt(size + 1), station) }
+                // As the app does it. Two stations can have the same position until the next sync.
+                Positions.reassign(order.map { it.id }, stations.associate { it.id to it.position }).forEach { (id, position) ->
+                    phone.library[id] = phone.library.getValue(id).copy(position = position)
+                }
             }
             else -> phone.library.remove(stations.random(random).id)
         }

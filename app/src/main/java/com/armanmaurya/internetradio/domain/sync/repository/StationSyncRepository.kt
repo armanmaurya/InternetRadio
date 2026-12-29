@@ -31,8 +31,9 @@ interface StationSyncRepository {
     val reviewNow: Flow<Unit>
 
     /**
-     * Settles conflicts as the user chose. The next sync sends what they kept. A conflict stays open
-     * if the account no longer has what the user was shown.
+     * Settles conflicts as the user chose. Once none are left, the next sync sends what they kept and
+     * everything else that waited. A conflict stays open if the account no longer has what the user
+     * was shown.
      */
     suspend fun resolve(choices: List<ConflictChoice>)
 
@@ -45,6 +46,7 @@ interface StationSyncRepository {
     /**
      * Sends what changed here and takes what changed on the account. With [onlyIfChanged], it
      * does nothing unless something here changed, so editing the library doesn't fetch every time.
+     * While there are conflicts to settle it only fetches, and ends with [StationSyncResult.NeedsReview].
      */
     suspend fun sync(onlyIfChanged: Boolean = false): StationSyncResult
 

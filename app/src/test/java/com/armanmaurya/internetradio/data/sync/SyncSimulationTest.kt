@@ -74,7 +74,13 @@ class SyncSimulationTest(seed: Int) {
         added.getOrPut(this, ::HashSet) += savedSongs().filter { it.stationId in undecided }.map { it.id }
         val before = onAccount()
         val unsent = unsent()
+        val waiting = conflicts().isNotEmpty()
+        val requests = phones.requests.size
         val result = sync()
+        if (waiting && result == StationSyncResult.NeedsReview) {
+            assertTrue("sent during a review", phones.requests.drop(requests).all { SyncJson.changesOf(it).isEmpty() })
+        }
+        assertEquals("says so if it waits", conflicts().isNotEmpty() && result !is StationSyncResult.Failed, result == StationSyncResult.NeedsReview)
         assertTrue("lost a change", stations().map { it.id to it.name }.containsAll(unsent))
         val own = added[this].orEmpty()
         assertTrue("came back by itself", (onAccount() - before).all { it in own })
@@ -113,7 +119,7 @@ class SyncSimulationTest(seed: Int) {
         phones.loseAnswerTo = null
         repeat(3) {
             all.forEach {
-                assertEquals(StationSyncResult.Synced, it.syncAndCheck())
+                it.syncAndCheck()
                 it.chooseAtRandom()
                 assertEquals(StationSyncResult.Synced, it.syncAndCheck())
             }

@@ -69,7 +69,7 @@ class TrackSyncRulesTest {
     }
 
     @Test
-    fun `songs of a station the user has to decide about are neither removed nor sent`() {
+    fun `songs of a station the user has to decide about are not removed`() {
         val library = listOf(song("old"), song("new"), song("other", station = "t"))
         val copy = copyOf(song("old"), song("other", station = "t"))
         assertEquals(setOf("s"), TrackSyncRules.unsentStations(library, copy))
@@ -79,7 +79,6 @@ class TrackSyncRulesTest {
         )
         assertEquals(listOf("other"), merge.deletes)
         val here = library.take(2)
-        assertTrue(TrackSyncRules.changes(here, merge.copy, emptyList(), undecided = setOf("s")).isEmpty())
         // Once the station is added again, all of its songs go with it.
         assertEquals(here.map { TrackChange.Star(it) }, TrackSyncRules.changes(here, merge.copy, emptyList()))
     }
