@@ -84,7 +84,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "hi", "tr", "hu", "de", "fr", "ro", "et", "pl", "ru", "es", "it", "pt-rBR", "zh-rCN", "ja")
+        localeFilters += listOf("en", "hi", "tr", "hu", "de", "fr", "ro", "et", "pl", "ru", "es", "it", "pt-rBR", "zh-rCN", "ja", "bg")
     }
 
     flavorDimensions += "store"
