@@ -838,4 +838,11 @@
     <string name="cloud_error_too_many">Sunt prea multe solicitări. Încearcă din nou în %1$s.</string>
     <string name="cloud_error_login_expired">Conectează-te din nou.</string>
     <string name="cloud_error_server">A apărut o eroare. Încearcă din nou mai târziu.</string>
+    <string name="player_grid_layout_name_taken">Numele este deja utilizat</string>
+    <string name="player_grid_new_layout">Aspect nou</string>
+    <string name="player_grid_create">Creează</string>
+    <string name="player_grid_empty_page">Pagină goală. Adaugă un widget pentru a începe</string>
+    <string name="account_sign_in_title">Conectează-te la Radio Cloud</string>
+    <string name="account_service_message">Îți menține posturile și melodiile salvate sincronizate pe toate dispozitivele tale.</string>
+    <string name="account_privacy_policy">Politica de confidențialitate</string>
 </resources>
