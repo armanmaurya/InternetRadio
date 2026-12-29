@@ -819,4 +819,8 @@
     <string name="account_sign_in_title">Logi sisse Radio Cloudi teenusesse</string>
     <string name="account_service_message">Saad sünkroonida oma raadiojaamad ja lood kõikidesse oma seadmetesse.</string>
     <string name="account_privacy_policy">Andmekaitsepõhimõtted</string>
+    <string name="player_grid_layout_name_taken">Selline nimi on juba kasutusel</string>
+    <string name="player_grid_new_layout">Uus paigutus</string>
+    <string name="player_grid_create">Loo</string>
+    <string name="player_grid_empty_page">Tühi leht. Alustuseks lisa vidin</string>
 </resources>
