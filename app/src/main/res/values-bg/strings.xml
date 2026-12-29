@@ -298,7 +298,7 @@
     <string name="player_start_button">Старт</string>
     <string name="player_timer_min">%1$d мин</string>
     <string name="player_recording_saved">Записът е запазен!</string>
-    <string name="player_copied_track_to_clipboard">Името на композицията е копирано в клипборда</string>
+    <string name="player_copied_track_to_clipboard">Името на композицията е копирано в буфера за обмен</string>
     <string name="player_copied_to_clipboard">Копирано в клипборда</string>
     <string name="player_website_copied">Уебсайтът е копиран</string>
     <string name="player_stream_url_copied">URL адресът на потока е копиран</string>
@@ -410,7 +410,7 @@
     <string name="lyrics_powered_by">С помощта на</string>
     <string name="lyrics_downloaded_success">Текстът е запазен успешно</string>
     <string name="lyrics_download_failed">Неуспешно запазване на текста</string>
-    <string name="lyrics_download">Изтегляне на текста</string>
+    <string name="lyrics_download">Изтегли текста</string>
     <string name="lyrics_word_synced">Дума</string>
     <string name="lyrics_line_synced">Ред</string>
     <string name="lyrics_plain">Обикновен</string>
@@ -693,7 +693,7 @@
     <string name="player_widget_setting_fur_gray">Сив</string>
     <string name="player_widget_setting_fur_black">Черен</string>
     <string name="account_sign_in">Вход</string>
-    <string name="account_card_subtitle">Синхронизирайте радиостанциите си</string>
+    <string name="account_card_subtitle">Синхронизирайте радиостанциите и запазените композиции</string>
     <string name="account_signed_in">Успешен вход</string>
     <string name="account_sign_out">Изход</string>
     <string name="account_sign_out_title">Изход от профила?</string>
@@ -816,4 +816,11 @@
         <item quantity="one">%d запазена композиция не е синхронизирана: профилът е запълнен</item>
         <item quantity="other">%d запазени композиции не са синхронизирани: профилът е запълнен</item>
     </plurals>
+    <string name="player_grid_layout_name_taken">Това име вече се използва</string>
+    <string name="player_grid_new_layout">Ново оформление</string>
+    <string name="player_grid_create">Създаване</string>
+    <string name="player_grid_empty_page">Празна страница. Добавете уиджет, за да започнете</string>
+    <string name="account_sign_in_title">Вход в Radio Cloud</string>
+    <string name="account_service_message">Поддържа синхронизирането на радиостанциите и запазените композиции между устройствата ви.</string>
+    <string name="account_privacy_policy">Политика за поверителност</string>
 </resources>
