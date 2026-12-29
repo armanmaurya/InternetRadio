@@ -44,6 +44,7 @@ import com.armanmaurya.internetradio.ui.mobile.screens.account.AccountScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.LinkTvScreen
 import com.armanmaurya.internetradio.ui.shared.viewmodels.LinkTvViewModel
 import com.armanmaurya.internetradio.ui.mobile.screens.account.SignInScreen
+import com.armanmaurya.internetradio.ui.mobile.screens.account.SyncReviewScreen
 import com.armanmaurya.internetradio.ui.mobile.screens.account.VerifyCodeScreen
 import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.domain.account.model.AccountState
@@ -103,6 +104,7 @@ fun AppNavHost(
                 },
                 onEditSchedule = { scheduleId -> navController.navigate(AppDestination.EditSchedule.createRoute(scheduleId)) },
                 onEditStation = { stationUuid -> navController.navigate(AppDestination.EditStation.createRoute(stationUuid)) },
+                onReviewSync = { navController.navigate(AppDestination.SyncReview.route) { launchSingleTop = true } },
                 contentPadding = contentPadding,
                 playerViewModel = playerViewModel
             )
@@ -182,6 +184,9 @@ fun AppNavHost(
             val deleteState by accountViewModel.deleteState.collectAsStateWithLifecycle()
             val syncViewModel: StationSyncViewModel = hiltViewModel()
             val syncState by syncViewModel.state.collectAsStateWithLifecycle()
+            fun openReview() = navController.navigate(AppDestination.SyncReview.route) { launchSingleTop = true }
+            // The user has just signed in or turned sync on, so they are asked right away.
+            LaunchedEffect(syncViewModel) { syncViewModel.reviewNow.collect { openReview() } }
             // Signed out, deleted or expired; null only means it isn't known yet
             LaunchedEffect(accountState) {
                 if (accountState != null && accountState !is AccountState.SignedIn) {
@@ -205,6 +210,7 @@ fun AppNavHost(
                     onSyncEnabledChange = syncViewModel::setEnabled,
                     onSyncNow = syncViewModel::syncNow,
                     onFixIds = syncViewModel::fixIds,
+                    onReviewSync = ::openReview,
                     onLinkTv = { navController.navigate(AppDestination.LinkTv.createRoute()) { launchSingleTop = true } },
                     onSignOut = accountViewModel::signOut,
                     onDeleteAccount = accountViewModel::deleteAccount,
@@ -213,6 +219,17 @@ fun AppNavHost(
                     contentPadding = contentPadding
                 )
             }
+        }
+        composable(AppDestination.SyncReview.route) {
+            val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+            SyncReviewScreen(
+                viewModel = hiltViewModel(),
+                onClose = { navController.popBackStack(AppDestination.SyncReview.route, inclusive = true) },
+                onPlayStation = { station -> playerViewModel.play(listOf(station), 0, PlaybackSource.None) },
+                playingStationUuid = playerUiState.currentStation?.stationUuid,
+                isPlaybackActive = playerUiState.isPlaying,
+                contentPadding = contentPadding
+            )
         }
         composable(
             route = AppDestination.LinkTv.route,

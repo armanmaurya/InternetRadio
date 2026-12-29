@@ -48,7 +48,8 @@ class StationSyncSectionTest {
             state = state,
             onEnabledChange = { events += "enabled $it" },
             onSyncNow = { events += "sync now" },
-            onFixIds = { events += "fix ids" }
+            onFixIds = { events += "fix ids" },
+            onReview = { events += "review" }
         )
     }
 
@@ -64,6 +65,15 @@ class StationSyncSectionTest {
         compose.onNodeWithText("Synced just now").assertIsDisplayed()
         compose.onNodeWithText("Sync now").performClick()
         assertEquals(listOf("enabled true", "sync now"), events)
+    }
+
+    @Test
+    fun `stations to review are listed with a way to open them`() {
+        state = on(lastSyncedAt = 1).copy(conflicts = 2)
+        show()
+        compose.onNodeWithText("2 stations to review").assertIsDisplayed()
+        compose.onNodeWithText("Review").performClick()
+        assertEquals(listOf("review"), events)
     }
 
     @Test

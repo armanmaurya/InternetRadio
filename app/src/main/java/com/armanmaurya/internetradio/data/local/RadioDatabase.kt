@@ -20,6 +20,7 @@ import com.armanmaurya.internetradio.data.local.entity.PlayerLayoutEntity
 import com.armanmaurya.internetradio.data.local.entity.RecentStationEntity
 import com.armanmaurya.internetradio.data.local.entity.ScheduleEntity
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
+import com.armanmaurya.internetradio.data.local.entity.SyncConflictEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
@@ -37,7 +38,8 @@ import com.armanmaurya.internetradio.data.local.migration.DatabaseMigrations
         PlayerLayoutEntity::class,
         SyncCopyEntity::class,
         SyncStateEntity::class,
-        SyncRefusedEntity::class
+        SyncRefusedEntity::class,
+        SyncConflictEntity::class
     ],
     version = 14,
     exportSchema = true,

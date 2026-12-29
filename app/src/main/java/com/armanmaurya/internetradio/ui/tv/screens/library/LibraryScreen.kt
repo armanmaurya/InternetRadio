@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -47,6 +48,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -85,8 +87,10 @@ fun LibraryScreen(
     onAddStation: () -> Unit,
     onEditStation: (String) -> Unit,
     modifier: Modifier = Modifier,
-    syncViewModel: LibrarySyncViewModel = hiltViewModel()
+    syncViewModel: LibrarySyncViewModel = hiltViewModel(),
+    onReviewSync: () -> Unit = {}
 ) {
+    val conflicts by syncViewModel.conflicts.collectAsStateWithLifecycle()
     val syncOn by syncViewModel.syncOn.collectAsStateWithLifecycle()
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val useFilter by viewModel.useFilter.collectAsStateWithLifecycle()
@@ -280,6 +284,18 @@ fun LibraryScreen(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                             Text(stringResource(R.string.edit_station_add_station))
+                        }
+                    }
+                }
+            }
+
+            if (conflicts > 0) {
+                item(key = "sync_review", span = { GridItemSpan(maxLineSpan) }) {
+                    // A row of its own, as the one above is full.
+                    Row {
+                        Button(onClick = onReviewSync) {
+                            Icon(Icons.Default.Difference, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(pluralStringResource(R.plurals.sync_review_stations, conflicts, conflicts))
                         }
                     }
                 }

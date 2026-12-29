@@ -5,24 +5,30 @@ import com.armanmaurya.internetradio.data.cloud.CloudClient
 import com.armanmaurya.internetradio.data.cloud.CloudResult
 import com.armanmaurya.internetradio.data.cloud.SessionStore
 import com.armanmaurya.internetradio.data.local.RadioDatabase
+import com.armanmaurya.internetradio.data.local.entity.SyncConflictEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import com.armanmaurya.internetradio.domain.controller.ScheduleController
 import com.armanmaurya.internetradio.domain.repository.ScheduleRepository
 import com.armanmaurya.internetradio.domain.sync.StationSyncRules
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
+import com.armanmaurya.internetradio.domain.sync.model.OpenConflict
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
 import com.armanmaurya.internetradio.domain.sync.model.TrackChange
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -65,6 +71,9 @@ class StationSyncRepositoryImpl @Inject constructor(
 
     private val progress = MutableStateFlow(Progress())
 
+    private val askNow = Channel<Unit>(Channel.CONFLATED)
+    override val reviewNow: Flow<Unit> = askNow.receiveAsFlow()
+
     /** Set by tests, so dates written to the database are known. */
     internal var now: () -> Long = System::currentTimeMillis
 
@@ -72,9 +81,11 @@ class StationSyncRepositoryImpl @Inject constructor(
         sessionStore.session,
         sessionStore.stationSync,
         syncDao.lastSyncedAt(STATION_KIND),
-        combine(syncDao.refusedReasons(STATION_KIND), syncDao.refusedReasons(TRACK_KIND), ::Pair),
+        combine(
+            syncDao.refusedReasons(STATION_KIND), syncDao.refusedReasons(TRACK_KIND), syncDao.conflictsFlow(), ::Triple
+        ),
         progress
-    ) { session, enabled, lastSyncedAt, (refused, refusedSongs), progress ->
+    ) { session, enabled, lastSyncedAt, (refused, refusedSongs, conflicts), progress ->
         if (!cloudClient.isAvailable || session == null || !enabled) StationSyncState.Off
         else StationSyncState.On(
             syncing = progress.syncing,
@@ -83,7 +94,8 @@ class StationSyncRepositoryImpl @Inject constructor(
             notSynced = refused.size,
             accountFull = LIBRARY_FULL in refused,
             songsNotSynced = refusedSongs.size,
-            songsFull = LIBRARY_FULL in refusedSongs
+            songsFull = LIBRARY_FULL in refusedSongs,
+            conflicts = conflicts.size
         )
     }
 
@@ -97,15 +109,47 @@ class StationSyncRepositoryImpl @Inject constructor(
         settled,
         stationDao.getFavoritesByCustomOrder(),
         syncDao.copyFlow(STATION_KIND),
-        syncDao.refusedFlow(STATION_KIND)
-    ) { state, stations, copy, refused ->
+        syncDao.refusedFlow(STATION_KIND),
+        syncDao.conflictsFlow()
+    ) { state, stations, copy, refused, conflicts ->
         if (state !is StationSyncState.On) return@combine emptyMap()
         val copies = copy.associate { it.id to it.toSyncItem() }
         val reasons = refused.associate { it.id to it.reason }
+        val inConflict = conflicts.mapTo(HashSet()) { it.id }
         stations.associate { station ->
             val item = station.toSyncItem()
-            item.id to StationSyncRules.status(item, copies[item.id], reasons[item.id])
+            item.id to StationSyncRules.status(item, copies[item.id], reasons[item.id], item.id in inConflict)
         }
+    }
+
+    override val conflicts: Flow<List<SyncConflict>> = combine(
+        stationDao.getFavoritesByCustomOrder(),
+        syncDao.copyFlow(STATION_KIND),
+        syncDao.conflictsFlow(),
+        database.starredTrackDao.countPerStationFlow()
+    ) { stations, copy, conflicts, songs ->
+        if (conflicts.isEmpty()) return@combine emptyList()
+        StationSyncRules.describe(
+            library = stations.map { it.toSyncItem() },
+            copy = copy.associate { it.id to it.toSyncItem() },
+            conflicts = conflicts.toOpenConflicts(),
+            songs = songs.associate { it.stationUuid to it.count }
+        )
+    }
+
+    override suspend fun resolve(choices: List<ConflictChoice>) {
+        // Fits in between a request and its answer like any other change to the library.
+        val removed = database.withTransaction {
+            val settled = StationSyncRules.resolve(library(), copy(), openConflicts(), choices)
+            settled.writes.forEach { stationDao.updateSynced(it.toSyncUpdate()) }
+            settled.removes.forEach {
+                database.starredTrackDao.deleteForStation(it)
+                stationDao.deleteStationById(it)
+            }
+            saveConflicts(settled.conflicts)
+            settled.removes
+        }
+        removeSchedules(removed)
     }
 
     override suspend fun isOn(): Boolean =
@@ -113,7 +157,10 @@ class StationSyncRepositoryImpl @Inject constructor(
 
     override suspend fun disconnect() {
         // Waits for a sync in progress, so it can't write anything back afterwards.
-        mutex.withLock { database.withTransaction { forget() } }
+        mutex.withLock {
+            database.withTransaction { forget() }
+            askNow.tryReceive()
+        }
         progress.value = Progress()
     }
 
@@ -198,17 +245,20 @@ class StationSyncRepositoryImpl @Inject constructor(
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
             }
             startWith(accountId, account)
+            if (openConflicts().isNotEmpty()) askNow.trySend(Unit)
         }
 
         // Each round sends one batch; the first also fetches what changed elsewhere.
         repeat(MAX_ROUNDS) { round ->
             val request = nextRequest(skipIfNothing = onlyIfChanged || round > 0)
                 ?: return StationSyncResult.Synced
+            val waiting = openConflicts()
             when (val result = send(request)) {
                 is Sent.Error -> return StationSyncResult.Failed(result.error)
                 is Sent.Answer -> removeSchedules(save(request, result.response))
             }
-            if (SyncJson.changesOf(request).isEmpty()) return StationSyncResult.Synced
+            // An answer can end a conflict, and what waited for it can be sent then.
+            if (SyncJson.changesOf(request).isEmpty() && openConflicts() == waiting) return StationSyncResult.Synced
         }
         return StationSyncResult.Synced
     }
@@ -231,8 +281,13 @@ class StationSyncRepositoryImpl @Inject constructor(
             stationDao.fillMissingAddedAt(now())
             val fixes = StationSyncRules.positionFixes(library())
             fixes.forEach { (id, position) -> stationDao.updatePosition(id, position) }
-            val stationChanges = StationSyncRules.changes(library(), copy())
-            stationChanges + songs.changes(stationChanges)
+            val library = library()
+            val copy = copy()
+            // Some may be over, as the user edited or removed the station since.
+            val conflicts = StationSyncRules.stillOpen(library, copy, openConflicts())
+            saveConflicts(conflicts)
+            val stationChanges = StationSyncRules.changes(library, copy, conflicts)
+            stationChanges + songs.changes(stationChanges, conflicts.undecided())
         }
         val batch = StationSyncRules.nextBatch(changes, refused(changes), SyncJson::size)
         if (batch.isEmpty()) return if (skipIfNothing) null else SyncJson.request(state.since, 0, emptyList())
@@ -283,9 +338,11 @@ class StationSyncRepositoryImpl @Inject constructor(
         val state = syncDao.getState(STATION_KIND) ?: return@withTransaction emptyList()
         val sent = SyncJson.changesOf(request)
         val since = SyncJson.sinceOf(request)
-        val merge = StationSyncRules.merge(library(), copy(), sent, response, since)
+        val merge = StationSyncRules.merge(
+            library(), copy(), sent, response, since, openConflicts(), songs.unsentStations()
+        )
         write(merge)
-        songs.save(sent, response, since)
+        songs.save(sent, response, since, merge.conflicts.undecided())
         saveRefusals(sent, response)
         syncDao.upsertState(state.copy(since = response.version, pendingRequest = null, lastSyncedAt = now()))
         merge.libraryDeletes
@@ -302,11 +359,14 @@ class StationSyncRepositoryImpl @Inject constructor(
         syncDao.upsertRefused(refusals.refused.map { SyncRefusedEntity(kind(it.id), it.id, it.op, it.reason, it.hash) })
     }
 
-    /** The first sync with an account, from its whole library. It joins both sides and deletes nothing here. */
+    /**
+     * The first sync with an account, from its whole library. It joins both sides, deletes nothing here,
+     * and leaves stations that differ for the user to choose.
+     */
     private suspend fun startWith(accountId: String, account: SyncResponse) = database.withTransaction {
         forget()
         write(StationSyncRules.firstSync(library(), account))
-        songs.save(sent = emptyList(), account, since = 0)
+        songs.save(sent = emptyList(), account, since = 0, undecided = emptySet())
         syncDao.upsertState(SyncStateEntity(STATION_KIND, accountId, since = account.version, lastSyncedAt = now()))
     }
 
@@ -324,6 +384,7 @@ class StationSyncRepositoryImpl @Inject constructor(
             syncDao.clearCopy(kind)
             syncDao.clearRefused(kind)
         }
+        syncDao.clearConflicts()
         syncDao.clearState(STATION_KIND)
         database.starredTrackDao.clearSyncIds()
     }
@@ -336,7 +397,23 @@ class StationSyncRepositoryImpl @Inject constructor(
         merge.libraryDeletes.forEach { stationDao.deleteStationById(it) }
         if (merge.replaceCopy) syncDao.clearCopy(STATION_KIND)
         syncDao.upsertCopy(merge.copy.map { (id, item) -> copyEntity(id, item) })
+        saveConflicts(merge.conflicts)
     }
+
+    /** Writes nothing if nothing changed, so whoever watches the conflicts isn't woken up. */
+    private suspend fun saveConflicts(conflicts: Map<String, OpenConflict>) {
+        if (conflicts == openConflicts()) return
+        syncDao.clearConflicts()
+        syncDao.upsertConflicts(conflicts.map { (id, conflict) -> conflictEntity(id, conflict) })
+    }
+
+    private suspend fun openConflicts(): Map<String, OpenConflict> = syncDao.getConflicts().toOpenConflicts()
+
+    private fun List<SyncConflictEntity>.toOpenConflicts(): Map<String, OpenConflict> =
+        mapNotNull { entity -> entity.toOpenConflict()?.let { entity.id to it } }.toMap()
+
+    /** Stations that another device removed and the user has to keep or remove. */
+    private fun Map<String, OpenConflict>.undecided(): Set<String> = filterValues { it is OpenConflict.Removed }.keys
 
     private suspend fun library(): List<SyncItem> = stationDao.getAllFavoriteEntities().map { it.toSyncItem() }
 

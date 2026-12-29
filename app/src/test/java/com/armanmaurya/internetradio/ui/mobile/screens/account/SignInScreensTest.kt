@@ -142,6 +142,7 @@ class SignInScreensTest {
                 onLinkTv = {},
                 onSignOut = { done += "sign out" },
                 onDeleteAccount = { done += "delete" },
+                onReviewSync = {},
                 onDeleteErrorShown = {},
                 onBackClick = {}
             )

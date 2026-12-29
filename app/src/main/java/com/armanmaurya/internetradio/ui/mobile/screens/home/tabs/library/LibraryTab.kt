@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +87,8 @@ fun LibraryContent(
     searchQuery: String = "",
     activeSessions: Map<String, RecordingSession> = emptyMap(),
     onToggleRecording: (RadioStation) -> Unit = {},
-    onDragStateChange: (Boolean) -> Unit = {}
+    onDragStateChange: (Boolean) -> Unit = {},
+    onReviewSync: () -> Unit = {}
 ) {
     LaunchedEffect(searchQuery) {
         viewModel.onSearchQueryChange(searchQuery)
@@ -97,6 +100,7 @@ fun LibraryContent(
     val syncStatuses by syncViewModel.statuses.collectAsStateWithLifecycle()
     val syncOn by syncViewModel.syncOn.collectAsStateWithLifecycle()
     val syncing by syncViewModel.syncing.collectAsStateWithLifecycle()
+    val conflicts by syncViewModel.conflicts.collectAsStateWithLifecycle()
     val snackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(syncViewModel) {
@@ -329,6 +333,10 @@ fun LibraryContent(
             }
         }
 
+        if (conflicts > 0) {
+            item(key = "sync_review", span = { GridItemSpan(maxLineSpan) }) { ReviewBanner(conflicts, onReviewSync) }
+        }
+
         if (currentStations.isEmpty()) { /* handled below as overlay */ }
         else {
             itemsIndexed(
@@ -457,6 +465,31 @@ fun LibraryContent(
     } // else closes
 } // Crossfade closes
 } // LibraryContent closes
+
+/** Says that stations changed here and on the account; tapping it opens the review. */
+@Composable
+private fun ReviewBanner(count: Int, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Icon(Icons.Default.Difference, contentDescription = null)
+            Text(
+                text = pluralStringResource(R.plurals.sync_review_stations, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(stringResource(R.string.sync_review_open), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
 
 /** Syncs the library now; shows a loading indicator in place of the icon until it is done. */
 @Composable

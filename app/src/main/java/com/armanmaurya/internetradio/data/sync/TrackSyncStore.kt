@@ -18,12 +18,15 @@ internal class TrackSyncStore(database: RadioDatabase) {
     private val sync = database.syncDao
 
     /** What changed here since the last sync, to send after [stationChanges]. */
-    suspend fun changes(stationChanges: List<SyncChange>): List<TrackChange> =
-        TrackSyncRules.changes(library(), copy(), stationChanges)
+    suspend fun changes(stationChanges: List<SyncChange>, undecided: Set<String>): List<TrackChange> =
+        TrackSyncRules.changes(library(), copy(), stationChanges, undecided)
+
+    /** Stations with songs here that the account doesn't have. */
+    suspend fun unsentStations(): Set<String> = TrackSyncRules.unsentStations(library(), copy())
 
     /** Saves the answer to a request that was based on version [since]. */
-    suspend fun save(sent: List<SyncChange>, response: SyncResponse, since: Long) =
-        write(TrackSyncRules.merge(library(), copy(), sent, response, since))
+    suspend fun save(sent: List<SyncChange>, response: SyncResponse, since: Long, undecided: Set<String>) =
+        write(TrackSyncRules.merge(library(), copy(), sent, response, since, undecided))
 
     private suspend fun library(): List<SavedTrack> {
         giveIds()

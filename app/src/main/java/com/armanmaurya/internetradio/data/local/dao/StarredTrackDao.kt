@@ -51,6 +51,9 @@ interface StarredTrackDao {
     @Query("SELECT stationUuid, COUNT(*) AS count FROM starred_tracks GROUP BY stationUuid")
     suspend fun countPerStation(): List<StationCount>
 
+    @Query("SELECT stationUuid, COUNT(*) AS count FROM starred_tracks GROUP BY stationUuid")
+    fun countPerStationFlow(): Flow<List<StationCount>>
+
     @Update
     suspend fun update(starredTrack: StarredTrackEntity)
 

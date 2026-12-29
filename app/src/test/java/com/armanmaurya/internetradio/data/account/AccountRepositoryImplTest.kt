@@ -15,9 +15,11 @@ import com.armanmaurya.internetradio.domain.account.model.StartDeviceSignInResul
 import com.armanmaurya.internetradio.domain.account.model.SendCodeResult
 import com.armanmaurya.internetradio.domain.account.model.VerifyCodeResult
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -77,6 +79,9 @@ class AccountRepositoryImplTest {
         var disconnects = 0
         override val state: Flow<StationSyncState> = flowOf(StationSyncState.Off)
         override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+        override val conflicts: Flow<List<SyncConflict>> = flowOf(emptyList())
+        override val reviewNow: Flow<Unit> = flowOf()
+        override suspend fun resolve(choices: List<ConflictChoice>) {}
         override suspend fun isOn() = false
         override suspend fun setEnabled(enabled: Boolean) {}
         var onSync: suspend (onlyIfChanged: Boolean) -> Unit = {}

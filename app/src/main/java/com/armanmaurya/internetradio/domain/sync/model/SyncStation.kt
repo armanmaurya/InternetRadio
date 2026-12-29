@@ -49,6 +49,15 @@ enum class StationField(val wireName: String) {
         REGION -> station.region
     }
 
+    /**
+     * Whether the two have a different value that the user can tell apart. The address a stream
+     * redirects to is looked up by the app and may change any time, so it doesn't count.
+     */
+    fun differs(one: SyncStation, other: SyncStation): Boolean = when (this) {
+        STREAM -> one.stream.copy(urlResolved = "") != other.stream.copy(urlResolved = "")
+        else -> get(one) != get(other)
+    }
+
     @Suppress("UNCHECKED_CAST")
     fun set(station: SyncStation, value: Any): SyncStation = when (this) {
         NAME -> station.copy(name = value as String)

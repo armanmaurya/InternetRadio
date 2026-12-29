@@ -21,7 +21,9 @@ sealed interface StationSyncState {
         val unsyncable: Int = 0,
         /** As [notSynced] and [accountFull], for saved songs. */
         val songsNotSynced: Int = 0,
-        val songsFull: Boolean = false
+        val songsFull: Boolean = false,
+        /** Stations changed here and on the account, which wait for the user to choose. */
+        val conflicts: Int = 0
     ) : StationSyncState
 }
 

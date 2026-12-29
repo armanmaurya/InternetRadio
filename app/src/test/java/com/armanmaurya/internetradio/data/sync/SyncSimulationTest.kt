@@ -5,6 +5,7 @@ import com.armanmaurya.internetradio.data.sync.SyncPhones.Phone
 import com.armanmaurya.internetradio.domain.library.model.Positions
 import com.armanmaurya.internetradio.domain.sync.TrackSyncId
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,7 +16,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.random.Random
 
-/** Three phones change stations and songs at random, sync now and then, and lose answers. */
+/** Three phones change stations and songs at random, sync and answer conflicts now and then, and lose answers. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class SyncSimulationTest(seed: Int) {
@@ -68,12 +69,31 @@ class SyncSimulationTest(seed: Int) {
     private fun Phone.syncAndCheck(): StationSyncResult {
         val signingIn = runBlocking { db.syncDao.getState(STATION_KIND) } == null
         if (signingIn) added.getOrPut(this, ::HashSet) += stations().map { it.id } + savedSongs().map { it.id }
+        // Songs that waited for the user go out too if another phone adds their station again.
+        val undecided = conflicts().filterIsInstance<SyncConflict.Removed>().map { it.id }
+        added.getOrPut(this, ::HashSet) += savedSongs().filter { it.stationId in undecided }.map { it.id }
         val before = onAccount()
+        val unsent = unsent()
         val result = sync()
+        assertTrue("lost a change", stations().map { it.id to it.name }.containsAll(unsent))
         val own = added[this].orEmpty()
         assertTrue("came back by itself", (onAccount() - before).all { it in own })
         if (result == StationSyncResult.Synced) added -= this
         return result
+    }
+
+    /** The stations whose name the account hasn't got from this phone yet. */
+    private fun Phone.unsent(): List<Pair<String, String>> = runBlocking {
+        val copy = db.syncDao.getCopy(STATION_KIND).associate { it.id to it.toSyncItem()?.station?.name }
+        stations().filter { copy[it.id] != it.name }.map { it.id to it.name }
+    }
+
+    /** Chooses at random. A station kept although it was removed elsewhere counts as added here again. */
+    private fun Phone.chooseAtRandom() {
+        val choices = conflicts().associateWith { random.nextBoolean() }
+        val kept = choices.filter { (conflict, account) -> conflict is SyncConflict.Removed && !account }.keys.map { it.id }
+        added.getOrPut(this, ::HashSet) += kept + savedSongs().filter { it.stationId in kept }.map { it.id }
+        choose(choices)
     }
 
     private fun onAccount() = (phones.rules.library.map { it.id } + phones.rules.tracks.map { it.id }).toSet()
@@ -85,12 +105,20 @@ class SyncSimulationTest(seed: Int) {
                 syncAndCheck()
             }
             1, 2 -> syncAndCheck()
+            3 -> chooseAtRandom()
         }
     }
 
     private fun syncAll() {
         phones.loseAnswerTo = null
-        repeat(3) { all.forEach { assertEquals(StationSyncResult.Synced, it.syncAndCheck()) } }
+        repeat(3) {
+            all.forEach {
+                assertEquals(StationSyncResult.Synced, it.syncAndCheck())
+                it.chooseAtRandom()
+                assertEquals(StationSyncResult.Synced, it.syncAndCheck())
+            }
+        }
+        all.forEach { assertEquals(0, it.state().conflicts) }
     }
 
     @Test
@@ -139,6 +167,7 @@ class SyncSimulationTest(seed: Int) {
             val before = phone.mine()
             phone.syncSometimes()
             assertEquals(before, phone.mine())
+            if (runBlocking { phone.db.syncDao.getState(STATION_KIND) } != null) assertEquals(0, phone.state().conflicts)
         }
         val mine = all.map { it.mine() }
         syncAll()

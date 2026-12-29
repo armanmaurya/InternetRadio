@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
+import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.ui.mobile.screens.home.tabs.library.LibraryContent
 import com.armanmaurya.internetradio.ui.shared.viewmodels.FakeStationSyncRepository
 import com.armanmaurya.internetradio.ui.shared.viewmodels.emptyLibraryViewModel
@@ -26,6 +27,8 @@ class LibrarySyncButtonTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private var reviews = 0
+
     private fun show(sync: FakeStationSyncRepository) {
         val library = emptyLibraryViewModel()
         val syncViewModel = librarySyncViewModel(sync)
@@ -35,11 +38,24 @@ class LibrarySyncButtonTest {
                     onStationClick = { _, _, _ -> },
                     onEditStation = {},
                     viewModel = library,
-                    syncViewModel = syncViewModel
+                    syncViewModel = syncViewModel,
+                    onReviewSync = { reviews++ }
                 )
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `stations to review have a banner until none are left`() {
+        val sync = FakeStationSyncRepository()
+        sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null, conflicts = 3)
+        show(sync)
+        compose.onNodeWithText("3 stations to review").performClick()
+        assertEquals(1, reviews)
+        sync.state.value = StationSyncState.On(syncing = false, lastSyncedAt = 1, error = null)
+        compose.waitForIdle()
+        compose.onNodeWithText("3 stations to review").assertDoesNotExist()
     }
 
     @Test

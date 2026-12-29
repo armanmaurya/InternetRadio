@@ -433,6 +433,7 @@ class TrackHistoryRepositoryTest {
         val starred = mutableListOf<StarredTrackEntity>()
         private var idCounter = 1L
 
+        override fun countPerStationFlow(): Flow<List<StationCount>> = throw UnsupportedOperationException()
         override suspend fun countPerStation(): List<StationCount> =
             starred.groupingBy { it.stationUuid }.eachCount().map { StationCount(it.key, it.value) }
 

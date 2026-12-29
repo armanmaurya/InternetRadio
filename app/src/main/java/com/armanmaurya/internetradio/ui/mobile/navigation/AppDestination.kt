@@ -6,6 +6,7 @@ sealed class AppDestination(val route: String) {
     data object SignIn : AppDestination("sign_in")
     data object VerifyCode : AppDestination("verify_code")
     data object Account : AppDestination("account")
+    data object SyncReview : AppDestination("sync_review")
     data object LinkTv : AppDestination("link_tv?code={code}") {
         fun createRoute(code: String? = null) =
             if (code.isNullOrEmpty()) "link_tv" else "link_tv?code=${android.net.Uri.encode(code)}"

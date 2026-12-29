@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ private val StationSyncStatus.icon: ImageVector
     get() = when (this) {
         StationSyncStatus.SYNCED -> Icons.Default.CloudDone
         StationSyncStatus.WAITING -> Icons.Default.CloudUpload
+        StationSyncStatus.CONFLICT -> Icons.Default.Difference
         else -> Icons.Default.CloudOff
     }
 
@@ -33,6 +35,7 @@ private fun StationSyncStatus.label(): String = stringResource(
     when (this) {
         StationSyncStatus.SYNCED -> R.string.station_sync_synced
         StationSyncStatus.WAITING -> R.string.station_sync_waiting
+        StationSyncStatus.CONFLICT -> R.string.station_sync_conflict
         StationSyncStatus.ACCOUNT_FULL -> R.string.station_sync_account_full
         StationSyncStatus.REFUSED -> R.string.station_sync_refused
         StationSyncStatus.OLD_ID -> R.string.station_sync_old_id

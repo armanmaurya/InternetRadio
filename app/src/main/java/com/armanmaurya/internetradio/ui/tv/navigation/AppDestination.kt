@@ -5,6 +5,7 @@ sealed class AppDestination(val route: String) {
     data object Recent : AppDestination("recent")
     data object Library : AppDestination("library")
     data object Settings : AppDestination("settings")
+    data object SyncReview : AppDestination("sync_review")
     data object About : AppDestination("about")
     data object AppLanguage : AppDestination("app_language")
     data object Player : AppDestination("player")

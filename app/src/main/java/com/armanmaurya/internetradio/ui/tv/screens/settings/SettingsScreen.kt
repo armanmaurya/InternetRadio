@@ -96,6 +96,7 @@ fun SettingsScreen(
     equalizerViewModel: EqualizerViewModel = hiltViewModel(),
     onAboutClick: () -> Unit,
     onAppLanguageClick: () -> Unit,
+    onReviewSync: () -> Unit = {},
     onPlayStation: (RadioStation) -> Unit = {},
     playingStationUuid: String? = null,
     isPlaybackActive: Boolean = false
@@ -126,6 +127,9 @@ fun SettingsScreen(
         Toast.makeText(context, result.message(context), Toast.LENGTH_LONG).show()
         exportViewModel.resultShown()
     }
+
+    // The user has just signed in or turned sync on, so they are asked right away.
+    LaunchedEffect(syncViewModel) { syncViewModel.reviewNow.collect { onReviewSync() } }
 
     var openPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     // Row to put focus back on after closing a sub-page.
@@ -227,7 +231,8 @@ fun SettingsScreen(
                     onSignOut = { openPage = SettingsPage.SIGN_OUT },
                     onSetSync = syncViewModel::setEnabled,
                     onSyncNow = syncViewModel::syncNow,
-                    onFixIds = syncViewModel::fixIds
+                    onFixIds = syncViewModel::fixIds,
+                    onReview = onReviewSync
                 )
             }
         )

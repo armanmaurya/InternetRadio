@@ -85,6 +85,7 @@ fun HomeScreen(
     onTagClick: () -> Unit,
     onEditSchedule: (Int?) -> Unit,
     onEditStation: (String?) -> Unit,
+    onReviewSync: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: HomeViewModel = hiltViewModel(),
@@ -413,7 +414,8 @@ fun HomeScreen(
                                 searchQuery = uiState.searchQuery,
                                 activeSessions = currentActiveSessions,
                                 onToggleRecording = { playerViewModel.toggleRecording(it) },
-                                onDragStateChange = { isLibraryDragging = it }
+                                onDragStateChange = { isLibraryDragging = it },
+                                onReviewSync = onReviewSync
                             )
                             3 -> RecordingsContent(
                                 onStationClick = { stations, index, source -> playerViewModel.play(stations, index, source) },

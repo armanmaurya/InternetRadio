@@ -849,8 +849,30 @@
     <string name="account_sync_unsyncable_message">Its ID is from an older version of the app. Fix gives it a new one; its history, saved tracks and schedules stay with it.</string>
     <string name="account_sync_fix">Fix</string>
     <string name="library_sync_offline">You\'re offline. It will sync when you\'re back online.</string>
+    <!-- Shown when a station was changed both on this device and in the account, and the user has to choose. -->
+    <string name="sync_review_title">Review changes</string>
+    <string name="sync_review_message">These stations are different on this device and in your account. Choose what to keep. Nothing changes until you apply it.</string>
+    <plurals name="sync_review_stations">
+        <item quantity="one">%d station to review</item>
+        <item quantity="other">%d stations to review</item>
+    </plurals>
+    <string name="sync_review_open">Review</string>
+    <string name="sync_review_section_changed">Different in your account</string>
+    <string name="sync_review_section_removed">Removed on another device</string>
+    <string name="sync_review_device">This device</string>
+    <string name="sync_review_account">Account</string>
+    <string name="sync_review_all">For all</string>
+    <string name="sync_review_keep">Keep station</string>
+    <string name="sync_review_remove">Remove</string>
+    <string name="sync_review_unsent">This device has changes that never reached your account.</string>
+    <plurals name="sync_review_songs">
+        <item quantity="one">%d saved track on this device goes with the station</item>
+        <item quantity="other">%d saved tracks on this device go with the station</item>
+    </plurals>
+    <string name="sync_review_apply">Apply</string>
     <string name="station_sync_synced">Synced to account</string>
     <string name="station_sync_waiting">Waiting to sync</string>
+    <string name="station_sync_conflict">Changed here and in your account</string>
     <string name="station_sync_account_full">Not synced: account is full</string>
     <string name="station_sync_refused">Not synced: the server refused it</string>
     <string name="station_sync_old_id">Not synced: fix it on the Account screen</string>

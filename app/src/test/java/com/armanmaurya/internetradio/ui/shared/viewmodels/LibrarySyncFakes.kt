@@ -4,9 +4,11 @@ import com.armanmaurya.internetradio.data.repository.FakeSettingsRepository
 import com.armanmaurya.internetradio.domain.library.usecase.RemoveAllStationsUseCase
 import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLibraryUseCase
 import com.armanmaurya.internetradio.domain.repository.StationRepository
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +27,13 @@ internal class FakeStationSyncRepository(on: Boolean = true) : StationSyncReposi
     )
     override suspend fun isOn() = state.value is StationSyncState.On
     override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+    override val conflicts = MutableStateFlow(emptyList<SyncConflict>())
+    override val reviewNow: Flow<Unit> = flowOf()
+    val choices = mutableListOf<ConflictChoice>()
+    override suspend fun resolve(choices: List<ConflictChoice>) {
+        this.choices += choices
+        conflicts.value -= choices.map { it.conflict }.toSet()
+    }
     override suspend fun setEnabled(enabled: Boolean) {}
     override suspend fun sync(onlyIfChanged: Boolean): StationSyncResult {
         syncs++

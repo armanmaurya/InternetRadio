@@ -41,6 +41,11 @@ class LibrarySyncViewModel @Inject constructor(
         .map { it is StationSyncState.On }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    /** Stations changed here and on the account, which the user has to review. */
+    val conflicts: StateFlow<Int> = syncRepository.state
+        .map { (it as? StationSyncState.On)?.conflicts ?: 0 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     private val _syncing = MutableStateFlow(false)
     /** True during a sync the user asked for here; syncs in the background don't show. */
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()

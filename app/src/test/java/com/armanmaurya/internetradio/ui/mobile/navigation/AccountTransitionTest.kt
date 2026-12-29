@@ -83,6 +83,7 @@ class AccountTransitionTest {
                             onLinkTv = {},
                             onSignOut = {},
                             onDeleteAccount = {},
+                            onReviewSync = {},
                             onDeleteErrorShown = {},
                             onBackClick = {},
                             transition = AccountTransitionModifiers(

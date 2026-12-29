@@ -340,6 +340,15 @@ object DatabaseMigrations {
                     PRIMARY KEY(`kind`, `id`)
                 )
             """.trimIndent())
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS `sync_conflict` (
+                    `id` TEXT NOT NULL,
+                    `removed` INTEGER NOT NULL,
+                    `fields` TEXT NOT NULL,
+                    `data` TEXT NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+            """.trimIndent())
 
             database.execSQL("ALTER TABLE `starred_tracks` ADD COLUMN `syncId` TEXT DEFAULT NULL")
             database.execSQL(

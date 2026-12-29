@@ -1,7 +1,10 @@
 package com.armanmaurya.internetradio.domain.sync
 
 import com.armanmaurya.internetradio.domain.library.model.Positions
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.FieldEdit
+import com.armanmaurya.internetradio.domain.sync.model.OpenConflict
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
 import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncChange
@@ -108,6 +111,7 @@ class StationSyncRulesTest {
         assertEquals(StationSyncStatus.ACCOUNT_FULL, StationSyncRules.status(synced, null, "library_full"))
         assertEquals(StationSyncStatus.REFUSED, StationSyncRules.status(synced, null, "invalid"))
         assertEquals(StationSyncStatus.OLD_ID, StationSyncRules.status(synced.copy(id = "old"), null, null))
+        assertEquals(StationSyncStatus.CONFLICT, StationSyncRules.status(synced, null, null, inConflict = true))
     }
 
     // ── Batches ──────────────────────────────────────────────────────────────────
@@ -135,14 +139,18 @@ class StationSyncRulesTest {
         assertEquals(listOf(fixed), StationSyncRules.nextBatch(listOf(fixed), refused, size = { 1 }))
     }
 
-    // ── Saving the answer: the account's version wins ────────────────────────────
+    // ── Saving the answer: nothing changed on both sides is replaced ─────────────
 
     private fun merge(
         library: List<SyncItem>,
         copy: Map<String, SyncItem?> = emptyMap(),
         sent: List<SyncChange> = emptyList(),
-        response: SyncResponse
-    ) = StationSyncRules.merge(library, copy, sent, response, since = 4)
+        response: SyncResponse,
+        conflicts: Map<String, OpenConflict> = emptyMap(),
+        unsentSongs: Set<String> = emptySet()
+    ) = StationSyncRules.merge(library, copy, sent, response, since = 4, conflicts, unsentSongs)
+
+    private val nameConflict = OpenConflict.Details(setOf(StationField.NAME))
 
     private fun rename(n: Int, from: String, to: String) =
         SyncChange.Edit(id(n), listOf(FieldEdit(StationField.NAME, from, to)))
@@ -158,13 +166,50 @@ class StationSyncRulesTest {
     }
 
     @Test
-    fun `when both changed the same detail, the account's version is taken and nothing is sent again`() {
-        val mine = item(1, name = "Mine", position = "z")
+    fun `when both changed the same detail, this device's stays and only that detail waits for the user`() {
+        val mine = item(1, name = "Mine", position = "z").withLogo()
         val theirs = item(1, name = "Theirs", position = "k")
         val sent = listOf(SyncChange.Move(id(1), "V", "z"), rename(1, "S1", "Mine"))
         val merge = merge(listOf(mine), mapOf(id(1) to item(1)), sent, response(listOf(theirs)))
-        assertEquals(listOf(theirs), merge.libraryWrites)
-        assertTrue(StationSyncRules.changes(listOf(theirs), merge.copy).isEmpty())
+        assertEquals(mapOf(id(1) to nameConflict), merge.conflicts)
+        // The order never asks, so the account's is taken.
+        assertEquals(listOf(mine.copy(position = "k")), merge.libraryWrites)
+        // The logo was changed after the request was built, and still goes out.
+        assertEquals(
+            listOf(SyncChange.Edit(id(1), listOf(FieldEdit(StationField.FAVICON, "", "logo")))),
+            StationSyncRules.changes(merge.libraryWrites, merge.copy, merge.conflicts)
+        )
+    }
+
+    @Test
+    fun `the same change on both sides is no conflict`() {
+        val same = item(1, name = "Same")
+        val merge = merge(listOf(same), mapOf(id(1) to item(1)), listOf(rename(1, "S1", "Same")), response(listOf(same)))
+        assertTrue(merge.conflicts.isEmpty())
+    }
+
+    @Test
+    fun `an open conflict stays open when the account changes again, and closes once both are the same`() {
+        val mine = item(1, name = "Mine")
+        val copy = mapOf(id(1) to item(1, name = "Theirs"))
+        val open = mapOf(id(1) to nameConflict)
+        val again = merge(listOf(mine), copy, response = response(listOf(item(1, name = "Newer"))), conflicts = open)
+        assertTrue(again.libraryWrites.isEmpty())
+        assertEquals(open, again.conflicts)
+        assertEquals("Newer", again.copy.getValue(id(1))?.station?.name)
+
+        val same = merge(listOf(mine), copy, response = response(listOf(mine)), conflicts = open)
+        assertTrue(same.conflicts.isEmpty())
+        val untouched = merge(listOf(mine), copy, response = response(), conflicts = open)
+        assertEquals(open, untouched.conflicts)
+    }
+
+    @Test
+    fun `a different redirect address alone is not worth a question`() {
+        fun redirected(to: String) = item(1).let { it.copy(station = it.station.copy(stream = it.station.stream.copy(urlResolved = to))) }
+        val merge = merge(listOf(redirected("a")), response = response(listOf(redirected("b"))))
+        assertTrue(merge.conflicts.isEmpty())
+        assertEquals(listOf(redirected("b")), merge.libraryWrites)
     }
 
     @Test
@@ -179,11 +224,11 @@ class StationSyncRulesTest {
     @Test
     fun `what changed here while the request was on its way stays, and is sent next`() {
         val here = item(1, name = "Newest", position = "z")
-        val account = item(1, name = "Theirs", position = "k").withLogo()
+        val account = item(1, name = "Mine", position = "k").withLogo()
         val merge = merge(listOf(here), mapOf(id(1) to item(1)), listOf(rename(1, "S1", "Mine")), response(listOf(account)))
         assertEquals(listOf(here.withLogo()), merge.libraryWrites)
         assertEquals(
-            listOf(SyncChange.Move(id(1), "k", "z"), rename(1, "Theirs", "Newest")),
+            listOf(SyncChange.Move(id(1), "k", "z"), rename(1, "Mine", "Newest")),
             StationSyncRules.changes(merge.libraryWrites, merge.copy)
         )
     }
@@ -198,21 +243,107 @@ class StationSyncRulesTest {
     }
 
     @Test
-    fun `a station removed on another device is removed here, even if it was changed here`() {
-        for (here in listOf(item(1), item(1, name = "Mine", position = "z"))) {
+    fun `a station removed on another device is removed here if nothing but its place changed here`() {
+        for (here in listOf(item(1), item(1, position = "z"))) {
             val merge = merge(listOf(here), mapOf(id(1) to item(1)), response = response(removed = listOf(id(1))))
             assertEquals(listOf(id(1)), merge.libraryDeletes)
             assertEquals(mapOf(id(1) to null), merge.copy)
+            assertTrue(merge.conflicts.isEmpty())
         }
     }
 
     @Test
-    fun `a station both added gets the account's version, whether it was sent yet or not`() {
+    fun `a station removed on another device stays for the user to decide if it has unsent changes or songs`() {
+        val renamed = item(1, name = "Mine")
+        val removed = response(removed = listOf(id(1)))
+        val copy = mapOf(id(1) to item(1))
+        val merges = listOf(
+            renamed to merge(listOf(renamed), copy, listOf(rename(1, "S1", "Mine")), removed),
+            item(1) to merge(listOf(item(1)), copy, response = removed, unsentSongs = setOf(id(1)))
+        )
+        for ((here, merge) in merges) {
+            assertTrue(merge.libraryDeletes.isEmpty())
+            assertEquals(mapOf(id(1) to OpenConflict.Removed(item(1).station)), merge.conflicts)
+            assertTrue(StationSyncRules.changes(listOf(here), merge.copy, merge.conflicts).isEmpty())
+            // Another answer changes nothing about it.
+            val next = merge(listOf(here), merge.copy, response = response(), conflicts = merge.conflicts)
+            assertEquals(merge.conflicts, next.conflicts)
+        }
+    }
+
+    @Test
+    fun `a removed station that another device adds again is compared with the account's`() {
+        val open = mapOf(id(1) to OpenConflict.Removed(item(1).station))
+        val merge = merge(
+            listOf(item(1, name = "Mine")), mapOf(id(1) to null), response = response(listOf(item(1, name = "Theirs"))), conflicts = open
+        )
+        assertEquals(mapOf(id(1) to nameConflict), merge.conflicts)
+    }
+
+    @Test
+    fun `a station both added asks where they differ, whether it was sent yet or not`() {
         val mine = item(1, name = "Mine", position = "z")
         for (sent in listOf(emptyList(), listOf(SyncChange.Add(mine)))) {
             val merge = merge(listOf(mine), sent = sent, response = response(listOf(item(1, name = "Theirs"))))
-            assertEquals(listOf(item(1, name = "Theirs")), merge.libraryWrites)
+            assertEquals(mapOf(id(1) to nameConflict), merge.conflicts)
+            assertEquals("Mine", merge.libraryWrites.single().station.name)
         }
+    }
+
+    // ── The user's choice ────────────────────────────────────────────────────────
+
+    @Test
+    fun `conflicts are over once the station is gone here or both sides are the same`() {
+        val open = mapOf(id(1) to nameConflict, id(2) to OpenConflict.Removed(item(2).station))
+        val copy = mapOf(id(1) to item(1, name = "Theirs"), id(2) to null)
+        assertEquals(open, StationSyncRules.stillOpen(listOf(item(1), item(2)), copy, open))
+        assertTrue(StationSyncRules.stillOpen(emptyList(), copy, open).isEmpty())
+        assertTrue(StationSyncRules.stillOpen(listOf(item(1, name = "Theirs")), copy, open).isEmpty())
+    }
+
+    @Test
+    fun `choosing this device sends its detail, and choosing the account takes the account's`() {
+        val mine = item(1, name = "Mine").withLogo()
+        val account = item(1, name = "Theirs")
+        val open = mapOf(id(1) to OpenConflict.Details(setOf(StationField.NAME, StationField.FAVICON)))
+        val copy = mapOf(id(1) to account)
+        val shown = SyncConflict.Changed(id(1), mine.station, account.station, listOf(StationField.NAME, StationField.FAVICON))
+
+        val settled = StationSyncRules.resolve(
+            listOf(mine), copy, open, listOf(ConflictChoice(shown, fromAccount = setOf(StationField.FAVICON)))
+        )
+        assertEquals(listOf(item(1, name = "Mine")), settled.writes)
+        assertTrue(settled.conflicts.isEmpty())
+        assertEquals(listOf(rename(1, "Theirs", "Mine")), StationSyncRules.changes(settled.writes, copy, settled.conflicts))
+    }
+
+    @Test
+    fun `a choice does not count if the account's version is no longer the one shown`() {
+        val shown = SyncConflict.Changed(id(1), item(1).station, item(1, name = "Shown").station, listOf(StationField.NAME))
+        val open = mapOf(id(1) to nameConflict)
+        for (fromAccount in listOf(emptySet(), setOf(StationField.NAME))) {
+            val settled = StationSyncRules.resolve(
+                listOf(item(1)), mapOf(id(1) to item(1, name = "Newer")), open, listOf(ConflictChoice(shown, fromAccount))
+            )
+            assertTrue(settled.writes.isEmpty())
+            assertEquals(open, settled.conflicts)
+        }
+    }
+
+    @Test
+    fun `a station removed elsewhere is added again or removed, as the user chose`() {
+        val open = mapOf(id(1) to OpenConflict.Removed(item(1).station))
+        val mine = item(1, name = "Mine")
+        val copy = mapOf(id(1) to null)
+        val shown = SyncConflict.Removed(id(1), mine.station, item(1).station, songs = 2)
+
+        val kept = StationSyncRules.resolve(listOf(mine), copy, open, listOf(ConflictChoice(shown)))
+        assertTrue(kept.removes.isEmpty())
+        assertEquals(listOf(SyncChange.Add(mine)), StationSyncRules.changes(listOf(mine), copy, kept.conflicts))
+
+        val removed = StationSyncRules.resolve(listOf(mine), copy, open, listOf(ConflictChoice(shown, remove = true)))
+        assertEquals(listOf(id(1)), removed.removes)
+        assertTrue(removed.conflicts.isEmpty())
     }
 
     @Test
@@ -258,6 +389,7 @@ class StationSyncRulesTest {
         val merge = StationSyncRules.merge(library, copy, emptyList(), response(listOf(item(3)), full = true), since = 9)
         assertTrue(merge.replaceCopy)
         assertTrue(merge.libraryDeletes.isEmpty())
+        assertTrue(merge.conflicts.isEmpty())
         assertEquals(listOf(item(3)), merge.libraryWrites)
         val next = StationSyncRules.changes(library + item(3), merge.copy)
         assertEquals(setOf(id(1), id(2)), next.filterIsInstance<SyncChange.Add>().map { it.id }.toSet())
@@ -277,20 +409,21 @@ class StationSyncRulesTest {
     // ── First sync ───────────────────────────────────────────────────────────────
 
     @Test
-    fun `the first sync takes the account's version of shared stations and puts the device's after them`() {
+    fun `the first sync asks about shared stations that differ, takes the account's order and puts the device's own after it`() {
         val account = response(listOf(item(1, name = "Theirs", position = "a"), item(2, position = "b")), full = true)
         val library = listOf(item(1, name = "Mine", position = "z"), item(3, position = "c"), item(4, position = "d"))
 
         val first = StationSyncRules.firstSync(library, account)
 
         val result = (library.associateBy { it.id } + first.libraryWrites.associateBy { it.id }).values
-        assertEquals("Theirs", result.first { it.id == id(1) }.station.name)
+        assertEquals("Mine", result.first { it.id == id(1) }.station.name)
+        assertEquals(mapOf(id(1) to nameConflict), first.conflicts)
         assertEquals(
             listOf(id(1), id(2), id(3), id(4)),
             result.sortedWith(compareBy({ it.position }, { it.id })).map { it.id }
         )
         // Only the device's own stations are sent.
-        val sent = StationSyncRules.changes(result.toList(), first.copy)
+        val sent = StationSyncRules.changes(result.toList(), first.copy, first.conflicts)
         assertEquals(setOf(id(3), id(4)), sent.map { it.id }.toSet())
         assertTrue(sent.all { it is SyncChange.Add })
     }

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.armanmaurya.internetradio.data.local.entity.SyncConflictEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncRefusedEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncStateEntity
@@ -47,6 +48,18 @@ interface SyncDao {
 
     @Query("DELETE FROM sync_refused WHERE kind = :kind AND reason = :reason")
     suspend fun deleteRefused(kind: String, reason: String)
+
+    @Query("SELECT * FROM sync_conflict")
+    suspend fun getConflicts(): List<SyncConflictEntity>
+
+    @Query("SELECT * FROM sync_conflict")
+    fun conflictsFlow(): Flow<List<SyncConflictEntity>>
+
+    @Upsert
+    suspend fun upsertConflicts(items: List<SyncConflictEntity>)
+
+    @Query("DELETE FROM sync_conflict")
+    suspend fun clearConflicts()
 
     @Query("UPDATE stations SET stationUuid = :new WHERE stationUuid = :old")
     suspend fun renameStation(old: String, new: String)

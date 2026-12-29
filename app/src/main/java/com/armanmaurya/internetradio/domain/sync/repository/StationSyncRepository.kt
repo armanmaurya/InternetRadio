@@ -1,8 +1,10 @@
 package com.armanmaurya.internetradio.domain.sync.repository
 
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -17,6 +19,22 @@ interface StationSyncRepository {
 
     /** Each library station's place with the account, by ID; empty while sync is off. */
     val stationStatuses: Flow<Map<String, StationSyncStatus>>
+
+    /** Stations changed here and on the account, with both versions, in the library's order. */
+    val conflicts: Flow<List<SyncConflict>>
+
+    /**
+     * Emits when the first sync with an account found conflicts, so the user who just signed in can
+     * be asked right away. It waits for a screen to collect it, and only one gets it. Conflicts found
+     * later don't interrupt.
+     */
+    val reviewNow: Flow<Unit>
+
+    /**
+     * Settles conflicts as the user chose. The next sync sends what they kept. A conflict stays open
+     * if the account no longer has what the user was shown.
+     */
+    suspend fun resolve(choices: List<ConflictChoice>)
 
     /**
      * Turns sync on or off. Turning it off forgets everything kept for syncing, like [disconnect],
@@ -40,7 +58,7 @@ interface StationSyncRepository {
      * Forgets everything kept for syncing, on signing out or deleting the account. From then on the
      * app is the same as on a device that was never signed in. Signing in again is a first sync, which
      * joins both sides and deletes nothing here: what was added while signed out reaches the account,
-     * and what was removed while signed out comes back.
+     * what was removed while signed out comes back, and where a station differs the user is asked.
      */
     suspend fun disconnect()
 }

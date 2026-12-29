@@ -8,6 +8,9 @@ enum class StationSyncStatus {
     /** Added or changed here and not sent yet, or not answered yet. */
     WAITING,
 
+    /** Changed here and on the account; the user has to choose. */
+    CONFLICT,
+
     /** Refused because the account holds as many stations as it can. */
     ACCOUNT_FULL,
 

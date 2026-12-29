@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ButtonDefaults
@@ -53,7 +54,8 @@ internal fun StationSyncSection(
     state: StationSyncState,
     onEnabledChange: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
-    onFixIds: () -> Unit
+    onFixIds: () -> Unit,
+    onReview: () -> Unit
 ) {
     val on = state as? StationSyncState.On
     val rowColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -81,9 +83,24 @@ internal fun StationSyncSection(
             StatusRow(
                 state = on,
                 colors = rowColors,
-                shape = if (on.unsyncable > 0) MiddleShape else BottomShape,
+                shape = if (on.conflicts > 0 || on.unsyncable > 0) MiddleShape else BottomShape,
                 onSyncNow = onSyncNow
             )
+            if (on.conflicts > 0) {
+                ListItem(
+                    headlineContent = {
+                        Text(pluralStringResource(R.plurals.sync_review_stations, on.conflicts, on.conflicts))
+                    },
+                    leadingContent = { StatusIcon(Icons.Default.Difference, isError = false) },
+                    trailingContent = {
+                        TextButton(onClick = onReview, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.sync_review_open))
+                        }
+                    },
+                    colors = rowColors,
+                    modifier = Modifier.clip(if (on.unsyncable > 0) MiddleShape else BottomShape)
+                )
+            }
             if (on.unsyncable > 0) {
                 ListItem(
                     headlineContent = {

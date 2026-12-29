@@ -19,7 +19,9 @@ import com.armanmaurya.internetradio.domain.library.usecase.RemoveStationFromLib
 import com.armanmaurya.internetradio.domain.model.Schedule
 import com.armanmaurya.internetradio.domain.model.ScheduleType
 import com.armanmaurya.internetradio.domain.sync.FakeSyncServer
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.model.SyncResponse
 import com.armanmaurya.internetradio.ui.shared.viewmodels.FakeScheduleController
 import com.google.gson.Gson
@@ -165,6 +167,21 @@ class SyncPhones : ExternalResource() {
         fun sync() = runBlocking { sync.sync() }
 
         fun state() = runBlocking { sync.state.first() } as StationSyncState.On
+
+        /** What the review screen shows. */
+        fun conflicts() = runBlocking { sync.conflicts.first() }
+
+        /** Makes the same choice for every open conflict, as the review screen does. */
+        fun choose(account: Boolean) = choose(conflicts().associateWith { account })
+
+        fun choose(choices: Map<SyncConflict, Boolean>) = runBlocking {
+            sync.resolve(choices.map { (conflict, account) ->
+                when (conflict) {
+                    is SyncConflict.Changed -> ConflictChoice(conflict, if (account) conflict.fields.toSet() else emptySet())
+                    is SyncConflict.Removed -> ConflictChoice(conflict, remove = account)
+                }
+            })
+        }
 
         /** Everything the app keeps on this phone: each row of each table, and what the login file holds. */
         fun stored(): Map<String, List<String>> {

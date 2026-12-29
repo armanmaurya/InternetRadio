@@ -1,7 +1,10 @@
 package com.armanmaurya.internetradio.domain.sync
 
 import com.armanmaurya.internetradio.domain.library.model.Positions
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
+import com.armanmaurya.internetradio.domain.sync.model.OpenConflict
 import com.armanmaurya.internetradio.domain.sync.model.RefusedChange
+import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncStation
 import com.armanmaurya.internetradio.domain.sync.model.SyncStream
@@ -11,7 +14,10 @@ import org.junit.Test
 import java.util.UUID
 import kotlin.random.Random
 
-/** Phones make random changes and sync in random order; in the end every phone has the account's library. */
+/**
+ * Phones make random changes, sync in random order and choose at random where they clash; in the end
+ * every phone has the account's library.
+ */
 class StationSyncSimulationTest {
 
     private class Phone(val name: String) {
@@ -20,6 +26,7 @@ class StationSyncSimulationTest {
         var since = 0L
         var started = false
         val refused = mutableMapOf<String, RefusedChange>()
+        var conflicts = mapOf<String, OpenConflict>()
 
         val ordered get() = library.values.sortedWith(compareBy({ it.position }, { it.id }))
 
@@ -34,6 +41,7 @@ class StationSyncSimulationTest {
                 first.libraryWrites.forEach(::write)
                 first.libraryDeletes.forEach(library::remove)
                 copy = first.copy
+                conflicts = first.conflicts
                 since = account.version
                 started = true
             }
@@ -42,13 +50,14 @@ class StationSyncSimulationTest {
                     library[id] = library.getValue(id).copy(position = position)
                 }
                 val batch = StationSyncRules.nextBatch(
-                    StationSyncRules.changes(library.values.toList(), copy), refused.values, size = { 1 }
+                    StationSyncRules.changes(library.values.toList(), copy, conflicts), refused.values, size = { 1 }
                 )
                 val response = server.sync(since, batch)
-                val merge = StationSyncRules.merge(library.values.toList(), copy, batch, response, since)
+                val merge = StationSyncRules.merge(library.values.toList(), copy, batch, response, since, conflicts)
                 merge.libraryWrites.forEach(::write)
                 merge.libraryDeletes.forEach(library::remove)
                 copy = if (merge.replaceCopy) merge.copy else copy + merge.copy
+                conflicts = merge.conflicts
                 since = response.version
                 val refusals = StationSyncRules.refusals(batch, response)
                 refusals.cleared.forEach(refused::remove)
@@ -57,6 +66,26 @@ class StationSyncSimulationTest {
                 if (batch.isEmpty()) return
             }
             error("$name kept sending changes")
+        }
+
+        /** Syncs, and checks that nothing the user changed since the last time is lost. */
+        fun syncAndCheck(server: FakeSyncServer) {
+            val changed = library.values.filter { mine -> copy[mine.id]?.station?.name != mine.station.name }
+            sync(server)
+            changed.forEach { assertEquals("$name lost a change", it.station.name, library[it.id]?.station?.name) }
+        }
+
+        fun choose(random: Random) {
+            val shown = StationSyncRules.describe(library.values.toList(), copy, conflicts, songs = emptyMap())
+            val choices = shown.map { conflict ->
+                val account = random.nextBoolean()
+                ConflictChoice(conflict, if (account) StationField.entries.toSet() else emptySet(), remove = account)
+            }
+            val settled = StationSyncRules.resolve(library.values.toList(), copy, conflicts, choices)
+            settled.writes.forEach(::write)
+            settled.removes.forEach(library::remove)
+            conflicts = settled.conflicts
+            assertTrue(conflicts.isEmpty())
         }
     }
 
@@ -96,9 +125,10 @@ class StationSyncSimulationTest {
             repeat(60) {
                 val phone = phones.random(random)
                 repeat(random.nextInt(1, 4)) { randomChange(phone, random) }
-                if (random.nextBoolean()) phone.sync(server)
+                if (random.nextBoolean()) phone.syncAndCheck(server)
+                if (random.nextInt(4) == 0) phone.choose(random)
             }
-            repeat(2) { phones.forEach { it.sync(server) } }
+            repeat(3) { phones.forEach { it.syncAndCheck(server); it.choose(random); it.sync(server) } }
 
             phones.forEach { phone ->
                 assertEquals("seed $seed, phone ${phone.name}", server.library, phone.ordered)

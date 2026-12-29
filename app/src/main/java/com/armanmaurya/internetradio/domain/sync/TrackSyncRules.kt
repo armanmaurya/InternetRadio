@@ -25,19 +25,25 @@ object TrackSyncRules {
         val replaceCopy: Boolean
     )
 
+    /** Stations with songs here that the account doesn't have. */
+    fun unsentStations(library: List<SavedTrack>, copy: Map<String, SavedTrack?>): Set<String> =
+        library.filter { copy[it.id] == null }.mapTo(HashSet()) { it.track.stationId }
+
     /**
      * What the user changed since the copy, to send after [stationChanges]. The account removes the
-     * songs of a removed station by itself, so of those only one saved again since is sent.
+     * songs of a removed station by itself, so of those only one saved again since is sent. Songs of
+     * [undecided] stations wait: another device removed the station, and the user has to choose.
      */
     fun changes(
         library: List<SavedTrack>,
         copy: Map<String, SavedTrack?>,
-        stationChanges: List<SyncChange>
+        stationChanges: List<SyncChange>,
+        undecided: Set<String> = emptySet()
     ): List<TrackChange> {
         val account = applied(copy, stationChanges)
         val here = library.mapTo(HashSet()) { it.id }
         val removed = account.keys.filter { it !in here }.map { TrackChange.Unstar(it) }
-        val saved = library.mapNotNull { mine ->
+        val saved = library.filter { it.track.stationId !in undecided }.mapNotNull { mine ->
             val known = account[mine.id] ?: return@mapNotNull TrackChange.Star(mine)
             edit(mine, known)
         }
@@ -61,14 +67,15 @@ object TrackSyncRules {
      * and [changes] sends it next. [since] is the version the request was based on.
      *
      * On the first sync with an account there is no copy yet, so both sides are joined and nothing
-     * here is deleted.
+     * here is deleted. Nor is a song of the [undecided] stations, as in [changes].
      */
     fun merge(
         library: List<SavedTrack>,
         copy: Map<String, SavedTrack?>,
         sent: List<SyncChange>,
         response: SyncResponse,
-        since: Long
+        since: Long,
+        undecided: Set<String> = emptySet()
     ): Merge {
         // As for stations: the server was restored from a backup, so everything here is sent again.
         val restored = response.full && since > 0
@@ -83,7 +90,7 @@ object TrackSyncRules {
             else if (account.id !in before) songs[account.id] = account
         }
         // One that wasn't here when the request was built was saved since.
-        songs -= response.removedTracks.filter { it in before }
+        songs -= response.removedTracks.filter { it in before && here[it]?.track?.stationId !in undecided }
         // A station can't have a title twice, so a song saved here makes room for the account's.
         val taken = response.tracks.mapNotNull { songs[it.id] }.associate { it.place() to it.id }
         songs.values.removeAll { (taken[it.place()] ?: it.id) != it.id }

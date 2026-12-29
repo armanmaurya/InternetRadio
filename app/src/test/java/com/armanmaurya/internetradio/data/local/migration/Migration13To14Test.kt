@@ -127,6 +127,7 @@ class Migration13To14Test {
 
         assertEquals(null, migrated.syncDao.getState("station"))
         assertTrue(migrated.syncDao.getCopy("station").isEmpty())
+        assertTrue(migrated.syncDao.getConflicts().isEmpty())
         val last = migrated.stationDao.getStationById("a")!!.position
         assertTrue(migrated.stationDao.nextPosition() > last)
     }

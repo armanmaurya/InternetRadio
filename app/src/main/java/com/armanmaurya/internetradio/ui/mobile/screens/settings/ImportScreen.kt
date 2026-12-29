@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationListCard
+import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.ConnectedChips
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.Section
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.StationPickerAction
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.StationPickerScaffold
@@ -433,35 +434,13 @@ private fun ConnectedUpdateReplaceControl(
     enabled: Boolean,
     onSelectMode: (StationUpdateMode) -> Unit
 ) {
-    val isStationSelected = ImportPart.STATION in item.selected
-    val isUpdate = isStationSelected && item.updateMode == StationUpdateMode.UPDATE
-    val isReplace = isStationSelected && item.updateMode == StationUpdateMode.REPLACE
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FilterChip(
-            selected = isUpdate,
-            onClick = { onSelectMode(StationUpdateMode.UPDATE) },
-            shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 0.dp, bottomEnd = 0.dp),
-            label = { Text(stringResource(R.string.import_mode_update)) },
-            leadingIcon = if (isUpdate) {
-                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-            } else null,
-            enabled = enabled
-        )
-        FilterChip(
-            selected = isReplace,
-            onClick = { onSelectMode(StationUpdateMode.REPLACE) },
-            shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-            label = { Text(stringResource(R.string.import_mode_replace)) },
-            leadingIcon = if (isReplace) {
-                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-            } else null,
-            enabled = enabled
-        )
-    }
+    ConnectedChips(
+        first = stringResource(R.string.import_mode_update),
+        second = stringResource(R.string.import_mode_replace),
+        selected = item.updateMode.ordinal.takeIf { ImportPart.STATION in item.selected },
+        enabled = enabled,
+        onSelect = { onSelectMode(StationUpdateMode.entries[it]) }
+    )
 }
 
 @Composable
@@ -799,7 +778,7 @@ private fun StationFieldDiffPanel(
     }
 }
 
-private fun buildDiffDetail(
+internal fun buildDiffDetail(
     oldText: String,
     newText: String,
     isChanging: Boolean,
@@ -834,14 +813,18 @@ private fun buildDiffDetail(
 }
 
 @Composable
-private fun FieldDiffRow(
+internal fun FieldDiffRow(
     label: String,
     badgeText: String,
     detail: AnnotatedString,
     isChanging: Boolean,
     checked: Boolean,
     enabled: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    /** Shown at the end when [isChanging]. */
+    trailing: @Composable () -> Unit = {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.size(24.dp))
+    }
 ) {
     val clickableModifier = if (isChanging) {
         Modifier.clickable(enabled = enabled, onClick = onToggle)
@@ -897,14 +880,7 @@ private fun FieldDiffRow(
             )
         }
 
-        if (isChanging) {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                modifier = Modifier.size(24.dp)
-            )
-        }
+        if (isChanging) trailing()
     }
 }
 

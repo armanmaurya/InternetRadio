@@ -66,6 +66,7 @@ fun AccountScreen(
     onSyncEnabledChange: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
     onFixIds: () -> Unit,
+    onReviewSync: () -> Unit,
     onLinkTv: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -127,7 +128,8 @@ fun AccountScreen(
                     state = syncState,
                     onEnabledChange = onSyncEnabledChange,
                     onSyncNow = onSyncNow,
-                    onFixIds = onFixIds
+                    onFixIds = onFixIds,
+                    onReview = onReviewSync
                 )
                 Spacer(Modifier.height(16.dp))
                 AccountRow(

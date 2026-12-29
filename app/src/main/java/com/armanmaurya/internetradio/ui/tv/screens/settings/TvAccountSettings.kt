@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Sync
@@ -65,7 +66,8 @@ internal fun TvAccountSection(
     onSignOut: () -> Unit,
     onSetSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
-    onFixIds: () -> Unit
+    onFixIds: () -> Unit,
+    onReview: () -> Unit
 ) {
     // Nothing until the saved login is read, so the rows don't flash "Sign in" for a signed-in user.
     account ?: return
@@ -107,6 +109,14 @@ internal fun TvAccountSection(
                         onClick = { if (!sync.syncing) onSyncNow() },
                         showChevron = false
                     )
+                    if (sync.conflicts > 0) {
+                        SettingsRow(
+                            title = pluralStringResource(R.plurals.sync_review_stations, sync.conflicts, sync.conflicts),
+                            value = stringResource(R.string.sync_review_open),
+                            icon = Icons.Default.Difference,
+                            onClick = onReview
+                        )
+                    }
                     if (sync.unsyncable > 0) {
                         SettingsRow(
                             title = pluralStringResource(R.plurals.account_sync_unsyncable, sync.unsyncable, sync.unsyncable),

@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.armanmaurya.internetradio.data.local.dao.StarredTrackDao
 import com.armanmaurya.internetradio.data.local.dao.StationDao
+import com.armanmaurya.internetradio.data.local.dao.SyncDao
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +38,8 @@ class StationSyncScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: StationSyncRepository,
     private val stationDao: StationDao,
-    private val starredTrackDao: StarredTrackDao
+    private val starredTrackDao: StarredTrackDao,
+    private val syncDao: SyncDao
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -45,7 +47,12 @@ class StationSyncScheduler @Inject constructor(
         scope.launch {
             StationSyncTiming(repository).run(
                 onScreen = appOnScreen().stateIn(scope, SharingStarted.Eagerly, false),
-                libraryChanges = merge(stationDao.getFavoritesByCustomOrder().drop(1), starredTrackDao.changes().drop(1)),
+                libraryChanges = merge(
+                    stationDao.getFavoritesByCustomOrder().drop(1),
+                    starredTrackDao.changes().drop(1),
+                    // Choosing this device's version changes nothing in the library, but has to be sent.
+                    syncDao.conflictsFlow().drop(1)
+                ),
                 networkAvailable = networkAvailable()
             )
         }

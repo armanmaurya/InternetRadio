@@ -3,16 +3,20 @@ package com.armanmaurya.internetradio.data.sync
 import android.app.Application
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.model.Schedule
 import com.armanmaurya.internetradio.domain.model.ScheduleType
 import com.armanmaurya.internetradio.data.local.entity.toEntity
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -75,7 +79,7 @@ class StationSyncRepositoryImplTest {
     }
 
     @Test
-    fun `when both rename a station, the name that reaches the account first wins everywhere`() {
+    fun `when both rename a station, the later phone keeps its name and asks`() {
         val a = Phone("a")
         a.add(1)
         a.sync()
@@ -83,38 +87,225 @@ class StationSyncRepositoryImplTest {
         b.sync()
 
         a.rename(1, "From A")
+        a.sync()
         b.rename(1, "From B")
-        a.sync()
-        b.sync()
-        a.sync()
+        assertEquals(StationSyncResult.Synced, b.sync())
 
-        assertEquals("From A", a.station(1)?.name)
-        assertEquals("From A", b.station(1)?.name)
+        assertEquals("From B", b.station(1)?.name)
         assertEquals("From A", rules.library.single().station.name)
+        assertEquals(1, b.state().conflicts)
+        assertEquals(StationSyncStatus.CONFLICT, runBlocking { b.sync.stationStatuses.first() }[id(1)])
+        val conflict = b.conflicts().single() as SyncConflict.Changed
+        assertEquals(listOf(StationField.NAME), conflict.fields)
+        assertEquals("From B" to "From A", conflict.mine.name to conflict.account.name)
+        // It waits without asking the server again and again.
+        val before = requests.size
+        runBlocking { b.sync.sync(onlyIfChanged = true) }
+        assertEquals(before, requests.size)
     }
 
     @Test
-    fun `a removed station stays removed, even if another phone changed it before it knew`() {
+    fun `keeping this device's version brings it to the account and the other phone`() {
+        val (a, b) = bothRenamed()
+        b.choose(account = false)
+        assertEquals(0, b.state().conflicts)
+        b.sync()
+        a.sync()
+        assertEquals("From B", rules.library.single().station.name)
+        assertEquals("From B", a.station(1)?.name)
+        // The other phone had nothing unsent, so it isn't asked.
+        assertEquals(0, a.state().conflicts)
+    }
+
+    @Test
+    fun `taking the account's version replaces this device's`() {
+        val (_, b) = bothRenamed()
+        b.choose(account = true)
+        assertEquals("From A", b.station(1)?.name)
+        assertEquals(0, b.state().conflicts)
+        b.sync()
+        assertEquals("From A", rules.library.single().station.name)
+        assertEquals(StationSyncStatus.SYNCED, runBlocking { b.sync.stationStatuses.first() }[id(1)])
+    }
+
+    @Test
+    fun `the rest of the library keeps syncing while a conflict waits`() {
+        val (a, b) = bothRenamed()
+        b.add(2)
+        b.move(1, "x")
+        a.add(3)
+        a.sync()
+        b.sync()
+        a.sync()
+        assertEquals(setOf(id(1), id(2), id(3)), a.order().toSet())
+        assertEquals("x", a.station(1)?.position)
+        assertNotNull(b.station(3))
+        assertEquals("From B", b.station(1)?.name)
+        assertEquals(1, b.state().conflicts)
+    }
+
+    @Test
+    fun `it asks again if the account changed before the choice arrived`() {
+        val (a, b) = bothRenamed()
+        b.choose(account = false)
+        a.rename(1, "Newer from A")
+        a.sync()
+        b.sync()
+        assertEquals("From B", b.station(1)?.name)
+        assertEquals("Newer from A", (b.conflicts().single() as SyncConflict.Changed).account.name)
+    }
+
+    /** Phone b renamed a station that a had renamed first, and has to choose. */
+    private fun bothRenamed(): Pair<SyncPhones.Phone, SyncPhones.Phone> {
         val a = Phone("a")
         a.add(1)
-        a.add(2)
         a.sync()
         val b = Phone("b")
         b.sync()
+        a.rename(1, "From A")
+        a.sync()
+        b.rename(1, "From B")
+        b.sync()
+        return a to b
+    }
 
+    /** Phone a removed a station with a song, while b renamed it and saved another song. */
+    private fun removedWhileChanged(): Pair<SyncPhones.Phone, SyncPhones.Phone> {
+        val a = Phone("a")
+        a.add(1)
+        a.star(1, "Old")
+        a.sync()
+        val b = Phone("b")
+        b.sync()
+        b.schedule(1)
         a.remove(1)
         a.sync()
         b.rename(1, "From B")
-        // The other way round: changed on the account before the removal arrives.
-        a.rename(2, "From A")
+        b.star(1, "New", at = 2_000)
+        assertEquals(StationSyncResult.Synced, b.sync())
+        return a to b
+    }
+
+    @Test
+    fun `a station removed elsewhere stays with all its songs while this phone has unsent changes`() {
+        val (_, b) = removedWhileChanged()
+        assertEquals("From B", b.station(1)?.name)
+        assertEquals(listOf("New", "Old"), b.titles(1))
+        val conflict = b.conflicts().single() as SyncConflict.Removed
+        assertEquals("S1", conflict.before.name)
+        assertEquals(listOf(StationField.NAME), conflict.unsent)
+        assertEquals(2, conflict.songs)
+
+        // Nothing of it reaches the account until the user chooses.
+        b.sync()
+        assertTrue(rules.library.isEmpty())
+        assertTrue(rules.tracks.isEmpty())
+        assertEquals(1, b.state().conflicts)
+    }
+
+    @Test
+    fun `keeping a station removed elsewhere brings it back everywhere with its songs`() {
+        val (a, b) = removedWhileChanged()
+        b.choose(account = false)
+        b.sync()
         a.sync()
-        b.remove(2)
+        assertEquals("From B", a.station(1)?.name)
+        assertEquals(listOf("New", "Old"), a.titles(1))
+        assertEquals(0, b.state().conflicts)
+        assertEquals(1, runBlocking { b.db.scheduleDao.getSchedulesForStation(id(1)) }.size)
+    }
+
+    @Test
+    fun `if the other phone adds the station again, its waiting songs are sent in the same sync`() {
+        val (a, b) = removedWhileChanged()
+        a.add(1, name = "From B")
+        a.sync()
+        b.sync()
+        assertEquals(0, b.state().conflicts)
+        assertEquals(setOf("New", "Old"), rules.tracks.map { it.track.title }.toSet())
+    }
+
+    @Test
+    fun `agreeing to the removal removes the station here with its songs and schedules`() {
+        val (_, b) = removedWhileChanged()
+        b.choose(account = true)
+        assertNull(b.station(1))
+        assertTrue(b.titles(1).isEmpty())
+        assertEquals(1, b.alarms.cancelledIds.size)
+        assertEquals(emptyList<Any>(), runBlocking { b.db.scheduleDao.getSchedulesForStation(id(1)) })
+        b.sync()
+        assertTrue(rules.library.isEmpty())
+        assertTrue(rules.tracks.isEmpty())
+    }
+
+    @Test
+    fun `a new song alone is enough to ask about a removed station`() {
+        val a = Phone("a")
+        a.add(1)
+        a.sync()
+        val b = Phone("b")
+        b.sync()
+        a.remove(1)
+        a.sync()
+        b.star(1, "New")
+        b.sync()
+        assertEquals(listOf("New"), b.titles(1))
+        assertEquals(emptyList<StationField>(), (b.conflicts().single() as SyncConflict.Removed).unsent)
+    }
+
+    @Test
+    fun `a removed station stays removed if the other phone changed it before the removal`() {
+        val a = Phone("a")
+        a.add(1)
+        a.sync()
+        val b = Phone("b")
+        b.sync()
+        a.rename(1, "From A")
+        a.sync()
+        b.remove(1)
         b.sync()
         a.sync()
 
         assertTrue(rules.library.isEmpty())
         assertTrue(a.order().isEmpty())
         assertTrue(b.order().isEmpty())
+    }
+
+    @Test
+    fun `signing out with an open conflict keeps this device's version, and signing in asks again`() {
+        val (_, b) = bothRenamed()
+        val never = phones.phone("never", signedIn = false)
+        never.add(1, name = "From B", position = b.station(1)!!.position)
+        b.signOut()
+        assertEquals(never.stored(), b.stored())
+        assertTrue(b.conflicts().isEmpty())
+
+        b.signIn()
+        b.sync()
+        assertEquals("From B", b.station(1)?.name)
+        assertEquals(1, b.state().conflicts)
+    }
+
+    @Test
+    fun `only a first sync that finds conflicts asks right away, and once`() {
+        fun SyncPhones.Phone.asksNow() = runBlocking { withTimeoutOrNull(100) { sync.reviewNow.first() } } != null
+        val (a, b) = bothRenamed()
+        assertFalse("found later", b.asksNow())
+
+        val c = Phone("c")
+        c.add(1, name = "From C")
+        c.sync()
+        assertTrue(c.asksNow())
+        assertFalse(c.asksNow())
+
+        // One nobody took is dropped with the account.
+        c.signOut()
+        c.signIn()
+        c.sync()
+        c.signOut()
+        assertFalse(c.asksNow())
+        a.sync()
+        assertFalse(a.asksNow())
     }
 
     @Test
@@ -136,19 +327,28 @@ class StationSyncRepositoryImplTest {
     }
 
     @Test
-    fun `the first sync joins both sides without asking, and keeps the account's version`() {
+    fun `the first sync joins both sides and asks only about a station that differs`() {
         val a = Phone("a")
         a.add(1, name = "Account's")
+        a.add(2)
         a.sync()
 
         val b = Phone("b")
         b.add(1, name = "Phone's")
+        b.add(2)
         b.add(5)
         assertEquals(StationSyncResult.Synced, b.sync())
-        assertEquals("Account's", b.station(1)?.name)
-        assertEquals(listOf(id(1), id(5)), b.order())
+        assertEquals("Phone's", b.station(1)?.name)
+        assertEquals("Account's", rules.library.first().station.name)
+        assertEquals(listOf(id(1)), b.conflicts().map { it.id })
+        assertEquals(listOf(id(1), id(2), id(5)), b.order())
         a.sync()
-        assertEquals(listOf(id(1), id(5)), a.order())
+        assertEquals(listOf(id(1), id(2), id(5)), a.order())
+
+        b.choose(account = false)
+        b.sync()
+        a.sync()
+        assertEquals("Phone's", a.station(1)?.name)
     }
 
     @Test

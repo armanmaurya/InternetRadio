@@ -25,6 +25,7 @@ import com.armanmaurya.internetradio.ui.tv.screens.recent.RecentScreen
 import com.armanmaurya.internetradio.ui.tv.screens.about.AboutScreen
 import com.armanmaurya.internetradio.ui.tv.screens.settings.SettingsScreen
 import com.armanmaurya.internetradio.ui.tv.screens.settings.AppLanguageScreen
+import com.armanmaurya.internetradio.ui.tv.screens.settings.TvSyncReviewScreen
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 import com.armanmaurya.internetradio.ui.tv.screens.tags.TagSelectScreen
 import com.armanmaurya.internetradio.ui.tv.screens.edit.AddEditStationScreen
@@ -78,11 +79,19 @@ fun AppNavHost(
                 isPlaybackActive = isPlaybackActive,
                 onStationClick = { stations, index, _ -> playerViewModel.play(stations, index, PlaybackSource.Library) },
                 onAddStation = { navController.navigate(AppDestination.AddEditStation.createRoute(null)) },
-                onEditStation = { uuid -> navController.navigate(AppDestination.AddEditStation.createRoute(uuid)) }
+                onEditStation = { uuid -> navController.navigate(AppDestination.AddEditStation.createRoute(uuid)) },
+                onReviewSync = { navController.navigate(AppDestination.SyncReview.route) { launchSingleTop = true } }
+            )
+        }
+        composable(AppDestination.SyncReview.route) {
+            TvSyncReviewScreen(
+                viewModel = hiltViewModel(),
+                onClose = { navController.popBackStack(AppDestination.SyncReview.route, inclusive = true) }
             )
         }
         composable(AppDestination.Settings.route) {
             SettingsScreen(
+                onReviewSync = { navController.navigate(AppDestination.SyncReview.route) { launchSingleTop = true } },
                 onAboutClick = { navController.navigate(AppDestination.About.route) },
                 onAppLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
                 onPlayStation = { station -> playerViewModel.play(listOf(station), 0, PlaybackSource.None) },

@@ -239,22 +239,6 @@ class TrackSyncTest {
     }
 
     @Test
-    fun `a song saved before the removal of its station was known goes too`() {
-        val a = phones.phone("a")
-        val b = phones.phone("b")
-        a.add(1)
-        a.sync()
-        b.sync()
-
-        a.remove(1)
-        a.sync()
-        b.star(1, "Too late")
-        b.sync()
-        assertTrue(rules.tracks.isEmpty())
-        assertTrue(b.titles(1).isEmpty())
-    }
-
-    @Test
     fun `removing a station while sync is off keeps its songs, here and on the account`() {
         val a = phones.phone("a")
         a.add(1)

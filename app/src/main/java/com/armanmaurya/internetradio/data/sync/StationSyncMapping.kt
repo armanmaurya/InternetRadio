@@ -2,7 +2,10 @@ package com.armanmaurya.internetradio.data.sync
 
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.data.local.entity.StationSyncUpdate
+import com.armanmaurya.internetradio.data.local.entity.SyncConflictEntity
 import com.armanmaurya.internetradio.data.local.entity.SyncCopyEntity
+import com.armanmaurya.internetradio.domain.sync.model.OpenConflict
+import com.armanmaurya.internetradio.domain.sync.model.StationField
 import com.armanmaurya.internetradio.domain.sync.model.SyncItem
 import com.armanmaurya.internetradio.domain.sync.model.SyncRegion
 import com.armanmaurya.internetradio.domain.sync.model.SyncStation
@@ -77,3 +80,17 @@ internal fun SyncCopyEntity.toSyncItem(): SyncItem? {
 internal fun copyEntity(id: String, item: SyncItem?) =
     if (item == null) SyncCopyEntity(STATION_KIND, id, data = "", position = "", addedAt = null, removed = true)
     else SyncCopyEntity(STATION_KIND, id, SyncJson.data(item.station), item.position, item.addedAt, removed = false)
+
+/** Null if the stored details can't be read. */
+internal fun SyncConflictEntity.toOpenConflict(): OpenConflict? =
+    if (removed) SyncJson.stationFromData(data)?.let { OpenConflict.Removed(it) }
+    else {
+        val names = fields.split(',')
+        OpenConflict.Details(StationField.entries.filterTo(LinkedHashSet()) { it.wireName in names })
+    }
+
+internal fun conflictEntity(id: String, conflict: OpenConflict) = when (conflict) {
+    is OpenConflict.Details ->
+        SyncConflictEntity(id, removed = false, fields = conflict.fields.joinToString(",") { it.wireName }, data = "")
+    is OpenConflict.Removed -> SyncConflictEntity(id, removed = true, fields = "", data = SyncJson.data(conflict.before))
+}

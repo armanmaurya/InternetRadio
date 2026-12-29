@@ -1,9 +1,11 @@
 package com.armanmaurya.internetradio.data.sync
 
 import com.armanmaurya.internetradio.domain.cloud.model.CloudError
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -43,6 +45,9 @@ class StationSyncTimingTest {
             StationSyncState.On(syncing = false, lastSyncedAt = null, error = null)
         )
         override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+        override val conflicts: Flow<List<SyncConflict>> = flowOf(emptyList())
+        override val reviewNow: Flow<Unit> = flowOf()
+        override suspend fun resolve(choices: List<ConflictChoice>) {}
         override suspend fun sync(onlyIfChanged: Boolean): StationSyncResult {
             if (onlyIfChanged && !changed) return StationSyncResult.Synced
             requests++

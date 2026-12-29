@@ -43,6 +43,18 @@ data class SyncStateEntity(
     val lastSyncedAt: Long? = null
 )
 
+/** A station that changed here and on the account, until the user chooses. It keeps this device's version. */
+@Entity(tableName = "sync_conflict")
+data class SyncConflictEntity(
+    @PrimaryKey val id: String,
+    /** Whether another device removed the station; otherwise [fields] differ. */
+    val removed: Boolean,
+    /** The server's names of the details to choose, separated by commas. */
+    val fields: String,
+    /** For a removed station, its last details on the account, as in [SyncCopyEntity.data]. */
+    val data: String
+)
+
 /** A change the server refused, so it is not sent again until the item changes. */
 @Entity(tableName = "sync_refused", primaryKeys = ["kind", "id"])
 data class SyncRefusedEntity(

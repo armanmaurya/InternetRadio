@@ -4,9 +4,11 @@ import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
 import com.armanmaurya.internetradio.data.local.entity.StationEntity
 import com.armanmaurya.internetradio.domain.model.Schedule
 import com.armanmaurya.internetradio.domain.model.ScheduleType
+import com.armanmaurya.internetradio.domain.sync.model.ConflictChoice
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncResult
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncState
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
+import com.armanmaurya.internetradio.domain.sync.model.SyncConflict
 import com.armanmaurya.internetradio.domain.sync.repository.StationSyncRepository
 import com.armanmaurya.internetradio.ui.shared.viewmodels.FakeLibraryRepository
 import com.armanmaurya.internetradio.ui.shared.viewmodels.FakeScheduleController
@@ -31,6 +33,9 @@ class RemoveAllStationsUseCaseTest {
         override val state: Flow<StationSyncState> = flowOf(StationSyncState.Off)
         override suspend fun isOn() = syncIsOn
         override val stationStatuses: Flow<Map<String, StationSyncStatus>> = flowOf(emptyMap())
+        override val conflicts: Flow<List<SyncConflict>> = flowOf(emptyList())
+        override val reviewNow: Flow<Unit> = flowOf()
+        override suspend fun resolve(choices: List<ConflictChoice>) {}
         override suspend fun setEnabled(enabled: Boolean) {
             events += "sync $enabled after ${library.removedUuids.size} removed"
             syncIsOn = enabled
