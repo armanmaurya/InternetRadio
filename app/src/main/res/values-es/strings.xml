@@ -422,7 +422,7 @@
         <item quantity="other">Esta emisora tiene %1$d programaciones. También se eliminarán.</item>
     </plurals>
     <string name="library_remove_shortcut_desc">Su acceso directo en la pantalla de inicio dejará de funcionar hasta que vuelvas a añadir la emisora.</string>
-    <string name="library_remove_confirm">Eliminar</string>
+    <string name="library_remove_confirm">Quitar</string>
     <string name="action_shortcut_added">Acceso directo añadido</string>
     <string name="shortcut_disabled_station_removed">Emisora eliminada de la biblioteca</string>
     <string name="shortcut_station_not_in_library">Esta emisora ya no está en tu biblioteca</string>
@@ -742,4 +742,24 @@
     <string name="account_try_again">Inténtalo de nuevo</string>
     <string name="account_sign_in_again">Inicia sesión de nuevo para seguir sincronizando</string>
     <string name="account_sign_out_message">Tus emisoras y pistas guardadas permanecen en este dispositivo.</string>
+    <string name="player_grid_layout_name_taken">Nombre ya en uso</string>
+    <string name="player_grid_new_layout">Nuevo diseño</string>
+    <string name="player_grid_create">Crear</string>
+    <string name="player_grid_empty_page">Página vacía. Añade un widget para empezar</string>
+    <string name="account_sign_in_title">Inicia sesión en</string>
+    <string name="account_service_message">Mantiene tus emisoras y pistas guardadas sincronizadas en todos tus dispositivos.</string>
+    <string name="account_privacy_policy">Política de privacidad</string>
+    <string name="account_delete">Eliminar cuenta</string>
+    <string name="account_title">Cuenta</string>
+    <string name="account_delete_confirm">Eliminar</string>
+    <string name="account_delete_title">¿Eliminar cuenta?</string>
+    <string name="account_delete_message">Esto elimina de forma permanente la cuenta %1$s y todo lo guardado en ella. Las emisoras y pistas guardadas en este dispositivo no se eliminan.</string>
+    <string name="account_deleting">Eliminando…</string>
+    <string name="account_sync_title">Sincronizar emisoras y pistas guardadas</string>
+    <string name="account_sync_subtitle">Mantiene tu cuenta y todos tus dispositivos sincronizados.</string>
+    <string name="account_sync_now">Sincronizar ahora</string>
+    <string name="account_sync_syncing">Sincronizando…</string>
+    <string name="account_sync_synced">Sincronizado %1$s</string>
+    <string name="account_sync_just_now">Sincronizado ahora mismo</string>
+    <string name="account_sync_never">Aún no sincronizado</string>
 </resources>
