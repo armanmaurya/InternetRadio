@@ -1,42 +1,45 @@
 package com.armanmaurya.internetradio.ui.tv.screens.player
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,15 +47,20 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -61,7 +69,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
@@ -69,11 +80,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
-import com.armanmaurya.internetradio.domain.lyrics.model.startedWordCount
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import com.armanmaurya.internetradio.ui.shared.lyrics.LyricsDisplayState
+import com.armanmaurya.internetradio.ui.shared.lyrics.WipeLyricText
+import com.armanmaurya.internetradio.ui.shared.lyrics.canSync
+import com.armanmaurya.internetradio.ui.shared.lyrics.isWordSynced
+import com.armanmaurya.internetradio.ui.shared.lyrics.lyricsSyncLabel
+import com.armanmaurya.internetradio.ui.shared.lyrics.rememberSyncedLyricsPlayback
+import com.armanmaurya.internetradio.ui.shared.lyrics.resolveLyricsDisplayState
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerViewModel.LyricsUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -89,6 +102,7 @@ fun TvLyricsPanel(
     lyricsUiState: LyricsUiState,
     trackStartTime: Long?,
     syncOffsetMs: Long,
+    isPlaying: Boolean,
     getCurrentPosition: () -> Long,
     onSyncOffsetChange: (Long) -> Unit,
     onOpenLyricsOptions: () -> Unit = {},
@@ -97,59 +111,50 @@ fun TvLyricsPanel(
     onLyricsFocusChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val success = lyricsUiState as? LyricsUiState.Success
-    val hasSynced = success?.syncedLyrics?.isNotEmpty() == true && trackStartTime != null
-    val hasAny = lyricsUiState is LyricsUiState.Success &&
-        (hasSynced || !lyricsUiState.plainLyrics.isNullOrBlank())
-
-    val providerName = success?.lyrics?.providerInfo?.displayName ?: stringResource(R.string.lyrics_provider_lrclib)
-    val isWordSync = success?.lyrics?.hasWordSync == true ||
-        success?.syncedLyrics?.any { !it.words.isNullOrEmpty() } == true
-    val syncTypeStr = if (hasSynced) {
-        if (isWordSync) " • " + stringResource(R.string.lyrics_word_synced) else " • " + stringResource(R.string.lyrics_line_synced)
-    } else ""
-    val providerCredit = if (hasAny) stringResource(R.string.lyrics_powered_by) + providerName + syncTypeStr else null
+    var isSyncEnabled by rememberSaveable { mutableStateOf(true) }
+    val canSync = lyricsUiState.canSync(trackStartTime)
+    val isCurrentlySynced = canSync && isSyncEnabled
+    val displayState = remember(lyricsUiState, trackStartTime, isSyncEnabled) {
+        resolveLyricsDisplayState(lyricsUiState, trackStartTime, isSyncEnabled)
+    }
 
     Column(modifier = modifier) {
-        Box(
+        AnimatedContent(
+            targetState = displayState,
+            transitionSpec = {
+                (fadeIn(tween(350)) + slideInVertically(tween(350)) { height -> height / 16 })
+                    .togetherWith(fadeOut(tween(200)))
+            },
+            label = "lyricsDisplayTransition",
+            // Better lyrics for the same song update the shown view in place instead of rebuilding it.
+            contentKey = { state -> state::class },
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .fadingEdges(),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            val synced = success?.syncedLyrics?.takeIf { it.isNotEmpty() && trackStartTime != null }
-            val plain = success?.plainLyrics?.takeIf { it.isNotBlank() }
-                ?: success?.syncedLyrics?.joinToString("\n") { it.text }?.takeIf { it.isNotBlank() }
-            when {
-                lyricsUiState is LyricsUiState.Loading ->
-                    androidx.compose.material3.CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                synced != null -> SyncedLyrics(
-                    lines = synced,
-                    trackStartTime = trackStartTime!!,
+                .fadingEdges()
+        ) { state ->
+            when (state) {
+                is LyricsDisplayState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                }
+                is LyricsDisplayState.Synced -> SyncedLyrics(
+                    lines = state.lines,
+                    trackStartTime = trackStartTime ?: 0L,
                     syncOffsetMs = syncOffsetMs,
+                    isPlaying = isPlaying,
                     getCurrentPosition = getCurrentPosition,
-                    providerCredit = providerCredit,
+                    providerCredit = providerCredit(state.lyrics, isSynced = true),
                     controlBarFocusRequester = controlBarFocusRequester,
                     onFocusChange = onLyricsFocusChange
                 )
-                plain != null -> PlainLyrics(
-                    lyrics = plain,
-                    providerCredit = providerCredit,
+                is LyricsDisplayState.Plain -> PlainLyrics(
+                    lyrics = state.plain,
+                    providerCredit = providerCredit(state.lyrics, isSynced = false),
                     controlBarFocusRequester = controlBarFocusRequester,
                     onFocusChange = onLyricsFocusChange
                 )
-                else -> Text(
-                    text = stringResource(
-                        if (lyricsUiState is LyricsUiState.Error) R.string.error_something_went_wrong
-                        else R.string.player_lyrics_not_available
-                    ),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                is LyricsDisplayState.Error -> LyricsMessage(R.string.error_something_went_wrong)
+                is LyricsDisplayState.NotAvailable -> LyricsMessage(R.string.player_lyrics_not_available)
             }
         }
 
@@ -181,8 +186,14 @@ fun TvLyricsPanel(
                     )
                 }
 
-                if (hasSynced) {
-                    SyncOffsetControl(syncOffsetMs, onSyncOffsetChange)
+                if (canSync) {
+                    SyncControls(
+                        isSynced = isCurrentlySynced,
+                        isWordSynced = lyricsUiState.isWordSynced,
+                        syncOffsetMs = syncOffsetMs,
+                        onToggleSync = { isSyncEnabled = !isSyncEnabled },
+                        onSyncOffsetChange = onSyncOffsetChange
+                    )
                 }
             }
         }
@@ -190,46 +201,100 @@ fun TvLyricsPanel(
 }
 
 @Composable
-private fun SyncOffsetControl(syncOffsetMs: Long, onSyncOffsetChange: (Long) -> Unit) {
-    val iconColors = IconButtonDefaults.colors(
-        containerColor = Color.White.copy(alpha = 0.12f),
-        contentColor = Color.White,
-        focusedContainerColor = Color.White,
-        focusedContentColor = Color.Black
-    )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        IconButton(
-            onClick = { onSyncOffsetChange(syncOffsetMs - OFFSET_STEP_MS) },
-            colors = iconColors,
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Remove,
-                contentDescription = stringResource(R.string.player_cd_delay_lyrics),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        val seconds = syncOffsetMs / 1000f
+private fun providerCredit(lyrics: Lyrics?, isSynced: Boolean): String {
+    val providerName = lyrics?.providerInfo?.displayName ?: stringResource(R.string.lyrics_provider_lrclib)
+    val syncType = when {
+        !isSynced -> ""
+        lyrics?.hasWordSync == true -> " • " + stringResource(R.string.lyrics_word_synced)
+        else -> " • " + stringResource(R.string.lyrics_line_synced)
+    }
+    return stringResource(R.string.lyrics_powered_by).trimEnd() + " " + providerName + syncType
+}
+
+@Composable
+private fun LyricsMessage(@StringRes textRes: Int) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-            text = (if (syncOffsetMs > 0) "+" else "") + "${seconds}s",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.8f),
-            modifier = Modifier.widthIn(min = 44.dp)
+            text = stringResource(textRes),
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.White.copy(alpha = 0.6f)
         )
-        IconButton(
-            onClick = { onSyncOffsetChange(syncOffsetMs + OFFSET_STEP_MS) },
-            colors = iconColors,
-            modifier = Modifier.size(36.dp)
+    }
+}
+
+/** Switches between synced and plain lyrics, with the timing buttons on either side while synced. */
+@Composable
+private fun SyncControls(
+    isSynced: Boolean,
+    isWordSynced: Boolean,
+    syncOffsetMs: Long,
+    onToggleSync: () -> Unit,
+    onSyncOffsetChange: (Long) -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(
+            visible = isSynced,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally()
         ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = stringResource(R.string.player_cd_fast_forward_lyrics),
-                modifier = Modifier.size(18.dp)
+            OffsetButton(
+                icon = Icons.Default.Remove,
+                contentDescription = stringResource(R.string.player_cd_delay_lyrics),
+                onClick = { onSyncOffsetChange(syncOffsetMs - OFFSET_STEP_MS) },
+                modifier = Modifier.padding(end = 12.dp)
             )
         }
+        Button(
+            onClick = onToggleSync,
+            colors = ButtonDefaults.colors(
+                containerColor = Color.White.copy(alpha = 0.12f),
+                contentColor = Color.White,
+                focusedContainerColor = Color.White,
+                focusedContentColor = Color.Black
+            ),
+            shape = ButtonDefaults.shape(RoundedCornerShape(12.dp)),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier = Modifier.height(36.dp)
+        ) {
+            Text(
+                text = lyricsSyncLabel(isSynced, isWordSynced, syncOffsetMs),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+        AnimatedVisibility(
+            visible = isSynced,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally()
+        ) {
+            OffsetButton(
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.player_cd_fast_forward_lyrics),
+                onClick = { onSyncOffsetChange(syncOffsetMs + OFFSET_STEP_MS) },
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun OffsetButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    IconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.12f),
+            contentColor = Color.White,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color.Black
+        ),
+        modifier = modifier.size(36.dp)
+    ) {
+        Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -238,13 +303,13 @@ private fun SyncedLyrics(
     lines: List<Lyrics.Line>,
     trackStartTime: Long,
     syncOffsetMs: Long,
+    isPlaying: Boolean,
     getCurrentPosition: () -> Long,
     providerCredit: String?,
     controlBarFocusRequester: FocusRequester?,
     onFocusChange: (Boolean) -> Unit
 ) {
     val listState = rememberLazyListState()
-    var currentTimeMs by remember { mutableLongStateOf(0L) }
     val scope = rememberCoroutineScope()
     val stepPx = with(LocalDensity.current) { 120.dp.toPx() }
     var isFocused by remember { mutableStateOf(false) }
@@ -261,56 +326,25 @@ private fun SyncedLyrics(
         isFollowPaused = false
     }
 
-    // Better lyrics can replace these mid-song: hide the swap behind a short fade and open at the
-    // line being sung. A new song simply starts at the top.
-    val contentAlpha = remember { Animatable(1f) }
-    var shownLines by remember { mutableStateOf(lines) }
-    LaunchedEffect(lines, trackStartTime) {
-        val isReplacement = shownLines !== lines
-        shownLines = lines
-        if (isReplacement) contentAlpha.snapTo(0f)
-        currentTimeMs = getCurrentPosition() - trackStartTime
-        val songTime = currentTimeMs + syncOffsetMs
-        val index = lines.indexOfLast { songTime >= it.timestampMs }.coerceAtLeast(0)
-        if (index == 0) {
-            listState.scrollToItem(0)
-        } else {
-            listState.scrollToItem(index, scrollOffset = -(listState.layoutInfo.viewportSize.height / 2))
-        }
-        if (isReplacement) launch { contentAlpha.animateTo(1f, tween(durationMillis = 400)) }
-        while (true) {
-            currentTimeMs = getCurrentPosition() - trackStartTime
-            delay(100)
-        }
-    }
-
-    val activeIndexWithOffset = remember(lines, syncOffsetMs, currentTimeMs) {
-        val t = currentTimeMs + syncOffsetMs
-        lines.indexOfLast { t >= it.timestampMs }.coerceAtLeast(0)
-    }
-
-    LaunchedEffect(activeIndexWithOffset, isFollowPaused) {
-        if (isFollowPaused) return@LaunchedEffect
-        val info = listState.layoutInfo
-        val viewport = info.viewportEndOffset - info.viewportStartOffset
-        val item = info.visibleItemsInfo.firstOrNull { it.index == activeIndexWithOffset }
-        if (item != null) {
-            val distance = (item.offset + item.size / 2) - (info.viewportStartOffset + viewport / 2)
-            listState.animateScrollBy(
-                distance.toFloat(),
-                tween(durationMillis = 700, easing = LinearOutSlowInEasing)
-            )
-        } else {
-            listState.animateScrollToItem(activeIndexWithOffset, scrollOffset = -(viewport / 2))
-        }
-    }
+    val playback = rememberSyncedLyricsPlayback(
+        lines = lines,
+        listState = listState,
+        trackStartTime = trackStartTime,
+        syncOffsetMs = syncOffsetMs,
+        isPlaying = isPlaying,
+        playbackSpeed = 1f,
+        getCurrentPosition = getCurrentPosition,
+        isFollowPaused = isFollowPaused,
+        yieldToScroll = false
+    )
+    val activeIndex = playback.activeIndex
 
     LazyColumn(
         state = listState,
         userScrollEnabled = false,
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = contentAlpha.value }
+            .graphicsLayer { alpha = playback.contentAlpha() }
             .onFocusChanged {
                 isFocused = it.isFocused
                 onFocusChange(it.isFocused)
@@ -335,7 +369,7 @@ private fun SyncedLyrics(
                     }
                     // User scrolled up into past lyrics. Scroll back down toward active line.
                     val info = listState.layoutInfo
-                    val item = info.visibleItemsInfo.firstOrNull { it.index == activeIndexWithOffset }
+                    val item = info.visibleItemsInfo.firstOrNull { it.index == activeIndex }
                     if (item != null) {
                         isFollowPaused = false
                         lastManualScrollAt = 0L
@@ -358,37 +392,62 @@ private fun SyncedLyrics(
         contentPadding = PaddingValues(vertical = 160.dp)
     ) {
         itemsIndexed(lines) { index, line ->
-            val isActive = index == activeIndexWithOffset
+            val isActive = index == activeIndex
+            val upcomingColor = Color.White.copy(alpha = if (isFocused) 0.7f else 0.5f)
             val color by animateColorAsState(
                 targetValue = when {
                     isActive -> Color.White
-                    index < activeIndexWithOffset -> Color.White.copy(alpha = if (isFocused) 0.55f else 0.35f)
-                    else -> Color.White.copy(alpha = if (isFocused) 0.7f else 0.5f)
+                    index < activeIndex -> Color.White.copy(alpha = if (isFocused) 0.55f else 0.35f)
+                    else -> upcomingColor
                 },
                 animationSpec = tween(400),
                 label = "lyricColor"
             )
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                SungWordsText(
-                    line = line,
-                    isActive = isActive,
-                    songTimeMs = currentTimeMs + syncOffsetMs,
-                    color = color,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                // Backing vocals: a smaller, dimmer line of their own, lit on their own timing.
-                line.backgroundLine()?.let { background ->
-                    SungWordsText(
-                        line = background,
-                        isActive = isActive,
-                        songTimeMs = currentTimeMs + syncOffsetMs,
-                        color = color.copy(alpha = color.alpha * 0.7f),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        sungColor = Color.White.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(top = 4.dp)
+                if (isActive) {
+                    WipeLyricText(
+                        line = line,
+                        nextTimestampMs = lines.getOrNull(index + 1)?.timestampMs,
+                        songTimeMs = playback.songTimeMs,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        filledColor = Color.White,
+                        unfilledColor = upcomingColor
                     )
+                } else {
+                    Text(
+                        text = line.text.ifBlank { "♪" },
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = color,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                // Backing vocals: a smaller, dimmer line of their own, lit on their own timing.
+                val background = remember(line) { line.backgroundLine() }
+                if (background != null) {
+                    Spacer(Modifier.height(4.dp))
+                    if (isActive) {
+                        WipeLyricText(
+                            line = background,
+                            nextTimestampMs = background.endMs,
+                            songTimeMs = playback.songTimeMs,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Start,
+                            filledColor = Color.White.copy(alpha = 0.8f),
+                            unfilledColor = upcomingColor.copy(alpha = upcomingColor.alpha * 0.7f)
+                        )
+                    } else {
+                        Text(
+                            text = background.text,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = color.copy(alpha = color.alpha * 0.7f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
@@ -402,45 +461,6 @@ private fun SyncedLyrics(
                 )
             }
         }
-    }
-}
-
-/** A lyric line; while active and word-synced, its words light up as they're sung. */
-@Composable
-private fun SungWordsText(
-    line: Lyrics.Line,
-    isActive: Boolean,
-    songTimeMs: Long,
-    color: Color,
-    style: TextStyle,
-    fontWeight: FontWeight,
-    sungColor: Color = Color.White,
-    modifier: Modifier = Modifier
-) {
-    val words = line.words
-    if (isActive && !words.isNullOrEmpty()) {
-        val sungCount = line.startedWordCount(songTimeMs)
-        val upcoming = Color.White.copy(alpha = 0.5f)
-        Text(
-            text = buildAnnotatedString {
-                words.forEachIndexed { i, word ->
-                    withStyle(SpanStyle(color = if (i < sungCount) sungColor else upcoming)) {
-                        append(word.text)
-                    }
-                }
-            },
-            style = style,
-            fontWeight = fontWeight,
-            modifier = modifier.fillMaxWidth()
-        )
-    } else {
-        Text(
-            text = line.text.ifBlank { "♪" },
-            style = style,
-            fontWeight = fontWeight,
-            color = color,
-            modifier = modifier.fillMaxWidth()
-        )
     }
 }
 

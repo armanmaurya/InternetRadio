@@ -2,6 +2,8 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics
 
 import androidx.compose.ui.graphics.Color
 import com.armanmaurya.internetradio.domain.lyrics.model.Lyrics
+import com.armanmaurya.internetradio.ui.shared.lyrics.TimedWordRange
+import com.armanmaurya.internetradio.ui.shared.lyrics.resolveWordRanges
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

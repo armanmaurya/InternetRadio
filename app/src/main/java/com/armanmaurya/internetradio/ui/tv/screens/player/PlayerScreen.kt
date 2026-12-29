@@ -620,6 +620,7 @@ fun PlayerScreen(
                 lyricsUiState = playbackState.lyricsUiState,
                 trackStartTime = playbackState.trackStartTime,
                 syncOffsetMs = playbackState.lyricsSyncOffsetMs,
+                isPlaying = playbackState.isPlaying,
                 getCurrentPosition = { playerViewModel.currentPosition },
                 onSyncOffsetChange = playerViewModel::setLyricsSyncOffset,
                 onOpenLyricsOptions = {

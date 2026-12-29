@@ -116,7 +116,3 @@ fun Lyrics.Line.sungFraction(timeMs: Long, nextLineStartMs: Long?): Float {
     }
     return (sungChars / totalChars).coerceIn(0f, 1f)
 }
-
-/** Number of words in this line that have started by [timeMs] (0 when the line has no word timings). */
-fun Lyrics.Line.startedWordCount(timeMs: Long): Int =
-    words?.count { timeMs >= it.startMs } ?: 0

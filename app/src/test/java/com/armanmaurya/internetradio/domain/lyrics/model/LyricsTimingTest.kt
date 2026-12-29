@@ -40,12 +40,4 @@ class LyricsTimingTest {
         val line = Lyrics.Line(timestampMs = 0, text = "last")
         assertEquals(0.5f, line.sungFraction(2500, nextLineStartMs = null), 0.001f)
     }
-
-    @Test
-    fun `started word count`() {
-        assertEquals(0, wordLine.startedWordCount(999))
-        assertEquals(1, wordLine.startedWordCount(1000))
-        assertEquals(2, wordLine.startedWordCount(2000))
-        assertEquals(0, Lyrics.Line(0, "no words").startedWordCount(5000))
-    }
 }
