@@ -7,9 +7,18 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import com.armanmaurya.internetradio.data.backup.PlayerLayoutBackupCodec
 import com.armanmaurya.internetradio.data.local.RadioDatabase
 import com.armanmaurya.internetradio.data.local.entity.StarredTrackEntity
+import com.armanmaurya.internetradio.data.repository.PlayerLayoutRepositoryImpl
 import com.armanmaurya.internetradio.domain.library.model.Positions
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlacedWidget
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -152,5 +161,66 @@ class Migration13To14Test {
     fun `an empty library migrates`() = runBlocking {
         createVersion13 { }
         assertTrue(openMigrated().stationDao.getAllFavoriteEntities().isEmpty())
+    }
+
+    private val tall = GridSpec(6, 14)
+    private val wide = GridSpec(14, 6)
+
+    private fun edited(spec: GridSpec) = PlayerGridLayout(
+        1, listOf(PlacedWidget("p", StationWidgetType.PLAY_PAUSE, 0, 0, 0, 2, 1)), spec
+    )
+
+    private fun insertLayout(
+        db: SupportSQLiteDatabase,
+        id: String,
+        name: String,
+        orientation: String,
+        active: Boolean,
+        layout: PlayerGridLayout<StationWidgetType>
+    ) = db.execSQL(
+        """INSERT INTO player_grid_layouts (id, name, mode, orientation, isActive, schemaVersion, layoutJson, updatedAt)
+           VALUES (?, ?, 'STATION', ?, ?, 1, ?, 1000)""",
+        arrayOf<Any>(id, name, orientation, if (active) 1 else 0, PlayerLayoutBackupCodec.encodeLayout(layout))
+    )
+
+    private suspend fun migratedLayouts() =
+        PlayerLayoutRepositoryImpl(openMigrated().playerLayoutDao).observeStationLayouts().first()
+
+    @Test
+    fun `the selected portrait and landscape layouts become one and the rest are kept`() = runBlocking {
+        createVersion13 { db ->
+            insertLayout(db, "p", "Custom", "PORTRAIT", true, edited(tall))
+            insertLayout(db, "l", "Custom", "LANDSCAPE", true, edited(wide))
+            insertLayout(db, "x", "Custom", "PORTRAIT", false, edited(tall))
+        }
+        val layouts = migratedLayouts()
+
+        assertEquals("p", layouts.selectedId)
+        assertEquals(mapOf("p" to "Custom", "x" to "Custom 2"), layouts.saved.associate { it.id to it.name })
+        val joined = layouts.saved.first { it.id == "p" }
+        assertEquals(edited(tall), joined.portrait)
+        assertEquals(edited(wide), joined.landscape)
+        assertEquals(
+            PlayerGridDefaults.defaultStationLayout(PlayerGridDefaults.rotatedSpec(tall)),
+            layouts.saved.first { it.id == "x" }.landscape
+        )
+    }
+
+    @Test
+    fun `an edited Minimal becomes a custom layout and an untouched one stays Minimal`() = runBlocking {
+        createVersion13 { db ->
+            insertLayout(
+                db, "preset:STATION:PORTRAIT:minimal", "Minimal", "PORTRAIT", true,
+                PlayerGridPresets.minimalStationLayout(tall)
+            )
+            insertLayout(db, "preset:STATION:LANDSCAPE:minimal", "Minimal", "LANDSCAPE", false, edited(wide))
+        }
+        val layouts = migratedLayouts()
+
+        assertEquals("preset:STATION:minimal", layouts.selectedId)
+        val custom = layouts.saved.single()
+        assertEquals("Custom", custom.name)
+        assertEquals(edited(wide), custom.landscape)
+        assertEquals(PlayerGridPresets.minimalStationLayout(PlayerGridDefaults.rotatedSpec(wide)), custom.portrait)
     }
 }

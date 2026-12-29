@@ -20,8 +20,8 @@ object PlayerGridPresets {
     private const val PRESET_ID_PREFIX = "preset:"
     const val MINIMAL_PRESET_ID = "minimal"
 
-    fun entityId(mode: PlayerLayoutMode, orientation: PlayerOrientation, presetId: String): String =
-        "$PRESET_ID_PREFIX${mode.name}:${orientation.name}:$presetId"
+    fun entityId(mode: PlayerLayoutMode, presetId: String): String =
+        "$PRESET_ID_PREFIX${mode.name}:$presetId"
 
     fun isPresetId(id: String): Boolean = id.startsWith(PRESET_ID_PREFIX)
 
@@ -42,6 +42,24 @@ object PlayerGridPresets {
             build = ::minimalRecordingLayout
         )
     )
+
+    val station: BuiltinLayouts<StationWidgetType> by lazy {
+        BuiltinLayouts(
+            mode = PlayerLayoutMode.STATION,
+            presets = stationPresets,
+            catalog = PlayerGridDefaults.stationCatalog,
+            buildDefault = PlayerGridDefaults::defaultStationLayout
+        )
+    }
+
+    val recording: BuiltinLayouts<RecordingWidgetType> by lazy {
+        BuiltinLayouts(
+            mode = PlayerLayoutMode.RECORDING,
+            presets = recordingPresets,
+            catalog = PlayerGridDefaults.recordingCatalog,
+            buildDefault = PlayerGridDefaults::defaultRecordingLayout
+        )
+    }
 
     fun minimalStationLayout(spec: GridSpec): PlayerGridLayout<StationWidgetType> {
         val cols = spec.columns

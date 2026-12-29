@@ -20,6 +20,7 @@ import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.domain.controller.PlayerController
 import com.armanmaurya.internetradio.domain.controller.RecordingController
 import kotlinx.coroutines.flow.first
+import com.armanmaurya.internetradio.domain.model.PlayerLayouts
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
@@ -833,22 +834,13 @@ class PlayerViewModel @Inject constructor(
     }
 
     val gridLayoutManager: PlayerLayoutManager<StationWidgetType> = PlayerLayoutManager(
-        mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.STATION,
         scope = viewModelScope,
         repository = playerLayoutRepository,
         layoutsFlow = playerLayoutRepository.observeStationLayouts(),
-        saveActive = playerLayoutRepository::saveStationLayout,
-        createNew = { orientation, name, layout, authoredSpec ->
-            playerLayoutRepository.createStationLayout(orientation, name, layout, authoredSpec, activate = true)
-        },
-        builtinPresets = PlayerGridPresets.stationPresets,
-        createWithId = { orientation, id, name, layout, authoredSpec ->
-            playerLayoutRepository.createStationLayout(orientation, name, layout, authoredSpec, activate = true, id = id)
-        }
+        builtins = PlayerGridPresets.station
     )
 
-    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<StationWidgetType>>> =
-        gridLayoutManager.customGridLayouts
+    val playerLayouts: StateFlow<PlayerLayouts<StationWidgetType>> = gridLayoutManager.layouts
 
     fun updateGridLayout(orientation: PlayerOrientation, layout: PlayerGridLayout<StationWidgetType>, authoredSpec: GridSpec) {
         gridLayoutManager.updateGridLayout(orientation, layout, authoredSpec)
@@ -861,8 +853,8 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun resetGridLayout(orientation: PlayerOrientation) {
-        gridLayoutManager.resetGridLayout(orientation)
+    fun resetGridLayout() {
+        gridLayoutManager.selectLayout(null)
     }
 
     val hasActiveStation: StateFlow<Boolean> = playbackSession

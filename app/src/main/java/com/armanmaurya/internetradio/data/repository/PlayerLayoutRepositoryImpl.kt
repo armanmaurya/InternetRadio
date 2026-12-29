@@ -1,20 +1,29 @@
 package com.armanmaurya.internetradio.data.repository
 
+import com.armanmaurya.internetradio.data.backup.OrientationLayoutJoiner
 import com.armanmaurya.internetradio.data.backup.PLAYER_LAYOUT_SCHEMA_VERSION
 import com.armanmaurya.internetradio.data.backup.PlayerLayoutBackupCodec
 import com.armanmaurya.internetradio.data.local.dao.PlayerLayoutDao
 import com.armanmaurya.internetradio.data.local.entity.PlayerLayoutEntity
 import com.armanmaurya.internetradio.domain.model.PlayerLayoutImportResult
 import com.armanmaurya.internetradio.domain.model.PlayerLayoutMode
+import com.armanmaurya.internetradio.domain.model.PlayerLayoutNames
+import com.armanmaurya.internetradio.domain.model.PlayerLayouts
 import com.armanmaurya.internetradio.domain.model.SavedPlayerLayout
 import com.armanmaurya.internetradio.domain.repository.PlayerLayoutRepository
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BuiltinLayouts
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetType
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.StationWidgetType
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.sameArrangement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,260 +36,210 @@ class PlayerLayoutRepositoryImpl @Inject constructor(
     private val dao: PlayerLayoutDao
 ) : PlayerLayoutRepository {
 
-    override fun observeStationLayouts(): Flow<List<SavedPlayerLayout<StationWidgetType>>> =
-        dao.observeAll().map { entities ->
-            entities.mapNotNull { entity ->
-                if (entity.mode != PlayerLayoutMode.STATION.name) return@mapNotNull null
-                val orientation = PlayerOrientation.entries.firstOrNull { it.name == entity.orientation }
-                    ?: return@mapNotNull null
-                val layout = PlayerLayoutBackupCodec.decodeStationLayout(entity.layoutJson)
-                    ?: return@mapNotNull null
-                SavedPlayerLayout(
-                    id = entity.id,
-                    name = entity.name,
-                    mode = PlayerLayoutMode.STATION,
-                    orientation = orientation,
-                    isActive = entity.isActive,
-                    layout = layout,
-                    updatedAt = entity.updatedAt
-                )
-            }
-        }
+    /** Changes read the table before writing: quick edits must not make two layouts or share a name. */
+    private val writes = Mutex()
 
-    override fun observeRecordingLayouts(): Flow<List<SavedPlayerLayout<RecordingWidgetType>>> =
-        dao.observeAll().map { entities ->
-            entities.mapNotNull { entity ->
-                if (entity.mode != PlayerLayoutMode.RECORDING.name) return@mapNotNull null
-                val orientation = PlayerOrientation.entries.firstOrNull { it.name == entity.orientation }
-                    ?: return@mapNotNull null
-                val layout = PlayerLayoutBackupCodec.decodeRecordingLayout(entity.layoutJson)
-                    ?: return@mapNotNull null
-                SavedPlayerLayout(
-                    id = entity.id,
-                    name = entity.name,
-                    mode = PlayerLayoutMode.RECORDING,
-                    orientation = orientation,
-                    isActive = entity.isActive,
-                    layout = layout,
-                    updatedAt = entity.updatedAt
-                )
-            }
-        }
+    override fun observeStationLayouts(): Flow<PlayerLayouts<StationWidgetType>> =
+        observe(PlayerLayoutMode.STATION, PlayerLayoutBackupCodec::decodeStationLayout)
 
-    override suspend fun saveStationLayout(
-        orientation: PlayerOrientation,
-        layout: PlayerGridLayout<StationWidgetType>,
-        authoredSpec: GridSpec,
-        defaultName: String
-    ): String = saveOrUpdateActive(
-        mode = PlayerLayoutMode.STATION,
-        orientation = orientation,
-        layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        defaultName = defaultName
-    )
+    override fun observeRecordingLayouts(): Flow<PlayerLayouts<RecordingWidgetType>> =
+        observe(PlayerLayoutMode.RECORDING, PlayerLayoutBackupCodec::decodeRecordingLayout)
 
-    override suspend fun saveRecordingLayout(
-        orientation: PlayerOrientation,
-        layout: PlayerGridLayout<RecordingWidgetType>,
-        authoredSpec: GridSpec,
-        defaultName: String
-    ): String = saveOrUpdateActive(
-        mode = PlayerLayoutMode.RECORDING,
-        orientation = orientation,
-        layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        defaultName = defaultName
-    )
-
-    override suspend fun createStationLayout(
-        orientation: PlayerOrientation,
-        name: String,
-        layout: PlayerGridLayout<StationWidgetType>,
-        authoredSpec: GridSpec,
-        activate: Boolean,
-        id: String?
-    ): String = insertNewLayout(
-        mode = PlayerLayoutMode.STATION,
-        orientation = orientation,
-        name = name,
-        layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        activate = activate,
-        id = id
-    )
-
-    override suspend fun createRecordingLayout(
-        orientation: PlayerOrientation,
-        name: String,
-        layout: PlayerGridLayout<RecordingWidgetType>,
-        authoredSpec: GridSpec,
-        activate: Boolean,
-        id: String?
-    ): String = insertNewLayout(
-        mode = PlayerLayoutMode.RECORDING,
-        orientation = orientation,
-        name = name,
-        layoutJson = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = authoredSpec)),
-        activate = activate,
-        id = id
-    )
-
-    override suspend fun selectLayout(
+    private fun <T> observe(
         mode: PlayerLayoutMode,
+        decode: (String) -> PlayerGridLayout<T>?
+    ): Flow<PlayerLayouts<T>> = dao.observeAll().map { all ->
+        val rows = all.filter { it.mode == mode.name }
+        PlayerLayouts(
+            saved = rows.filter { it.isCustom }.mapNotNull { row ->
+                SavedPlayerLayout(
+                    id = row.id,
+                    name = row.name,
+                    mode = mode,
+                    portrait = decode(row.portraitJson) ?: return@mapNotNull null,
+                    landscape = decode(row.landscapeJson) ?: return@mapNotNull null,
+                    updatedAt = row.updatedAt
+                )
+            },
+            selectedId = rows.firstOrNull { it.isActive }?.id
+        )
+    }
+
+    override suspend fun <T : Enum<T>> saveEdit(
+        builtins: BuiltinLayouts<T>,
         orientation: PlayerOrientation,
-        layoutId: String?
-    ) {
-        dao.selectActive(
+        layout: PlayerGridLayout<T>,
+        spec: GridSpec
+    ): String? = writes.withLock {
+        val mode = builtins.mode
+        val now = System.currentTimeMillis()
+        val edited = PlayerLayoutBackupCodec.encodeLayout(layout.copy(authoredSpec = spec))
+        val active = dao.getActive(mode.name)
+
+        if (active != null && active.isCustom) {
+            dao.upsert(
+                when (orientation) {
+                    PlayerOrientation.PORTRAIT -> active.copy(portraitJson = edited, updatedAt = now)
+                    PlayerOrientation.LANDSCAPE -> active.copy(landscapeJson = edited, updatedAt = now)
+                }
+            )
+            return@withLock active.id
+        }
+
+        if (layout.sameArrangement(builtins.build(active?.id, spec))) return@withLock null
+
+        insertAndSelect(
+            mode = mode,
+            name = PlayerLayoutNames.CUSTOM,
+            orientation = orientation,
+            current = layout.copy(authoredSpec = spec),
+            other = builtins.build(active?.id, PlayerGridDefaults.rotatedSpec(spec))
+        )
+    }
+
+    override suspend fun createBlankLayout(
+        mode: PlayerLayoutMode,
+        name: String,
+        orientation: PlayerOrientation,
+        spec: GridSpec
+    ): String = writes.withLock {
+        fun blank(spec: GridSpec) =
+            PlayerGridLayout<StationWidgetType>(pageCount = 1, items = emptyList(), authoredSpec = spec)
+        insertAndSelect(mode, name, orientation, blank(spec), blank(PlayerGridDefaults.rotatedSpec(spec)))
+    }
+
+    override suspend fun <T : Enum<T>> duplicateBuiltin(
+        builtins: BuiltinLayouts<T>,
+        presetId: String?,
+        copyName: String,
+        orientation: PlayerOrientation,
+        spec: GridSpec
+    ): String = writes.withLock {
+        insertAndSelect(
+            mode = builtins.mode,
+            name = copyName,
+            orientation = orientation,
+            current = builtins.build(presetId, spec),
+            other = builtins.build(presetId, PlayerGridDefaults.rotatedSpec(spec))
+        )
+    }
+
+    /** Adds a custom layout under a free name; [current] is for [orientation]. Call with [writes] held. */
+    private suspend fun <T : Enum<T>> insertAndSelect(
+        mode: PlayerLayoutMode,
+        name: String,
+        orientation: PlayerOrientation,
+        current: PlayerGridLayout<T>,
+        other: PlayerGridLayout<T>
+    ): String {
+        val isPortrait = orientation == PlayerOrientation.PORTRAIT
+        val created = PlayerLayoutEntity(
+            id = UUID.randomUUID().toString(),
+            name = PlayerLayoutNames.unique(name, customNames(mode.name)),
             mode = mode.name,
-            orientation = orientation.name,
-            layoutId = layoutId,
+            isActive = true,
+            schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
+            portraitJson = PlayerLayoutBackupCodec.encodeLayout(if (isPortrait) current else other),
+            landscapeJson = PlayerLayoutBackupCodec.encodeLayout(if (isPortrait) other else current),
             updatedAt = System.currentTimeMillis()
         )
+        dao.saveAndSelect(listOf(created))
+        return created.id
     }
 
-    override suspend fun renameLayout(layoutId: String, newName: String) {
+    override suspend fun selectLayout(mode: PlayerLayoutMode, layoutId: String?) = writes.withLock {
+        if (layoutId != null && PlayerGridPresets.isPresetId(layoutId)) {
+            dao.saveAndSelect(listOf(OrientationLayoutJoiner.selectedPreset(mode, layoutId)))
+        } else {
+            dao.selectActive(mode.name, layoutId, System.currentTimeMillis())
+        }
+    }
+
+    override suspend fun renameLayout(layoutId: String, newName: String): Boolean = writes.withLock {
+        val row = dao.getById(layoutId) ?: return@withLock false
         val cleanName = newName.trim()
-        if (cleanName.isEmpty()) return
+        if (cleanName.isEmpty() || PlayerLayoutNames.isTaken(cleanName, customNames(row.mode, except = layoutId))) {
+            return@withLock false
+        }
         dao.rename(layoutId, cleanName, System.currentTimeMillis())
+        true
     }
 
-    override suspend fun duplicateLayout(layoutId: String, copyName: String): String? {
-        val original = dao.getById(layoutId) ?: return null
-        val newId = UUID.randomUUID().toString()
-        val now = System.currentTimeMillis()
-        val cleanName = copyName.trim().ifBlank { "${original.name} (Copy)" }
-        dao.clearActive(original.mode, original.orientation)
-        dao.upsert(
-            original.copy(
-                id = newId,
-                name = cleanName,
-                isActive = true,
-                updatedAt = now
-            )
+    override suspend fun duplicateLayout(layoutId: String, copyName: String): String? = writes.withLock {
+        val original = dao.getById(layoutId) ?: return@withLock null
+        val copy = original.copy(
+            id = UUID.randomUUID().toString(),
+            name = PlayerLayoutNames.unique(
+                copyName.ifBlank { "${original.name} (Copy)" },
+                customNames(original.mode)
+            ),
+            isActive = true,
+            updatedAt = System.currentTimeMillis()
         )
-        return newId
+        dao.saveAndSelect(listOf(copy))
+        copy.id
     }
 
-    override suspend fun deleteLayout(layoutId: String) {
+    override suspend fun deleteLayout(layoutId: String) = writes.withLock {
         dao.deleteById(layoutId)
     }
 
     override suspend fun exportLayoutsJson(layoutIds: Set<String>?): String {
-        val all = dao.getAll()
-        val target = if (layoutIds == null) all else all.filter { it.id in layoutIds }
+        val target = dao.getAll().filter { it.isCustom && (layoutIds == null || it.id in layoutIds) }
         val exportedAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
         return PlayerLayoutBackupCodec.encodeBackup(target, exportedAt)
     }
 
-    override suspend fun <T : Enum<T>> exportTransientLayoutJson(
-        name: String,
-        mode: PlayerLayoutMode,
-        orientation: PlayerOrientation,
-        layout: PlayerGridLayout<T>
-    ): String {
-        val exportedAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
-        return PlayerLayoutBackupCodec.encodeSingleBackup(
-            id = UUID.randomUUID().toString(),
-            name = name,
-            mode = mode,
-            orientation = orientation,
-            layout = layout,
-            exportedAt = exportedAt
-        )
-    }
-
-    override suspend fun importLayoutsJson(json: String): Result<PlayerLayoutImportResult> {
+    override suspend fun importLayoutsJson(json: String): Result<PlayerLayoutImportResult> = writes.withLock {
         val decoded = PlayerLayoutBackupCodec.decodeBackup(json)
-        val incoming = decoded.getOrElse { return Result.failure(it) }
+            .getOrElse { return@withLock Result.failure(it) }
 
-        val existing = dao.getAll().associateBy { it.id }
-        var importedCount = 0
+        val existing = dao.getAll().filter { it.isCustom }
+        val names = existing.groupBy({ it.mode }, { it.name }).mapValues { it.value.toMutableList() }.toMutableMap()
         var replacedCount = 0
-        val toSave = mutableListOf<PlayerLayoutEntity>()
-        val singleLayoutImport = incoming.size == 1
 
-        for (item in incoming) {
-            val existingRow = existing[item.id]
-            val shouldActivate = item.isActive || singleLayoutImport || (existingRow?.isActive == true)
-
-            if (existingRow != null) {
+        val whole = decoded.layouts.map { item ->
+            val current = existing.firstOrNull { it.id == item.id && it.mode == item.mode }
+            val idIsFree = existing.none { it.id == item.id } && !PlayerGridPresets.isPresetId(item.id)
+            val modeNames = names.getOrPut(item.mode) { mutableListOf() }
+            if (current != null) {
                 replacedCount++
-            } else {
-                importedCount++
+                modeNames.remove(current.name)
             }
-
-            if (shouldActivate) {
-                dao.clearActive(item.mode, item.orientation)
-            }
-            toSave += item.copy(
-                isActive = shouldActivate,
-                updatedAt = System.currentTimeMillis()
+            val name = PlayerLayoutNames.unique(item.name, modeNames)
+            modeNames += name
+            item.copy(
+                id = if (current != null || idIsFree) item.id else UUID.randomUUID().toString(),
+                name = name,
+                isActive = item.isActive || current?.isActive == true
             )
         }
+        // A file from v0.10.0 only knows one orientation, so its layouts never replace any
+        val joined = OrientationLayoutJoiner.join(decoded.orientationLayouts, names).map { item ->
+            if (item.isCustom) item.copy(id = UUID.randomUUID().toString()) else item
+        }
 
-        dao.upsertAll(toSave)
-        return Result.success(PlayerLayoutImportResult(importedCount = importedCount, replacedCount = replacedCount))
-    }
-
-    private suspend fun saveOrUpdateActive(
-        mode: PlayerLayoutMode,
-        orientation: PlayerOrientation,
-        layoutJson: String,
-        defaultName: String
-    ): String {
+        val all = whole + joined
+        val customCount = all.count { it.isCustom }
+        val onlyOne = all.singleOrNull { it.isCustom }
+        val selectedInFile = decoded.layouts.zip(whole).filter { (source, _) -> source.isActive }.map { it.second }
+        // One per player: a layout imported on its own, then the file's choice, then the current one
+        val selected = all.groupBy { it.mode }.mapValues { (mode, items) ->
+            onlyOne?.takeIf { it.mode == mode }
+                ?: selectedInFile.firstOrNull { it.mode == mode }
+                ?: items.firstOrNull { it.isActive }
+        }
         val now = System.currentTimeMillis()
-        val active = dao.getActive(mode.name, orientation.name)
-        return if (active != null) {
-            dao.upsert(
-                active.copy(
-                    schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
-                    layoutJson = layoutJson,
-                    updatedAt = now
-                )
-            )
-            active.id
-        } else {
-            val newId = UUID.randomUUID().toString()
-            dao.upsert(
-                PlayerLayoutEntity(
-                    id = newId,
-                    name = defaultName.trim().ifBlank { "Custom" },
-                    mode = mode.name,
-                    orientation = orientation.name,
-                    isActive = true,
-                    schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
-                    layoutJson = layoutJson,
-                    updatedAt = now
-                )
-            )
-            newId
-        }
-    }
-
-    private suspend fun insertNewLayout(
-        mode: PlayerLayoutMode,
-        orientation: PlayerOrientation,
-        name: String,
-        layoutJson: String,
-        activate: Boolean,
-        id: String? = null
-    ): String {
-        val now = System.currentTimeMillis()
-        val newId = id?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
-        val cleanName = name.trim().ifBlank { "Custom" }
-        if (activate) {
-            dao.clearActive(mode.name, orientation.name)
-        }
-        dao.upsert(
-            PlayerLayoutEntity(
-                id = newId,
-                name = cleanName,
-                mode = mode.name,
-                orientation = orientation.name,
-                isActive = activate,
-                schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
-                layoutJson = layoutJson,
-                updatedAt = now
-            )
+        val toSave = all.map { it.copy(isActive = it === selected[it.mode], updatedAt = now) }
+        dao.saveAndSelect(toSave)
+        Result.success(
+            PlayerLayoutImportResult(importedCount = customCount - replacedCount, replacedCount = replacedCount)
         )
-        return newId
     }
+
+    private suspend fun customNames(mode: String, except: String? = null): List<String> =
+        dao.getAll().filter { it.mode == mode && it.isCustom && it.id != except }.map { it.name }
+
+    private val PlayerLayoutEntity.isCustom: Boolean
+        get() = !PlayerGridPresets.isPresetId(id)
 }

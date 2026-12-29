@@ -42,6 +42,8 @@ data class BackupPlayerLayout(
     val name: String,
     val mode: String,
     val orientation: String,
+    /** Shared by the two halves of one layout. Files from v0.10.0 don't have it. */
+    val layoutId: String? = null,
     val schemaVersion: Int = PLAYER_LAYOUT_SCHEMA_VERSION,
     val isActive: Boolean = false,
     val updatedAt: Long = 0L,
@@ -53,6 +55,12 @@ data class PlayerLayoutBackup(
     val schemaVersion: Int = PLAYER_LAYOUT_SCHEMA_VERSION,
     val exportedAt: String = "",
     val layouts: List<BackupPlayerLayout> = emptyList()
+)
+
+/** What a file holds: whole layouts, and single-orientation ones if it is from v0.10.0. */
+data class DecodedPlayerLayouts(
+    val layouts: List<PlayerLayoutEntity>,
+    val orientationLayouts: List<OrientationLayout>
 )
 
 object PlayerLayoutBackupCodec {
@@ -68,50 +76,29 @@ object PlayerLayoutBackupCodec {
     fun decodeRecordingLayout(json: String): PlayerGridLayout<RecordingWidgetType>? =
         decodeLayout(json) { name -> RecordingWidgetType.entries.firstOrNull { it.name == name } }
 
-    fun <T : Enum<T>> encodeSingleBackup(
-        id: String,
-        name: String,
-        mode: PlayerLayoutMode,
-        orientation: PlayerOrientation,
-        layout: PlayerGridLayout<T>,
-        exportedAt: String
-    ): String {
-        val entry = BackupPlayerLayout(
-            id = id,
-            name = name,
-            mode = mode.name,
-            orientation = orientation.name,
-            schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
-            isActive = true,
-            updatedAt = System.currentTimeMillis(),
-            layout = layout.toSerialized()
-        )
-        return gson.toJson(
-            PlayerLayoutBackup(
-                format = PLAYER_LAYOUT_BACKUP_FORMAT,
-                schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
-                exportedAt = exportedAt,
-                layouts = listOf(entry)
-            )
-        )
-    }
-
+    /**
+     * Writes each layout as two entries, one per orientation, which v0.10.0 can read as well.
+     * Each entry has its widgets and its canvas size.
+     */
     fun encodeBackup(entities: List<PlayerLayoutEntity>, exportedAt: String): String {
-        val entries = entities.mapNotNull { entity ->
-            val serialized = runCatching {
-                gson.fromJson(entity.layoutJson, SerializedGridLayout::class.java)
-            }.getOrNull() ?: return@mapNotNull null
+        val entries = entities.flatMap { entity ->
+            PlayerOrientation.entries.mapNotNull { orientation ->
+                val serialized = runCatching {
+                    gson.fromJson(entity.jsonFor(orientation), SerializedGridLayout::class.java)
+                }.getOrNull() ?: return@mapNotNull null
 
-            BackupPlayerLayout(
-                id = entity.id,
-                name = entity.name,
-                mode = entity.mode,
-                orientation = entity.orientation,
-                schemaVersion = entity.schemaVersion,
-                isActive = entity.isActive,
-                updatedAt = entity.updatedAt,
-                layout = serialized
-            )
+                BackupPlayerLayout(
+                    id = "${entity.id}:${orientation.name}",
+                    name = entity.name,
+                    mode = entity.mode,
+                    orientation = orientation.name,
+                    layoutId = entity.id,
+                    schemaVersion = entity.schemaVersion,
+                    isActive = entity.isActive,
+                    updatedAt = entity.updatedAt,
+                    layout = serialized
+                )
+            }
         }
         return gson.toJson(
             PlayerLayoutBackup(
@@ -123,50 +110,73 @@ object PlayerLayoutBackupCodec {
         )
     }
 
-    fun decodeBackup(json: String): Result<List<PlayerLayoutEntity>> {
+    fun decodeBackup(json: String): Result<DecodedPlayerLayouts> {
         return runCatching {
             val backup = gson.fromJson(json, PlayerLayoutBackup::class.java)
                 ?: throw IllegalArgumentException("Empty layout backup")
             require(backup.format == PLAYER_LAYOUT_BACKUP_FORMAT) {
                 "Unsupported layout backup format"
             }
-            val parsed = backup.layouts.mapNotNull { item ->
+            val halves = backup.layouts.mapNotNull { item ->
                 val mode = PlayerLayoutMode.entries.firstOrNull { it.name == item.mode }
                     ?: return@mapNotNull null
                 val orientation = PlayerOrientation.entries.firstOrNull { it.name == item.orientation }
                     ?: return@mapNotNull null
-                val cleanName = item.name.trim().ifBlank { "Imported Layout" }
-                val cleanId = item.id.trim().ifBlank { UUID.randomUUID().toString() }
 
                 val normalizedJson = when (mode) {
-                    PlayerLayoutMode.STATION -> {
-                        val decoded = decodeSerialized(item.layout) { name ->
+                    PlayerLayoutMode.STATION -> encodeLayout(
+                        decodeSerialized(item.layout) { name ->
                             StationWidgetType.entries.firstOrNull { it.name == name }
                         }
-                        encodeLayout(decoded)
-                    }
-                    PlayerLayoutMode.RECORDING -> {
-                        val decoded = decodeSerialized(item.layout) { name ->
+                    )
+                    PlayerLayoutMode.RECORDING -> encodeLayout(
+                        decodeSerialized(item.layout) { name ->
                             RecordingWidgetType.entries.firstOrNull { it.name == name }
                         }
-                        encodeLayout(decoded)
-                    }
+                    )
                 }
 
-                PlayerLayoutEntity(
-                    id = cleanId,
-                    name = cleanName,
+                item.layoutId?.trim()?.ifBlank { null } to OrientationLayout(
+                    id = item.id.trim().ifBlank { UUID.randomUUID().toString() },
+                    name = item.name.trim().ifBlank { "Imported Layout" },
                     mode = mode.name,
                     orientation = orientation.name,
                     isActive = item.isActive,
-                    schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
                     layoutJson = normalizedJson,
                     updatedAt = item.updatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
                 )
             }
-            require(parsed.isNotEmpty()) { "No valid layouts found in backup" }
-            parsed
+            require(halves.isNotEmpty()) { "No valid layouts found in backup" }
+
+            val layouts = mutableListOf<PlayerLayoutEntity>()
+            val single = mutableListOf<OrientationLayout>()
+            halves.groupBy { (layoutId, half) -> layoutId to half.mode }.forEach { (key, group) ->
+                val layoutId = key.first
+                val parts = group.map { it.second }
+                val portrait = parts.firstOrNull { it.orientation == PlayerOrientation.PORTRAIT.name }
+                val landscape = parts.firstOrNull { it.orientation == PlayerOrientation.LANDSCAPE.name }
+                if (layoutId == null || portrait == null || landscape == null) {
+                    single += parts
+                } else {
+                    layouts += PlayerLayoutEntity(
+                        id = layoutId,
+                        name = portrait.name,
+                        mode = portrait.mode,
+                        isActive = portrait.isActive || landscape.isActive,
+                        schemaVersion = PLAYER_LAYOUT_SCHEMA_VERSION,
+                        portraitJson = portrait.layoutJson,
+                        landscapeJson = landscape.layoutJson,
+                        updatedAt = maxOf(portrait.updatedAt, landscape.updatedAt)
+                    )
+                }
+            }
+            DecodedPlayerLayouts(layouts, single)
         }
+    }
+
+    private fun PlayerLayoutEntity.jsonFor(orientation: PlayerOrientation): String = when (orientation) {
+        PlayerOrientation.PORTRAIT -> portraitJson
+        PlayerOrientation.LANDSCAPE -> landscapeJson
     }
 
     private fun <T : Enum<T>> PlayerGridLayout<T>.toSerialized(): SerializedGridLayout =

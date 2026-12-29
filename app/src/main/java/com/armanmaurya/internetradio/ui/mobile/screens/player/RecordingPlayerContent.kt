@@ -47,11 +47,13 @@ import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MINI_PL
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.MiniPlayerContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.RecordingArtworkContent
 import com.armanmaurya.internetradio.ui.mobile.screens.player.components.rememberSmoothRecordingFraction
+import com.armanmaurya.internetradio.domain.model.PlayerLayouts
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridContainer
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridDefaults
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridEngine
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
+import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridPresets
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingPlayerData
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.RecordingWidgetRegistry
@@ -75,9 +77,8 @@ fun RecordingPlayerContent(
     gridLayout: PlayerGridLayout<RecordingWidgetType>? = null,
     onGridLayoutChange: ((PlayerGridLayout<RecordingWidgetType>) -> Unit)? = null,
     onResetGridLayout: (() -> Unit)? = null,
-    customGridLayouts: Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>? = null,
+    layouts: PlayerLayouts<RecordingWidgetType>? = null,
     onOrientationGridLayoutChange: ((PlayerOrientation, PlayerGridLayout<RecordingWidgetType>, GridSpec) -> Unit)? = null,
-    onResetOrientationGridLayout: ((PlayerOrientation) -> Unit)? = null,
     layoutManager: PlayerLayoutManager<RecordingWidgetType>? = null,
     isLayoutLocked: Boolean = false,
     onLayoutLockedChange: (Boolean) -> Unit = {},
@@ -151,13 +152,15 @@ fun RecordingPlayerContent(
                         ) {
                             val orientation = PlayerGridDefaults.orientationFor(maxWidth, maxHeight)
                             val gridSpec = PlayerGridDefaults.gridSpecFor(maxWidth, maxHeight)
-                            val savedLayout = customGridLayouts?.get(orientation) ?: fallbackLayouts[orientation]
-                            val activeLayout = remember(gridLayout, savedLayout, gridSpec) {
+                            val fallbackLayout = fallbackLayouts[orientation]
+                            val activeLayout = remember(gridLayout, layouts, fallbackLayout, orientation, gridSpec) {
                                 when {
                                     gridLayout != null ->
                                         PlayerGridEngine.adaptToSpec(gridLayout, gridSpec, PlayerGridDefaults.recordingCatalog)
-                                    savedLayout != null ->
-                                        PlayerGridEngine.adaptToSpec(savedLayout, gridSpec, PlayerGridDefaults.recordingCatalog)
+                                    layouts != null ->
+                                        PlayerGridPresets.recording.resolve(layouts, orientation, gridSpec)
+                                    fallbackLayout != null ->
+                                        PlayerGridEngine.adaptToSpec(fallbackLayout, gridSpec, PlayerGridDefaults.recordingCatalog)
                                     else ->
                                         PlayerGridDefaults.defaultRecordingLayout(gridSpec)
                                 }
@@ -172,18 +175,12 @@ fun RecordingPlayerContent(
                             }
                             val handleResetLayout: () -> Unit = {
                                 when {
-                                    onResetOrientationGridLayout != null -> onResetOrientationGridLayout(orientation)
                                     onResetGridLayout != null -> onResetGridLayout()
                                     else -> fallbackLayouts.remove(orientation)
                                 }
                             }
 
-                            val layoutController = rememberPlayerLayoutUiController(
-                                layoutManager = layoutManager,
-                                orientation = orientation,
-                                gridSpec = gridSpec,
-                                activeLayout = activeLayout
-                            )
+                            val layoutController = rememberPlayerLayoutUiController(layoutManager, orientation, gridSpec)
 
                             PlayerGridContainer(
                                 layout = activeLayout,

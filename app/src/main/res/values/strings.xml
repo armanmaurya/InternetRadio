@@ -768,7 +768,11 @@
     <string name="player_grid_layout_summary">%1$d pages • %2$d widgets</string>
     <string name="player_grid_rename_layout_title">Rename Layout</string>
     <string name="player_grid_layout_name_hint">Layout name</string>
+    <string name="player_grid_layout_name_taken">Name already in use</string>
     <string name="player_grid_rename">Rename</string>
+    <string name="player_grid_new_layout">New layout</string>
+    <string name="player_grid_create">Create</string>
+    <string name="player_grid_empty_page">Empty page. Add a widget to start</string>
     <string name="player_grid_duplicate">Duplicate</string>
     <string name="player_grid_delete">Delete</string>
     <string name="player_grid_export_all">Export All Layouts</string>

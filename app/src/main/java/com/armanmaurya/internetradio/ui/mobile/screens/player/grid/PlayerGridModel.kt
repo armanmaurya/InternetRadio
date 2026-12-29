@@ -132,6 +132,12 @@ object PlayerGridDefaults {
         return GridSpec(columns = columns, rows = rows)
     }
 
+    /** The grid of the same screen turned on its side, worked out from the size of its cells. */
+    fun rotatedSpec(spec: GridSpec): GridSpec = gridSpecFor(
+        availableWidth = TARGET_CELL_HEIGHT_DP * spec.rows + GRID_VERTICAL_CHROME_DP,
+        availableHeight = TARGET_CELL_WIDTH_DP * spec.columns + GRID_HORIZONTAL_CHROME_DP
+    )
+
     fun orientationFor(availableWidth: Dp, availableHeight: Dp): PlayerOrientation =
         if (availableWidth > availableHeight) PlayerOrientation.LANDSCAPE else PlayerOrientation.PORTRAIT
 

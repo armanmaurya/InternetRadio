@@ -1023,39 +1023,35 @@ class PlayerLayoutSeparationTest {
                 id = "preset-a",
                 name = "Studio",
                 mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.STATION,
-                orientation = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerOrientation.PORTRAIT,
-                isActive = true,
-                layout = defaultLayout,
+                portrait = defaultLayout,
+                landscape = defaultLayout,
                 updatedAt = 100L
             )
         )
         var selectedId by mutableStateOf<String?>("preset-a")
         var importedCalled = false
         var exportAllCalled = false
-        var appliedPresetId by mutableStateOf<String?>(null)
+        var duplicated: Pair<String?, String>? = null
 
         val controller = com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerLayoutUiController(
             savedLayouts = savedList,
             activeLayoutId = selectedId,
             onSelectLayout = { selectedId = it },
-            onSaveLayoutAs = {},
             onRenameLayout = { _, _ -> },
-            onDuplicateLayout = { _, _ -> },
+            onDuplicateLayout = { id, name -> duplicated = id to name },
+            onCreateLayout = {},
             onDeleteLayout = {},
-            onExportCurrentLayout = {},
             onExportAllLayouts = { exportAllCalled = true },
             onExportSavedLayout = {},
             onImportLayouts = { importedCalled = true },
             builtinPresets = listOf(
                 com.armanmaurya.internetradio.ui.mobile.screens.player.grid.BuiltinPresetUiItem(
-                    entityId = "preset:STATION:PORTRAIT:minimal",
+                    entityId = "preset:STATION:minimal",
                     presetId = "minimal",
                     title = "Minimal",
-                    description = "Artwork, track, and essential playback controls",
-                    isPersisted = false
+                    description = "Artwork, track, and essential playback controls"
                 )
-            ),
-            onSelectPreset = { presetId, _, _ -> appliedPresetId = presetId }
+            )
         )
 
         compose.setContent {
@@ -1105,13 +1101,25 @@ class PlayerLayoutSeparationTest {
         compose.waitForIdle()
         compose.onNodeWithText("Minimal").assertIsDisplayed().performClick()
         compose.waitForIdle()
-        org.junit.Assert.assertEquals("minimal", appliedPresetId)
+        org.junit.Assert.assertEquals("preset:STATION:minimal", selectedId)
 
         compose.onNodeWithTag("player_grid_layouts_button").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Default").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertNull(selectedId)
+
+        // Built-ins can be duplicated
+        compose.onNodeWithTag("player_grid_layouts_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("builtin_layout_menu_Default").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Duplicate").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(null to "Default (Copy)", duplicated)
+
+        compose.onNodeWithText("Minimal").performClick()
+        compose.waitForIdle()
 
         // Add Widget sheet renders visual preview cards without category group headers
         compose.onNodeWithText("Add Widget").performClick()

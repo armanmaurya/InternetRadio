@@ -101,6 +101,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -612,6 +613,18 @@ fun <T : Enum<T>> PlayerGridContainer(
                                     else MaterialTheme.colorScheme.error,
                                     shape = RoundedCornerShape(16.dp)
                                 )
+                        )
+                    }
+
+                    if (pageItems.isEmpty() && draggingWidgetId == null) {
+                        Text(
+                            text = stringResource(R.string.player_grid_empty_page),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp)
                         )
                     }
 
@@ -1206,6 +1219,9 @@ fun <T : Enum<T>> PlayerGridContainer(
                         val activeName = layoutController.savedLayouts
                             .firstOrNull { it.id == layoutController.activeLayoutId }
                             ?.name
+                            ?: layoutController.builtinPresets
+                                .firstOrNull { it.entityId == layoutController.activeLayoutId }
+                                ?.title
                             ?: stringResource(R.string.player_grid_layouts)
                         FilledTonalButton(
                             onClick = { showLayoutsSheet = true },
@@ -1306,15 +1322,15 @@ fun <T : Enum<T>> PlayerGridContainer(
             },
             onRenameLayout = layoutController.onRenameLayout,
             onDuplicateLayout = layoutController.onDuplicateLayout,
+            onCreateLayout = { name ->
+                selectedWidgetId = null
+                layoutController.onCreateLayout(name)
+            },
             onDeleteLayout = layoutController.onDeleteLayout,
             onExportSavedLayout = layoutController.onExportSavedLayout,
             onExportAllLayouts = layoutController.onExportAllLayouts,
             onImportLayouts = layoutController.onImportLayouts,
-            builtinPresets = layoutController.builtinPresets,
-            onSelectPreset = { presetId, title, restoreOriginal ->
-                selectedWidgetId = null
-                layoutController.onSelectPreset?.invoke(presetId, title, restoreOriginal)
-            }
+            builtinPresets = layoutController.builtinPresets
         )
     }
 

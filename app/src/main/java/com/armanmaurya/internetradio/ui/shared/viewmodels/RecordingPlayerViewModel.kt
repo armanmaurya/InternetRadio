@@ -16,6 +16,7 @@ import com.armanmaurya.internetradio.domain.lyrics.usecase.ObserveLyricsUseCase
 import com.armanmaurya.internetradio.domain.repository.RecordingRepository
 import com.armanmaurya.internetradio.domain.usecase.recording.DeleteRecordingUseCase
 import com.armanmaurya.internetradio.domain.usecase.recording.GetRecordingFoldersUseCase
+import com.armanmaurya.internetradio.domain.model.PlayerLayouts
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.GridSpec
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.OtherSourceStatus
 import com.armanmaurya.internetradio.ui.mobile.screens.player.grid.PlayerGridLayout
@@ -361,29 +362,20 @@ class RecordingPlayerViewModel @Inject constructor(
     }
 
     val gridLayoutManager: PlayerLayoutManager<RecordingWidgetType> = PlayerLayoutManager(
-        mode = com.armanmaurya.internetradio.domain.model.PlayerLayoutMode.RECORDING,
         scope = viewModelScope,
         repository = playerLayoutRepository,
         layoutsFlow = playerLayoutRepository.observeRecordingLayouts(),
-        saveActive = playerLayoutRepository::saveRecordingLayout,
-        createNew = { orientation, name, layout, authoredSpec ->
-            playerLayoutRepository.createRecordingLayout(orientation, name, layout, authoredSpec, activate = true)
-        },
-        builtinPresets = PlayerGridPresets.recordingPresets,
-        createWithId = { orientation, id, name, layout, authoredSpec ->
-            playerLayoutRepository.createRecordingLayout(orientation, name, layout, authoredSpec, activate = true, id = id)
-        }
+        builtins = PlayerGridPresets.recording
     )
 
-    val customGridLayouts: StateFlow<Map<PlayerOrientation, PlayerGridLayout<RecordingWidgetType>>> =
-        gridLayoutManager.customGridLayouts
+    val playerLayouts: StateFlow<PlayerLayouts<RecordingWidgetType>> = gridLayoutManager.layouts
 
     fun updateGridLayout(orientation: PlayerOrientation, layout: PlayerGridLayout<RecordingWidgetType>, authoredSpec: GridSpec) {
         gridLayoutManager.updateGridLayout(orientation, layout, authoredSpec)
     }
 
-    fun resetGridLayout(orientation: PlayerOrientation) {
-        gridLayoutManager.resetGridLayout(orientation)
+    fun resetGridLayout() {
+        gridLayoutManager.selectLayout(null)
     }
 
     val hasActiveRecording: StateFlow<Boolean> = recordingPlaybackController.currentRecording

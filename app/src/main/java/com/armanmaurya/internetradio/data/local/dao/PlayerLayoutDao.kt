@@ -19,8 +19,8 @@ interface PlayerLayoutDao {
     @Query("SELECT * FROM player_grid_layouts WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): PlayerLayoutEntity?
 
-    @Query("SELECT * FROM player_grid_layouts WHERE mode = :mode AND orientation = :orientation AND isActive = 1 LIMIT 1")
-    suspend fun getActive(mode: String, orientation: String): PlayerLayoutEntity?
+    @Query("SELECT * FROM player_grid_layouts WHERE mode = :mode AND isActive = 1 LIMIT 1")
+    suspend fun getActive(mode: String): PlayerLayoutEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PlayerLayoutEntity)
@@ -28,18 +28,26 @@ interface PlayerLayoutDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<PlayerLayoutEntity>)
 
-    @Query("UPDATE player_grid_layouts SET isActive = 0 WHERE mode = :mode AND orientation = :orientation")
-    suspend fun clearActive(mode: String, orientation: String)
+    @Query("UPDATE player_grid_layouts SET isActive = 0 WHERE mode = :mode")
+    suspend fun clearActive(mode: String)
 
     @Query("UPDATE player_grid_layouts SET isActive = 1, updatedAt = :updatedAt WHERE id = :id")
     suspend fun markActive(id: String, updatedAt: Long)
 
+    /** Selects [layoutId] for [mode], or Default when it is null. */
     @Transaction
-    suspend fun selectActive(mode: String, orientation: String, layoutId: String?, updatedAt: Long) {
-        clearActive(mode, orientation)
+    suspend fun selectActive(mode: String, layoutId: String?, updatedAt: Long) {
+        clearActive(mode)
         if (layoutId != null) {
             markActive(layoutId, updatedAt)
         }
+    }
+
+    /** Saves [entities]; each active one becomes the selected layout of its mode. */
+    @Transaction
+    suspend fun saveAndSelect(entities: List<PlayerLayoutEntity>) {
+        entities.filter { it.isActive }.forEach { clearActive(it.mode) }
+        upsertAll(entities)
     }
 
     @Query("UPDATE player_grid_layouts SET name = :name, updatedAt = :updatedAt WHERE id = :id")

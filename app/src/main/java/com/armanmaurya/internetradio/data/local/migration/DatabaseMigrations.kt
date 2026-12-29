@@ -2,6 +2,8 @@ package com.armanmaurya.internetradio.data.local.migration
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.armanmaurya.internetradio.data.backup.OrientationLayout
+import com.armanmaurya.internetradio.data.backup.OrientationLayoutJoiner
 import com.armanmaurya.internetradio.domain.library.model.Positions
 
 object DatabaseMigrations {
@@ -342,6 +344,64 @@ object DatabaseMigrations {
             database.execSQL("ALTER TABLE `starred_tracks` ADD COLUMN `syncId` TEXT DEFAULT NULL")
             database.execSQL(
                 "CREATE UNIQUE INDEX IF NOT EXISTS `index_starred_tracks_syncId` ON `starred_tracks` (`syncId`)"
+            )
+
+            joinPlayerLayoutOrientations(database)
+        }
+    }
+
+    /** Player layouts used to be saved per orientation; now each one holds both. */
+    private fun joinPlayerLayoutOrientations(database: SupportSQLiteDatabase) {
+        val old = mutableListOf<OrientationLayout>()
+        database.query(
+            "SELECT `id`, `name`, `mode`, `orientation`, `isActive`, `layoutJson`, `updatedAt` " +
+                "FROM `player_grid_layouts` ORDER BY `updatedAt` DESC, `name` ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                old += OrientationLayout(
+                    id = cursor.getString(0),
+                    name = cursor.getString(1),
+                    mode = cursor.getString(2),
+                    orientation = cursor.getString(3),
+                    isActive = cursor.getInt(4) != 0,
+                    layoutJson = cursor.getString(5),
+                    updatedAt = cursor.getLong(6)
+                )
+            }
+        }
+
+        database.execSQL("DROP TABLE `player_grid_layouts`")
+        database.execSQL("""
+            CREATE TABLE IF NOT EXISTS `player_grid_layouts` (
+                `id` TEXT NOT NULL,
+                `name` TEXT NOT NULL,
+                `mode` TEXT NOT NULL,
+                `isActive` INTEGER NOT NULL,
+                `schemaVersion` INTEGER NOT NULL,
+                `portraitJson` TEXT NOT NULL,
+                `landscapeJson` TEXT NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+        """.trimIndent())
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_player_grid_layouts_mode_isActive` ON `player_grid_layouts` (`mode`, `isActive`)"
+        )
+
+        OrientationLayoutJoiner.join(old).forEach { layout ->
+            database.execSQL(
+                "INSERT INTO `player_grid_layouts` (`id`, `name`, `mode`, `isActive`, `schemaVersion`, " +
+                    "`portraitJson`, `landscapeJson`, `updatedAt`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any>(
+                    layout.id,
+                    layout.name,
+                    layout.mode,
+                    if (layout.isActive) 1 else 0,
+                    layout.schemaVersion,
+                    layout.portraitJson,
+                    layout.landscapeJson,
+                    layout.updatedAt
+                )
             )
         }
     }

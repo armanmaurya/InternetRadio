@@ -157,8 +157,8 @@ fun PlayerBottomSheet(
     val hasStation by playerViewModel.hasActiveStation.collectAsStateWithLifecycle()
     val hasRecording by recordingPlayerViewModel.hasActiveRecording.collectAsStateWithLifecycle()
     val activeMode by recordingPlayerViewModel.activeMode.collectAsStateWithLifecycle()
-    val stationCustomGridLayouts by playerViewModel.customGridLayouts.collectAsStateWithLifecycle()
-    val recordingCustomGridLayouts by recordingPlayerViewModel.customGridLayouts.collectAsStateWithLifecycle()
+    val stationLayouts by playerViewModel.playerLayouts.collectAsStateWithLifecycle()
+    val recordingLayouts by recordingPlayerViewModel.playerLayouts.collectAsStateWithLifecycle()
 
     val isLayoutLocked = LocalAppPreferences.current.isPlayerLayoutLocked
 
@@ -294,9 +294,9 @@ fun PlayerBottomSheet(
                                     isStationEditModeFlow.value = it
                                     isStationEditMode = it
                                 },
-                                customGridLayouts = stationCustomGridLayouts,
+                                layouts = stationLayouts,
                                 onOrientationGridLayoutChange = playerViewModel::updateGridLayout,
-                                onResetOrientationGridLayout = playerViewModel::resetGridLayout,
+                                onResetGridLayout = playerViewModel::resetGridLayout,
                                 layoutManager = playerViewModel.gridLayoutManager,
                                 isLayoutLocked = isLayoutLocked,
                                 onLayoutLockedChange = playerViewModel::setPlayerLayoutLocked
@@ -315,9 +315,9 @@ fun PlayerBottomSheet(
                                 onExpand = onExpand,
                                 onDialogOpenChange = { isRecordingDialogOpen = it },
                                 onEditModeChange = { isRecordingEditMode = it },
-                                customGridLayouts = recordingCustomGridLayouts,
+                                layouts = recordingLayouts,
                                 onOrientationGridLayoutChange = recordingPlayerViewModel::updateGridLayout,
-                                onResetOrientationGridLayout = recordingPlayerViewModel::resetGridLayout,
+                                onResetGridLayout = recordingPlayerViewModel::resetGridLayout,
                                 layoutManager = recordingPlayerViewModel.gridLayoutManager,
                                 isLayoutLocked = isLayoutLocked,
                                 onLayoutLockedChange = playerViewModel::setPlayerLayoutLocked

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -26,9 +27,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,12 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.model.PlayerLayoutNames
 import com.armanmaurya.internetradio.domain.model.SavedPlayerLayout
 import com.armanmaurya.internetradio.ui.shared.viewmodels.PlayerLayoutManager
 import kotlinx.coroutines.Dispatchers
@@ -64,55 +68,41 @@ data class BuiltinPresetUiItem(
     val entityId: String,
     val presetId: String,
     val title: String,
-    val description: String,
-    val isPersisted: Boolean
+    val description: String
 )
 
 class PlayerLayoutUiController<T : Enum<T>>(
     val savedLayouts: List<SavedPlayerLayout<T>>,
     val activeLayoutId: String?,
     val onSelectLayout: (String?) -> Unit,
-    val onSaveLayoutAs: (String) -> Unit,
     val onRenameLayout: (String, String) -> Unit,
-    val onDuplicateLayout: (String, String) -> Unit,
+    /** Takes the layout's id, null being Default, and the name of the copy. */
+    val onDuplicateLayout: (String?, String) -> Unit,
+    val onCreateLayout: (String) -> Unit,
     val onDeleteLayout: (String) -> Unit,
-    val onExportCurrentLayout: () -> Unit,
     val onExportAllLayouts: () -> Unit,
     val onExportSavedLayout: (String) -> Unit,
     val onImportLayouts: () -> Unit,
-    val builtinPresets: List<BuiltinPresetUiItem> = emptyList(),
-    val onSelectPreset: ((presetId: String, title: String, restoreOriginal: Boolean) -> Unit)? = null
+    val builtinPresets: List<BuiltinPresetUiItem> = emptyList()
 )
-
-private enum class PendingExportMode {
-    CURRENT,
-    ALL,
-    SPECIFIC
-}
 
 @Composable
 fun <T : Enum<T>> rememberPlayerLayoutUiController(
     layoutManager: PlayerLayoutManager<T>?,
     orientation: PlayerOrientation,
-    gridSpec: GridSpec,
-    activeLayout: PlayerGridLayout<T>
+    gridSpec: GridSpec
 ): PlayerLayoutUiController<T>? {
     if (layoutManager == null) return null
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val savedByOrientation by layoutManager.savedLayoutsByOrientation.collectAsStateWithLifecycle()
-    val activeIdsByOrientation by layoutManager.activeLayoutIds.collectAsStateWithLifecycle()
-
-    val savedLayouts = savedByOrientation[orientation].orEmpty()
-    val activeLayoutId = activeIdsByOrientation[orientation]
-    val defaultNameLabel = stringResource(R.string.player_grid_layout_default)
+    val layouts by layoutManager.layouts.collectAsStateWithLifecycle()
     val exportSuccessMsg = stringResource(R.string.player_grid_export_success)
     val exportFailedMsg = stringResource(R.string.player_grid_export_failed)
     val importFailedMsg = stringResource(R.string.player_grid_import_failed)
 
-    var pendingExportMode by remember { mutableStateOf(PendingExportMode.CURRENT) }
-    var pendingSpecificId by remember { mutableStateOf<String?>(null) }
+    // The layout to export, or null for all of them
+    var pendingExportId by remember { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -120,29 +110,7 @@ fun <T : Enum<T>> rememberPlayerLayoutUiController(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val ok = runCatching {
-                val json = when (pendingExportMode) {
-                    PendingExportMode.ALL -> layoutManager.exportAllLayoutsJson()
-                    PendingExportMode.SPECIFIC -> {
-                        val id = pendingSpecificId
-                        val item = savedLayouts.firstOrNull { it.id == id }
-                        layoutManager.exportLayoutJson(
-                            orientation = orientation,
-                            activeName = item?.name ?: defaultNameLabel,
-                            activeLayout = item?.layout ?: activeLayout,
-                            layoutId = id
-                        )
-                    }
-                    PendingExportMode.CURRENT -> {
-                        val activeName = savedLayouts.firstOrNull { it.id == activeLayoutId }?.name
-                            ?: defaultNameLabel
-                        layoutManager.exportLayoutJson(
-                            orientation = orientation,
-                            activeName = activeName,
-                            activeLayout = activeLayout,
-                            layoutId = activeLayoutId
-                        )
-                    }
-                }
+                val json = layoutManager.exportLayoutsJson(pendingExportId)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
                         writer.write(json)
@@ -179,69 +147,38 @@ fun <T : Enum<T>> rememberPlayerLayoutUiController(
         }
     }
 
-    val builtinPresetItems = layoutManager.builtinPresets.map { preset ->
-        val entityId = layoutManager.presetEntityId(orientation, preset.id)
+    val builtinPresetItems = layoutManager.builtins.presets.map { preset ->
         BuiltinPresetUiItem(
-            entityId = entityId,
+            entityId = layoutManager.builtins.entityId(preset),
             presetId = preset.id,
             title = stringResource(preset.titleRes),
-            description = stringResource(preset.descriptionRes),
-            isPersisted = savedLayouts.any { it.id == entityId }
+            description = stringResource(preset.descriptionRes)
         )
     }
 
-    return remember(
-        layoutManager,
-        orientation,
-        gridSpec,
-        activeLayout,
-        savedLayouts,
-        activeLayoutId,
-        builtinPresetItems
-    ) {
+    return remember(layoutManager, layouts, builtinPresetItems, orientation, gridSpec) {
         PlayerLayoutUiController(
-            savedLayouts = savedLayouts,
-            activeLayoutId = activeLayoutId,
-            onSelectLayout = { id -> layoutManager.selectLayout(orientation, id) },
-            onSaveLayoutAs = { name -> layoutManager.saveLayoutAs(orientation, name, activeLayout, gridSpec) },
-            onRenameLayout = { id, name -> layoutManager.renameLayout(id, name) },
-            onDuplicateLayout = { id, copyName -> layoutManager.duplicateLayout(id, copyName) },
-            onDeleteLayout = { id -> layoutManager.deleteLayout(id) },
-            onExportCurrentLayout = {
-                pendingExportMode = PendingExportMode.CURRENT
-                pendingSpecificId = null
-                val rawName = savedLayouts.firstOrNull { it.id == activeLayoutId }?.name ?: "default"
-                val safeName = rawName.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "layout" }
-                exportLauncher.launch("player_layout_$safeName.json")
-            },
+            savedLayouts = layouts.saved,
+            activeLayoutId = layouts.selectedId,
+            onSelectLayout = layoutManager::selectLayout,
+            onRenameLayout = layoutManager::renameLayout,
+            onDuplicateLayout = { id, name -> layoutManager.duplicateLayout(id, name, orientation, gridSpec) },
+            onCreateLayout = { name -> layoutManager.createBlankLayout(name, orientation, gridSpec) },
+            onDeleteLayout = layoutManager::deleteLayout,
             onExportAllLayouts = {
-                pendingExportMode = PendingExportMode.ALL
-                pendingSpecificId = null
+                pendingExportId = null
                 exportLauncher.launch("internetradio_player_layouts.json")
             },
             onExportSavedLayout = { id ->
-                pendingExportMode = PendingExportMode.SPECIFIC
-                pendingSpecificId = id
-                val rawName = savedLayouts.firstOrNull { it.id == id }?.name ?: "layout"
+                pendingExportId = id
+                val rawName = layouts.saved.firstOrNull { it.id == id }?.name ?: "layout"
                 val safeName = rawName.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "layout" }
                 exportLauncher.launch("player_layout_$safeName.json")
             },
             onImportLayouts = {
                 importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
             },
-            builtinPresets = builtinPresetItems,
-            onSelectPreset = { presetId, title, restoreOriginal ->
-                val targetPreset = layoutManager.builtinPresets.firstOrNull { it.id == presetId }
-                if (targetPreset != null) {
-                    layoutManager.applyPreset(
-                        orientation = orientation,
-                        preset = targetPreset,
-                        name = title,
-                        spec = gridSpec,
-                        restoreOriginal = restoreOriginal
-                    )
-                }
-            }
+            builtinPresets = builtinPresetItems
         )
     }
 }
@@ -253,16 +190,19 @@ internal fun <T> SavedLayoutsBottomSheet(
     onDismiss: () -> Unit,
     onSelectLayout: (String?) -> Unit,
     onRenameLayout: (String, String) -> Unit,
-    onDuplicateLayout: (String, String) -> Unit,
+    onDuplicateLayout: (String?, String) -> Unit,
+    onCreateLayout: (String) -> Unit,
     onDeleteLayout: (String) -> Unit,
     onExportSavedLayout: ((String) -> Unit)?,
     onExportAllLayouts: (() -> Unit)?,
     onImportLayouts: (() -> Unit)?,
-    builtinPresets: List<BuiltinPresetUiItem> = emptyList(),
-    onSelectPreset: ((presetId: String, title: String, restoreOriginal: Boolean) -> Unit)? = null
+    builtinPresets: List<BuiltinPresetUiItem> = emptyList()
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val orientation = LocalWindowInfo.current.containerDpSize
+        .let { PlayerGridDefaults.orientationFor(it.width, it.height) }
     var renamingTarget by remember { mutableStateOf<SavedPlayerLayout<T>?>(null) }
+    var creatingLayout by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -304,10 +244,6 @@ internal fun <T> SavedLayoutsBottomSheet(
                 }
             }
 
-            val customSavedLayouts = remember(savedLayouts) {
-                savedLayouts.filterNot { PlayerGridPresets.isPresetId(it.id) }
-            }
-
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -329,12 +265,11 @@ internal fun <T> SavedLayoutsBottomSheet(
                         title = stringResource(R.string.player_grid_layout_default),
                         description = stringResource(R.string.player_grid_layout_default_desc),
                         isSelected = activeLayoutId == null,
-                        showRestore = false,
                         onSelect = {
                             onSelectLayout(null)
                             onDismiss()
                         },
-                        onRestore = {}
+                        onDuplicate = { copyName -> onDuplicateLayout(null, copyName) }
                     )
                 }
 
@@ -343,19 +278,15 @@ internal fun <T> SavedLayoutsBottomSheet(
                         title = preset.title,
                         description = preset.description,
                         isSelected = activeLayoutId == preset.entityId,
-                        showRestore = preset.isPersisted,
                         onSelect = {
-                            onSelectPreset?.invoke(preset.presetId, preset.title, false)
+                            onSelectLayout(preset.entityId)
                             onDismiss()
                         },
-                        onRestore = {
-                            onSelectPreset?.invoke(preset.presetId, preset.title, true)
-                            onDismiss()
-                        }
+                        onDuplicate = { copyName -> onDuplicateLayout(preset.entityId, copyName) }
                     )
                 }
 
-                if (customSavedLayouts.isNotEmpty()) {
+                if (savedLayouts.isNotEmpty()) {
                     item(key = "header_custom") {
                         Text(
                             text = stringResource(R.string.player_grid_saved_custom_layouts),
@@ -367,7 +298,7 @@ internal fun <T> SavedLayoutsBottomSheet(
                     }
                 }
 
-                items(customSavedLayouts, key = { it.id }) { item ->
+                items(savedLayouts, key = { it.id }) { item ->
                     val isSelected = item.id == activeLayoutId
                     var menuExpanded by remember(item.id) { mutableStateOf(false) }
                     val copyLabel = stringResource(R.string.player_grid_copy_suffix, item.name)
@@ -409,8 +340,8 @@ internal fun <T> SavedLayoutsBottomSheet(
                                 Text(
                                     text = stringResource(
                                         R.string.player_grid_layout_summary,
-                                        item.layout.pageCount,
-                                        item.layout.items.size
+                                        item.layoutFor(orientation).pageCount,
+                                        item.layoutFor(orientation).items.size
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -460,6 +391,22 @@ internal fun <T> SavedLayoutsBottomSheet(
                     }
                 }
 
+                item(key = "new_layout") {
+                    FilledTonalButton(
+                        onClick = { creatingLayout = true },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.player_grid_new_layout))
+                    }
+                }
+
                 if (savedLayouts.isNotEmpty() && onExportAllLayouts != null) {
                     item(key = "export_all_footer") {
                         TextButton(
@@ -483,11 +430,31 @@ internal fun <T> SavedLayoutsBottomSheet(
         }
     }
 
+    val builtinNames = builtinPresets.map { it.title } + stringResource(R.string.player_grid_layout_default)
+    if (creatingLayout) {
+        val otherNames = savedLayouts.map { it.name } + builtinNames
+        LayoutNameDialog(
+            title = stringResource(R.string.player_grid_new_layout),
+            initialName = remember { PlayerLayoutNames.unique(PlayerLayoutNames.CUSTOM, otherNames) },
+            confirmLabel = stringResource(R.string.player_grid_create),
+            isTaken = { PlayerLayoutNames.isTaken(it, otherNames) },
+            onDismiss = { creatingLayout = false },
+            onConfirm = { name ->
+                creatingLayout = false
+                onCreateLayout(name)
+                onDismiss()
+            }
+        )
+    }
+
     val renameItem = renamingTarget
     if (renameItem != null) {
+        val otherNames = savedLayouts.filter { it.id != renameItem.id }.map { it.name } + builtinNames
         LayoutNameDialog(
             title = stringResource(R.string.player_grid_rename_layout_title),
             initialName = renameItem.name,
+            confirmLabel = stringResource(R.string.player_grid_done),
+            isTaken = { PlayerLayoutNames.isTaken(it, otherNames) },
             onDismiss = { renamingTarget = null },
             onConfirm = { newName ->
                 renamingTarget = null
@@ -502,10 +469,11 @@ private fun BuiltinLayoutOptionCard(
     title: String,
     description: String,
     isSelected: Boolean,
-    showRestore: Boolean,
     onSelect: () -> Unit,
-    onRestore: () -> Unit
+    onDuplicate: (copyName: String) -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val copyName = stringResource(R.string.player_grid_copy_suffix, title)
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (isSelected) {
@@ -521,7 +489,7 @@ private fun BuiltinLayoutOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = if (showRestore) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -541,21 +509,36 @@ private fun BuiltinLayoutOptionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (showRestore) {
-                IconButton(onClick = onRestore) {
-                    Icon(
-                        imageVector = Icons.Default.RestartAlt,
-                        contentDescription = stringResource(R.string.player_grid_restore_preset),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(end = if (showRestore) 6.dp else 0.dp)
+                    modifier = Modifier.padding(end = 4.dp)
+                )
+            }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.testTag("builtin_layout_menu_$title")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = null
+                    )
+                }
+                com.armanmaurya.internetradio.ui.mobile.components.ExpressiveMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    groups = listOf(
+                        listOf(
+                            com.armanmaurya.internetradio.ui.mobile.components.menuEntry(
+                                stringResource(R.string.player_grid_duplicate),
+                                Icons.Default.ContentCopy,
+                                onClick = { onDuplicate(copyName) }
+                            )
+                        )
+                    )
                 )
             }
         }
@@ -566,10 +549,13 @@ private fun BuiltinLayoutOptionCard(
 private fun LayoutNameDialog(
     title: String,
     initialName: String,
+    confirmLabel: String,
+    isTaken: (String) -> Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
+    val taken = isTaken(name)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -579,15 +565,21 @@ private fun LayoutNameDialog(
                 onValueChange = { name = it },
                 singleLine = true,
                 label = { Text(stringResource(R.string.player_grid_layout_name_hint)) },
+                isError = taken,
+                supportingText = if (taken) {
+                    { Text(stringResource(R.string.player_grid_layout_name_taken)) }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
             TextButton(
-                enabled = name.trim().isNotEmpty(),
+                enabled = name.isNotBlank() && !taken,
                 onClick = { onConfirm(name.trim()) }
             ) {
-                Text(stringResource(R.string.player_grid_done))
+                Text(confirmLabel)
             }
         },
         dismissButton = {
