@@ -823,4 +823,32 @@
     <string name="account_sign_in_title">Вход в Radio Cloud</string>
     <string name="account_service_message">Поддържа синхронизирането на радиостанциите и запазените композиции между устройствата ви.</string>
     <string name="account_privacy_policy">Политика за поверителност</string>
+    <string name="account_cloud_support_note">Radio Cloud е безплатна услуга и целта е да остане такава. Всяка помощ допринася за покриване на разходите за сървърите, а месечната подкрепа е най-полезна.</string>
+    <string name="account_sync_review">Изчаква преглед</string>
+    <string name="sync_review_title">Преглед на промените</string>
+    <string name="sync_review_message">Тези радиостанции се различават на това устройство и в профила ви. Изберете какво да запазите. Нищо няма да се промени, докато не приложите избора си.</string>
+    <plurals name="sync_review_stations">
+        <item quantity="one">%d радиостанция за преглед</item>
+        <item quantity="few">%d stacje do przejrzenia</item>
+        <item quantity="many">%d emisoras por revisar</item>
+        <item quantity="other">%d радиостанции за преглед</item>
+    </plurals>
+    <string name="sync_review_waiting">Промените на това устройство няма да бъдат изпратени, докато не ги прегледате.</string>
+    <string name="sync_review_open">Преглед</string>
+    <string name="sync_review_section_changed">Различни в профила ви</string>
+    <string name="sync_review_section_removed">Премахнати на друго устройство</string>
+    <string name="sync_review_device">Това устройство</string>
+    <string name="sync_review_account">Профил</string>
+    <string name="sync_review_all">За всички</string>
+    <string name="sync_review_keep">Запазване на радиостанцията</string>
+    <string name="sync_review_remove">Премахване</string>
+    <string name="sync_review_unsent">Промените на това устройство не са изпратени до профила ви.</string>
+    <plurals name="sync_review_songs">
+        <item quantity="one">%d запазена композиция на това устройство е свързана с радиостанцията</item>
+        <item quantity="few">%d zapisane utwory na tym urządzeniu są powiązane ze stacją</item>
+        <item quantity="many">%d pistas guardadas en este dispositivo van con la emisora</item>
+        <item quantity="other">%d запазени композиции на това устройство са свързани с радиостанцията</item>
+    </plurals>
+    <string name="sync_review_apply">Прилагане</string>
+    <string name="station_sync_conflict">Променена тук и в профила ви</string>
 </resources>
