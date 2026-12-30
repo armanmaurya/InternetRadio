@@ -13,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.DisposableEffect
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -65,8 +67,22 @@ fun AppNavHost(
     onCheckUpdates: () -> Unit = {}
 ) = SharedTransitionLayout(modifier) {
     val sharedTransition = this
-    // Whether Settings makes way for the Account screen, or comes back from it.
-    var accountPushesSettings by rememberSaveable { mutableStateOf(false) }
+    // Track actual route transitions synchronously so Settings only pushes for Account,
+    // never on stale flags when navigating back to Home or from Home to Settings.
+    var previousRoute by remember { mutableStateOf<String?>(null) }
+    var currentRoute by remember { mutableStateOf(navController.currentDestination?.route) }
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val next = destination.route
+            if (next != currentRoute) {
+                previousRoute = currentRoute
+                currentRoute = next
+            }
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+    val accountRoute = AppDestination.Account.route
     // Shown until the Account screen has read the login itself, so the card has a screen to grow into.
     var openedAccount by remember { mutableStateOf<Account?>(null) }
     val discoverViewModel: HomeViewModel = hiltViewModel()
@@ -115,17 +131,19 @@ fun AppNavHost(
             exitTransition = { if (targetState.isAccount()) ExitTransition.None else null },
             popEnterTransition = { if (initialState.isAccount()) EnterTransition.None else null }
         ) {
-            val settled = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
-            LaunchedEffect(settled) { if (settled) accountPushesSettings = false }
             SettingsScreen(
-                accountTransition = AccountTransition.forSettings(sharedTransition, this, accountPushesSettings),
+                accountTransition = AccountTransition.forSettings(
+                    shared = sharedTransition,
+                    visibility = this,
+                    pushOnEnter = previousRoute == accountRoute,
+                    pushOnExit = currentRoute == accountRoute
+                ),
                 onBackClick = { navController.popBackStack() },
                 onCheckUpdatesClick = onCheckUpdates,
                 onLanguageClick = { navController.navigate(AppDestination.AppLanguage.route) },
                 onSignInClick = { navController.navigate(AppDestination.SignIn.route) { launchSingleTop = true } },
                 onAccountClick = { account ->
                     openedAccount = account
-                    accountPushesSettings = true
                     navController.navigate(AppDestination.Account.route) { launchSingleTop = true }
                 },
                 onEqualizerClick = { navController.navigate(AppDestination.Equalizer.route) },
@@ -197,7 +215,6 @@ fun AppNavHost(
             var shownAccount by remember { mutableStateOf(openedAccount) }
             LaunchedEffect(Unit) {
                 openedAccount = null
-                accountPushesSettings = true // Also when signing in opened this screen
             }
             (accountState as? AccountState.SignedIn)?.let { shownAccount = it.account }
             shownAccount?.let { account ->

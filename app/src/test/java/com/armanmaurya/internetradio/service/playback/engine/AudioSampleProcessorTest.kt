@@ -169,6 +169,7 @@ class AudioSampleProcessorTest {
 
         // Reconfiguring to a new sample rate must discard samples from the old rate
         processor.configure(AudioFormat(44_100, 1, C.ENCODING_PCM_FLOAT))
+        processor.flush(StreamMetadata(0L))
         nowNs = 20_000_000L
         processor.queueInput(pcmFloatBuffer(floatArrayOf(0.25f)))
         assertEquals(2, captured.size)

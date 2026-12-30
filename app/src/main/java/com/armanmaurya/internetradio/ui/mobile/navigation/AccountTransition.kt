@@ -53,12 +53,16 @@ internal object AccountTransition {
     private val CARD_CORNER = 24.dp
     private val motion = MotionScheme.expressive()
 
-    /** [pushing] is false when Settings opens or closes for any other screen, which slides it as a whole. */
+    /**
+     * [pushOnEnter] is true only when returning to Settings from Account;
+     * [pushOnExit] is true only when leaving Settings for Account.
+     */
     @Composable
     fun forSettings(
         shared: SharedTransitionScope,
         visibility: AnimatedVisibilityScope,
-        pushing: Boolean
+        pushOnEnter: Boolean,
+        pushOnExit: Boolean
     ): AccountTransitionModifiers {
         val height = LocalWindowInfo.current.containerSize.height
         // Saved, as the way back needs it before Settings has been laid out again.
@@ -69,8 +73,8 @@ internal object AccountTransition {
             icon = icon(shared, visibility),
             above = with(visibility) {
                 Modifier.animateEnterExit(
-                    enter = if (pushing) slideInVertically(slide) { -it } else EnterTransition.None,
-                    exit = if (pushing) slideOutVertically(slide) { -it } else ExitTransition.None
+                    enter = if (pushOnEnter) slideInVertically(slide) { -it } else EnterTransition.None,
+                    exit = if (pushOnExit) slideOutVertically(slide) { -it } else ExitTransition.None
                 )
             },
             // As far as the bottom edge of the card moves, so they stay together.
@@ -78,8 +82,8 @@ internal object AccountTransition {
                 Modifier
                     .onPlaced { belowTop = it.positionInRoot().y.roundToInt() }
                     .animateEnterExit(
-                        enter = if (pushing) slideInVertically(slide) { height - belowTop } else EnterTransition.None,
-                        exit = if (pushing) slideOutVertically(slide) { height - belowTop } else ExitTransition.None
+                        enter = if (pushOnEnter) slideInVertically(slide) { height - belowTop } else EnterTransition.None,
+                        exit = if (pushOnExit) slideOutVertically(slide) { height - belowTop } else ExitTransition.None
                     )
             }
         )

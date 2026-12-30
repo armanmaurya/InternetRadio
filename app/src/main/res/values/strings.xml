@@ -792,6 +792,7 @@
     <string name="account_service_message">Keeps your stations and saved tracks in sync across your devices.</string>
     <string name="account_privacy_policy">Privacy policy</string>
     <string name="account_card_subtitle">Sync your stations and saved tracks</string>
+    <string name="account_cloud_support_note">Radio Cloud is free and meant to stay that way. Every little bit helps cover server costs, with monthly support helping the most.</string>
     <string name="account_signed_in">Signed in</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_title">Sign out?</string>

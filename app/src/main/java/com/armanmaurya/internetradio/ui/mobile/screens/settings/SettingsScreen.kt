@@ -45,7 +45,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.selection.selectable
@@ -133,6 +142,7 @@ import com.armanmaurya.internetradio.ui.shared.viewmodels.message
 import com.armanmaurya.internetradio.ui.shared.viewmodels.SettingsViewModel
 import com.armanmaurya.internetradio.domain.account.model.Account
 import com.armanmaurya.internetradio.ui.mobile.navigation.AccountTransitionModifiers
+import com.armanmaurya.internetradio.domain.account.model.AccountState
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.AccountCard
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.ExpandableItem
 import com.armanmaurya.internetradio.ui.mobile.screens.settings.components.Item
@@ -217,6 +227,8 @@ fun SettingsScreen(
     val singleShape = RoundedCornerShape(24.dp)
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         modifier = Modifier
@@ -229,7 +241,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
             val accountState by accountViewModel.accountState.collectAsState()
@@ -243,6 +255,51 @@ fun SettingsScreen(
                 )
             }
             Column(accountTransition.below) {
+                if (accountViewModel.isAvailable && accountState is AccountState.SignedIn) {
+                    val supportText = stringResource(R.string.account_cloud_support_note)
+                    val arrowContentDesc = stringResource(R.string.settings_donate_section)
+                    val arrowInlineId = "arrow"
+                    val annotatedSupportText = remember(supportText) {
+                        buildAnnotatedString {
+                            append(supportText)
+                            append('\u00A0')
+                            appendInlineContent(arrowInlineId, "→")
+                        }
+                    }
+                    val inlineContent = remember(arrowContentDesc) {
+                        mapOf(
+                            arrowInlineId to InlineTextContent(
+                                placeholder = Placeholder(
+                                    width = 14.sp,
+                                    height = 14.sp,
+                                    placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = arrowContentDesc,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        )
+                    }
+                    Text(
+                        text = annotatedSupportText,
+                        inlineContent = inlineContent,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                scope.launch {
+                                    scrollState.animateScrollTo(scrollState.maxValue)
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
                 AppearanceSection(
                     uiState = uiState,
                     availableThemes = listOf(AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM),
