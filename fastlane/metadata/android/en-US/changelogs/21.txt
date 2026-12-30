@@ -1,0 +1,15 @@
+New:
+- Optional Radio Cloud account: sync stations and saved tracks across devices
+- Recording supports more formats and keeps the original audio
+- New player widgets: clocks, queue, station recordings, speakers, dancing pet
+- Start player layouts from scratch and lock them
+- Bulgarian, and many updated translations
+
+Fixes:
+- Long recordings being stopped
+- Shoutcast v2 playback
+- Lyrics providers
+- Player stutter
+
+Removed:
+- Uploading stations to Radio Browser
