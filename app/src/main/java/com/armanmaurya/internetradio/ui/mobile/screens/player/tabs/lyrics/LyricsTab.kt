@@ -4,6 +4,7 @@ package com.armanmaurya.internetradio.ui.mobile.screens.player.tabs.lyrics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -246,10 +247,13 @@ fun LyricsTab(
                 // view in place (it fades and re-centers itself) instead of rebuilding it.
                 contentKey = { state -> state::class }
             ) { state ->
+                // Two views are on screen while one replaces the other. If they shared a scroll
+                // position, they would keep correcting each other forever and freeze the app.
+                val viewListState = if (state is LyricsDisplayState.Synced) listState else rememberLazyListState()
                 when (state) {
                     is LyricsDisplayState.Loading -> {
                         LazyColumn(
-                            state = listState,
+                            state = viewListState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -261,7 +265,7 @@ fun LyricsTab(
                     }
                     is LyricsDisplayState.Error -> {
                         LazyColumn(
-                            state = listState,
+                            state = viewListState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -294,7 +298,7 @@ fun LyricsTab(
                     }
                     is LyricsDisplayState.NotAvailable -> {
                         LazyColumn(
-                            state = listState,
+                            state = viewListState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -344,7 +348,7 @@ fun LyricsTab(
                     is LyricsDisplayState.Plain -> {
                         PlainLyricsView(
                             lyrics = state.plain,
-                            listState = listState,
+                            listState = viewListState,
                             providerInfo = state.lyrics?.providerInfo,
                             onOpenOptions = { showLyricsOptionsSheet = true },
                             lineStyle = lineStyle,

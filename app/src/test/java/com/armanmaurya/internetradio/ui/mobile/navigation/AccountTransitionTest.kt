@@ -58,7 +58,9 @@ class AccountTransitionTest {
                         exitTransition = { ExitTransition.None },
                         popEnterTransition = { EnterTransition.None }
                     ) {
-                        val transition = AccountTransition.forSettings(shared, this, pushing)
+                        val transition = AccountTransition.forSettings(
+                            shared, this, pushOnEnter = pushing, pushOnExit = pushing
+                        )
                         Column(Modifier.fillMaxSize()) {
                             Text("Title", transition.above.testTag("title"))
                             AccountCard(
