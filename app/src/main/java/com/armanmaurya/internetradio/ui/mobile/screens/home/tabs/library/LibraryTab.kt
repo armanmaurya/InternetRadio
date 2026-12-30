@@ -60,6 +60,7 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationCard
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationListCard
+import com.armanmaurya.internetradio.ui.mobile.screens.home.components.rememberRecordingSessionState
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.ToggleChip
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.ui.mobile.components.ConfirmSheet
@@ -351,8 +352,7 @@ fun LibraryContent(
                     val dragModifier = if (sortOption == LibrarySortOption.CUSTOM && !isDragLocked) Modifier.longPressDraggableHandle() else Modifier
                     
                     val session = activeSessions[station.stationUuid]
-                    val duration by (session?.durationSeconds ?: kotlinx.coroutines.flow.flowOf(0L)).collectAsStateWithLifecycle(initialValue = 0L)
-                    val isReconnecting by (session?.isReconnecting ?: kotlinx.coroutines.flow.flowOf(false)).collectAsStateWithLifecycle(initialValue = false)
+                    val (duration, isReconnecting) = rememberRecordingSessionState(session)
                     
                     Box(modifier = Modifier.animateItem()) {
                         if (isGridView) {

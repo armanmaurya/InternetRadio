@@ -42,16 +42,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.armanmaurya.internetradio.R
+import com.armanmaurya.internetradio.domain.model.RecordingSession
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.ui.shared.theme.LocalAppPreferences
@@ -132,39 +140,30 @@ fun StationCard(
         val showThumbnails = LocalAppPreferences.current.showStationThumbnails
 
         Box(modifier = Modifier.fillMaxSize()) {
+            val placeholder = rememberTintedStationPlaceholder()
             if (showThumbnails && station.favicon.isNotBlank()) {
-                coil3.compose.SubcomposeAsyncImage(
-                    model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                val context = LocalContext.current
+                val imageRequest = remember(context, station.favicon) {
+                    ImageRequest.Builder(context)
                         .data(station.favicon)
-                        .build(),
+                        .size(GRID_THUMBNAIL_SIZE_PX)
+                        .build()
+                }
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = stringResource(R.string.home_cd_station_logo, station.name),
+                    placeholder = placeholder,
+                    error = placeholder,
                     contentScale = ContentScale.Crop,
-                    filterQuality = FilterQuality.High,
+                    filterQuality = FilterQuality.Medium,
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    error = {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            contentDescription = null,
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    },
-                    loading = {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            contentDescription = null,
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
             } else {
                 androidx.compose.foundation.Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    painter = placeholder,
                     contentDescription = null,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -347,4 +346,34 @@ fun StationCard(
             }
         }
     }
+}
+
+private const val GRID_THUMBNAIL_SIZE_PX = 512
+
+private class TintedPainter(
+    private val painter: Painter,
+    private val colorFilter: ColorFilter
+) : Painter() {
+    override val intrinsicSize: Size get() = painter.intrinsicSize
+    override fun DrawScope.onDraw() {
+        with(painter) {
+            draw(size = size, colorFilter = colorFilter)
+        }
+    }
+}
+
+@Composable
+internal fun rememberTintedStationPlaceholder(): Painter {
+    val base = painterResource(id = R.drawable.ic_launcher_foreground)
+    val tint = MaterialTheme.colorScheme.primary
+    return remember(base, tint) { TintedPainter(base, ColorFilter.tint(tint)) }
+}
+
+/** Collects recording duration and reconnect state only when [session] is active. */
+@Composable
+internal fun rememberRecordingSessionState(session: RecordingSession?): Pair<Long, Boolean> {
+    if (session == null) return 0L to false
+    val duration by session.durationSeconds.collectAsStateWithLifecycle(initialValue = 0L)
+    val isReconnecting by session.isReconnecting.collectAsStateWithLifecycle(initialValue = false)
+    return duration to isReconnecting
 }

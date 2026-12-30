@@ -59,6 +59,7 @@ import com.armanmaurya.internetradio.domain.model.RadioStation
 import com.armanmaurya.internetradio.domain.model.PlaybackSource
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationCard
 import com.armanmaurya.internetradio.ui.mobile.screens.home.components.StationListCard
+import com.armanmaurya.internetradio.ui.mobile.screens.home.components.rememberRecordingSessionState
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import com.armanmaurya.internetradio.domain.model.RecordingSession
@@ -100,6 +101,23 @@ fun BrowseContent(
 
     val showScrollToTop by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
     val coroutineScope = rememberCoroutineScope()
+    val playbackSource = remember(
+        uiState.searchQuery,
+        uiState.selectedCountryCode,
+        uiState.selectedLanguage,
+        uiState.selectedTags,
+        uiState.order,
+        uiState.reverse
+    ) {
+        PlaybackSource.Browse(
+            name = uiState.searchQuery,
+            countryCode = uiState.selectedCountryCode,
+            language = uiState.selectedLanguage,
+            tagList = uiState.selectedTags.joinToString(","),
+            order = uiState.order,
+            reverse = uiState.reverse
+        )
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -139,23 +157,13 @@ fun BrowseContent(
                     items = uiState.stations,
                     key = { _, it -> it.stationUuid },
                 ) { index, station ->
-                    val source = PlaybackSource.Browse(
-                        name = uiState.searchQuery,
-                        countryCode = uiState.selectedCountryCode,
-                        language = uiState.selectedLanguage,
-                        tagList = uiState.selectedTags.joinToString(","),
-                        order = uiState.order,
-                        reverse = uiState.reverse
-                    )
-                    
                     val session = activeSessions[station.stationUuid]
-                    val duration by (session?.durationSeconds ?: kotlinx.coroutines.flow.flowOf(0L)).collectAsStateWithLifecycle(initialValue = 0L)
-                    val isReconnecting by (session?.isReconnecting ?: kotlinx.coroutines.flow.flowOf(false)).collectAsStateWithLifecycle(initialValue = false)
+                    val (duration, isReconnecting) = rememberRecordingSessionState(session)
                     
                     if (uiState.isGridView) {
                         StationCard(
                             station = station,
-                            onClick = { onStationClick(uiState.stations, index, source) },
+                            onClick = { onStationClick(uiState.stations, index, playbackSource) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem(),
@@ -174,7 +182,7 @@ fun BrowseContent(
                     } else {
                         StationListCard(
                             station = station,
-                            onClick = { onStationClick(uiState.stations, index, source) },
+                            onClick = { onStationClick(uiState.stations, index, playbackSource) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem(),

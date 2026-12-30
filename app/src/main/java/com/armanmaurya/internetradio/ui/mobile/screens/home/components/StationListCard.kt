@@ -40,10 +40,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.armanmaurya.internetradio.R
 import com.armanmaurya.internetradio.domain.sync.model.StationSyncStatus
 import com.armanmaurya.internetradio.domain.model.RadioStation
@@ -139,42 +141,32 @@ fun StationListCard(
                         )
                 ) {
                     val showThumbnails = LocalAppPreferences.current.showStationThumbnails
+                    val placeholder = rememberTintedStationPlaceholder()
 
                     if (showThumbnails && station.favicon.isNotBlank()) {
-                        coil3.compose.SubcomposeAsyncImage(
-                            model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                        val context = LocalContext.current
+                        val thumbnailPx = with(LocalDensity.current) { 56.dp.roundToPx() }
+                        val imageRequest = remember(context, station.favicon, thumbnailPx) {
+                            ImageRequest.Builder(context)
                                 .data(station.favicon)
-                                .build(),
+                                .size(thumbnailPx)
+                                .build()
+                        }
+                        AsyncImage(
+                            model = imageRequest,
                             contentDescription = stringResource(R.string.home_cd_station_logo, station.name),
+                            placeholder = placeholder,
+                            error = placeholder,
                             contentScale = ContentScale.FillBounds,
-                            filterQuality = FilterQuality.High,
+                            filterQuality = FilterQuality.Medium,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            error = {
-                                androidx.compose.foundation.Image(
-                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                                    contentDescription = null,
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            },
-                            loading = {
-                                androidx.compose.foundation.Image(
-                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                                    contentDescription = null,
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                         )
                     } else {
                         androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                            painter = placeholder,
                             contentDescription = null,
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
                             contentScale = ContentScale.FillBounds,
                             modifier = Modifier
                                 .fillMaxSize()
