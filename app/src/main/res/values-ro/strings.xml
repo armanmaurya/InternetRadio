@@ -845,4 +845,30 @@
     <string name="account_sign_in_title">Conectează-te la Radio Cloud</string>
     <string name="account_service_message">Îți menține posturile și melodiile salvate sincronizate pe toate dispozitivele tale.</string>
     <string name="account_privacy_policy">Politica de confidențialitate</string>
+    <string name="account_cloud_support_note">Radio Cloud este gratuit și ne propunem să rămână așa. Orice contribuție, oricât de mică, ajută la acoperirea costurilor serverului, iar sprijinul lunar este cel mai util.</string>
+    <string name="account_sync_review">Așteptăm părerea ta</string>
+    <string name="sync_review_title">Revizuirea modificărilor</string>
+    <string name="sync_review_message">Aceste stații sunt diferite pe acest dispozitiv și în contul tău. Alege ce dorești să păstrezi. Nu se schimbă nimic până când nu aplici modificările.</string>
+    <plurals name="sync_review_stations">
+        <item quantity="one">%d stație de evaluat</item>
+        <item quantity="few">%d stații de verificat</item>
+        <item quantity="other">%d de stații de verificat</item>
+    </plurals>
+    <string name="sync_review_waiting">Modificările efectuate pe acest dispozitiv nu sunt trimise până când nu le verifici.</string>
+    <string name="sync_review_open">Verificare</string>
+    <string name="sync_review_section_changed">Se diferențiază în contul tău</string>
+    <string name="sync_review_section_removed">Șters de pe un alt dispozitiv</string>
+    <string name="sync_review_device">Acest dispozitiv</string>
+    <string name="sync_review_account">Cont</string>
+    <string name="sync_review_all">Pentru toți</string>
+    <string name="sync_review_keep">Păstrează stația</string>
+    <string name="sync_review_remove">Elimină</string>
+    <string name="sync_review_unsent">Acest dispozitiv prezintă modificări care nu au fost înregistrate în contul tău.</string>
+    <plurals name="sync_review_songs">
+        <item quantity="one">%d melodie salvată pe acest dispozitiv este asociată cu postul respectiv</item>
+        <item quantity="few">%d melodii salvate pe acest dispozitiv sunt asociate cu postul respectiv</item>
+        <item quantity="other">%d de melodii salvate pe acest dispozitiv sunt asociate cu postul respectiv</item>
+    </plurals>
+    <string name="sync_review_apply">Aplică</string>
+    <string name="station_sync_conflict">Modificat aici și în contul tău</string>
 </resources>
