@@ -861,4 +861,39 @@
     <string name="cloud_error_too_many">Zbyt wiele żądań. Spróbuj ponownie za %1$s.</string>
     <string name="cloud_error_login_expired">Proszę zalogować się ponownie.</string>
     <string name="cloud_error_server">Coś poszło nie tak. Spróbuj ponownie później.</string>
+    <string name="player_grid_layout_name_taken">Nazwa jest już używana</string>
+    <string name="player_grid_new_layout">Nowy układ</string>
+    <string name="player_grid_create">Utwórz</string>
+    <string name="player_grid_empty_page">Pusta strona. Dodaj widżet, aby rozpocząć</string>
+    <string name="account_sign_in_title">Zaloguj się w Radio Cloud</string>
+    <string name="account_service_message">Synchronizuje Twoje stacje i zapisane utwory między urządzeniami.</string>
+    <string name="account_privacy_policy">Polityka prywatności</string>
+    <string name="account_cloud_support_note">Usługa Radio Cloud jest bezpłatna i taką ma pozostać. Każda, nawet drobna wpłata pomaga pokryć koszty serwerów, a największym wsparciem są datki miesięczne.</string>
+    <string name="account_sync_review">Oczekuje na weryfikację</string>
+    <string name="sync_review_title">Przejrzyj zmiany</string>
+    <string name="sync_review_message">Te stacje różnią się na tym urządzeniu i na Twoim koncie. Wybierz, co chcesz zachować. Nic się nie zmieni, dopóki nie zastosujesz wyboru.</string>
+    <plurals name="sync_review_stations">
+        <item quantity="one">%d stacja do przejrzenia</item>
+        <item quantity="few">%d stacje do przejrzenia</item>
+        <item quantity="many">%d stacji do przejrzenia</item>
+        <item quantity="other">%d stations to review</item>
+    </plurals>
+    <string name="sync_review_waiting">Zmiany na tym urządzeniu nie zostaną wysłane, dopóki ich nie przejrzysz.</string>
+    <string name="sync_review_open">Przejrzyj</string>
+    <string name="sync_review_section_changed">Różnią się na Twoim koncie</string>
+    <string name="sync_review_section_removed">Usunięte na innym urządzeniu</string>
+    <string name="sync_review_device">To urządzenie</string>
+    <string name="sync_review_account">Konto</string>
+    <string name="sync_review_all">Dla wszystkich</string>
+    <string name="sync_review_keep">Zachowaj stację</string>
+    <string name="sync_review_remove">Usuń</string>
+    <string name="sync_review_unsent">Na tym urządzeniu są zmiany, które nie dotarły jeszcze na Twoje konto.</string>
+    <plurals name="sync_review_songs">
+        <item quantity="one">%d zapisany utwór na tym urządzeniu jest powiązany ze stacją</item>
+        <item quantity="few">%d zapisane utwory na tym urządzeniu są powiązane ze stacją</item>
+        <item quantity="many">%d zapisanych utworów na tym urządzeniu jest powiązanych ze stacją</item>
+        <item quantity="other">%d saved tracks on this device go with the station</item>
+    </plurals>
+    <string name="sync_review_apply">Zastosuj</string>
+    <string name="station_sync_conflict">Zmienione tutaj i na Twoim koncie</string>
 </resources>
