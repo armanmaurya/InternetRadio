@@ -79,14 +79,16 @@ class AudioSpectrumAnalyzer(
         if (activeCount == fftSize) {
             for (i in 0 until fftSize) {
                 val target = bitReversedIndices[i]
-                real[target] = samples[sourceOffset + i] * hannWindow[i]
+                val sample = samples[sourceOffset + i].let { if (it.isFinite()) it else 0f }
+                real[target] = sample * hannWindow[i]
             }
         } else {
             val denom = (activeCount - 1).coerceAtLeast(1)
             for (i in 0 until activeCount) {
                 val window = (0.5 - 0.5 * cos(2.0 * PI * i / denom)).toFloat()
                 val target = bitReversedIndices[i]
-                real[target] = samples[sourceOffset + i] * window
+                val sample = samples[sourceOffset + i].let { if (it.isFinite()) it else 0f }
+                real[target] = sample * window
             }
         }
 
@@ -97,7 +99,8 @@ class AudioSpectrumAnalyzer(
         val scale = 4f / activeCount.toFloat()
         magnitudes[0] = 0f // Ignore DC offset
         for (bin in 1 until halfSize) {
-            magnitudes[bin] = hypot(real[bin], imag[bin]) * scale
+            val mag = hypot(real[bin], imag[bin]) * scale
+            magnitudes[bin] = if (mag.isFinite()) mag else 0f
         }
 
         mapBinsToLogBands(sampleRate = frame.sampleRate, outBands = outBands)
@@ -166,7 +169,8 @@ class AudioSpectrumAnalyzer(
             // Gentle brightness tilt compensates for typical 1/f spectral roll-off in music
             val brightnessTilt = 1f + 0.6f * (band.toFloat() / (bandCount - 1).coerceAtLeast(1))
             val db = 20f * log10(bandRms * brightnessTilt + EPSILON)
-            val normalized = ((db - noiseFloorDb) / dbSpan).coerceIn(0f, 1f)
+            val rawNormalized = (db - noiseFloorDb) / dbSpan
+            val normalized = if (rawNormalized.isFinite()) rawNormalized.coerceIn(0f, 1f) else 0f
             outBands[band] = normalized.pow(RESPONSE_GAMMA)
         }
     }

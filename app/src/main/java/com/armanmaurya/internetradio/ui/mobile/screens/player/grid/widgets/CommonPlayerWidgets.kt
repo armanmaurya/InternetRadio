@@ -812,16 +812,19 @@ class BarVisualizerWidget<T : Enum<T>, D>(
             .collectWhileAwake(initialValue = AudioSampleFrame.EMPTY)
         val isPlaying by remember(data) { isPlayingFlow(data) }
             .collectAsStateWithLifecycle(initialValue = false)
+        val onScreen = rememberOnScreenState()
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(onScreen.modifier)
                 .visualizerBackground(widget.setting(CommonWidgetSettings.showBackground)),
             contentAlignment = Alignment.Center
         ) {
             FloatingPillEqualizer(
                 audioFrame = audioFrame,
                 isPlaying = isPlaying,
+                isActive = onScreen.isVisible,
                 modifier = Modifier.fillMaxSize(),
                 style = widget.setting(CommonWidgetSettings.equalizerStyle),
                 orientation = widget.setting(CommonWidgetSettings.equalizerOrientation),

@@ -146,6 +146,36 @@ class AudioSampleProcessorTest {
         assertArrayEquals(floatArrayOf(-0.5f), captured.last().samples, 1e-5f)
     }
 
+    @Test
+    fun `pcm float sanitizes non-finite samples and resets window on reconfigure`() {
+        var nowNs = 0L
+        val captured = mutableListOf<AudioSampleFrame>()
+        val processor = AudioSampleProcessor(
+            isSampleCaptureActive = { true },
+            onFrameCaptured = captured::add,
+            windowSize = 4,
+            minEmitIntervalNs = 10_000_000L,
+            nanoTimeProvider = { nowNs }
+        )
+
+        processor.configure(AudioFormat(48_000, 1, C.ENCODING_PCM_FLOAT))
+        processor.flush(StreamMetadata(0L))
+        processor.queueInput(
+            pcmFloatBuffer(floatArrayOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0.5f))
+        )
+
+        assertEquals(1, captured.size)
+        assertArrayEquals(floatArrayOf(0f, 0f, 0f, 0.5f), captured.single().samples, 1e-5f)
+
+        // Reconfiguring to a new sample rate must discard samples from the old rate
+        processor.configure(AudioFormat(44_100, 1, C.ENCODING_PCM_FLOAT))
+        nowNs = 20_000_000L
+        processor.queueInput(pcmFloatBuffer(floatArrayOf(0.25f)))
+        assertEquals(2, captured.size)
+        assertEquals(44_100, captured.last().sampleRate)
+        assertArrayEquals(floatArrayOf(0.25f), captured.last().samples, 1e-5f)
+    }
+
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `AudioAmplitudeManager tracks active audioFrame subscribers and resets cleanly`() = runTest(UnconfinedTestDispatcher()) {

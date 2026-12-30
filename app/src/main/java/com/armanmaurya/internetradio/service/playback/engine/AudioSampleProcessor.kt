@@ -41,8 +41,10 @@ class AudioSampleProcessor(
         val isSupportedEncoding = inputAudioFormat.encoding == C.ENCODING_PCM_16BIT ||
             inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         if (!isSupportedEncoding || inputAudioFormat.sampleRate <= 0 || inputAudioFormat.channelCount <= 0) {
+            resetCaptureWindow()
             return AudioFormat.NOT_SET
         }
+        resetCaptureWindow()
         return inputAudioFormat
     }
 
@@ -102,19 +104,20 @@ class AudioSampleProcessor(
                 val sampleOffset = frameOffset + channel * bytesPerSample
                 val normalized = when (encoding) {
                     C.ENCODING_PCM_16BIT -> inputBuffer.getShort(sampleOffset).toFloat() / PCM_16_DIVISOR
-                    C.ENCODING_PCM_FLOAT -> inputBuffer.getFloat(sampleOffset)
+                    C.ENCODING_PCM_FLOAT -> inputBuffer.getFloat(sampleOffset).let { if (it.isFinite()) it else 0f }
                     else -> 0f
                 }
                 sum += normalized
             }
-            val monoSample = (sum / channelCount).coerceIn(-1f, 1f)
+            val rawMono = sum / channelCount
+            val monoSample = if (rawMono.isFinite()) rawMono.coerceIn(-1f, 1f) else 0f
             ringBuffer[ringWriteIndex] = monoSample
             ringWriteIndex = (ringWriteIndex + 1) % windowSize
             totalFramesWritten++
         }
 
         val nowNs = nanoTimeProvider()
-        if (!hasEmitted || nowNs - lastEmitNs >= minEmitIntervalNs) {
+        if (!hasEmitted || nowNs < lastEmitNs || nowNs - lastEmitNs >= minEmitIntervalNs) {
             hasEmitted = true
             lastEmitNs = nowNs
             sequence += 1L

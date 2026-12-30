@@ -83,6 +83,23 @@ class AudioSpectrumAnalyzerTest {
         assertTrue("Expected mid band peak to respond", bands.max() > 0.4f)
     }
 
+    @Test
+    fun `non-finite samples produce finite bounded bands`() {
+        val analyzer = AudioSpectrumAnalyzer()
+        val bands = FloatArray(10) { 0.9f }
+        val samples = sineWave(freqHz = 440f, sampleRate = 44_100, count = 1024)
+        samples[0] = Float.NaN
+        samples[10] = Float.POSITIVE_INFINITY
+        samples[20] = Float.NEGATIVE_INFINITY
+
+        analyzer.computeBands(
+            AudioSampleFrame(samples = samples, sampleRate = 44_100, channelCount = 2, sequence = 4L),
+            bands
+        )
+
+        bands.forEach { assertFalseNaNAndBounded(it) }
+    }
+
     private fun sineWave(freqHz: Float, sampleRate: Int, count: Int, amplitude: Float = 0.8f): FloatArray {
         return FloatArray(count) { i ->
             (amplitude * sin(2.0 * PI * freqHz * i / sampleRate)).toFloat()
