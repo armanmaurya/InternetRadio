@@ -762,4 +762,78 @@
     <string name="account_sync_synced">Sincronizado %1$s</string>
     <string name="account_sync_just_now">Sincronizado ahora mismo</string>
     <string name="account_sync_never">Aún no sincronizado</string>
+    <string name="account_cloud_support_note">Radio Cloud es gratis y está pensado para seguir siéndolo. Cada pequeña aportación ayuda a cubrir los costes del servidor, especialmente las suscripciones mensuales.</string>
+    <string name="account_sync_review">Esperando tu reseña</string>
+    <string name="account_sync_offline">Esperando una conexión</string>
+    <string name="account_sync_login_expired">Inicia sesión de nuevo para sincronizar</string>
+    <string name="account_sync_error">No se pudo sincronizar. Se volverá a intentar.</string>
+    <plurals name="account_sync_not_synced">
+        <item quantity="one">%d emisora no sincronizada</item>
+        <item quantity="many">%d emisoras no sincronizadas</item>
+        <item quantity="other">%d emisoras no sincronizadas</item>
+    </plurals>
+    <plurals name="account_sync_account_full">
+        <item quantity="one">%d emisora no sincronizada: tu cuenta está llena</item>
+        <item quantity="many">%d emisoras no sincronizadas: tu cuenta está llena</item>
+        <item quantity="other">%d emisoras no sincronizadas: tu cuenta está llena</item>
+    </plurals>
+    <plurals name="account_sync_songs_not_synced">
+        <item quantity="one">%d pista guardada sin sincronizar</item>
+        <item quantity="many">%d pistas guardadas sin sincronizar</item>
+        <item quantity="other">%d pistas guardadas sin sincronizar</item>
+    </plurals>
+    <plurals name="account_sync_songs_full">
+        <item quantity="one">%d pista guardada sin sincronizar: tu cuenta está llena</item>
+        <item quantity="many">%d pistas guardadas sin sincronizar: tu cuenta está llena</item>
+        <item quantity="other">%d pistas guardadas sin sincronizar: tu cuenta está llena</item>
+    </plurals>
+    <plurals name="account_sync_unsyncable">
+        <item quantity="one">%d emisora no se puede sincronizar</item>
+        <item quantity="many">%d emisoras no se pudieron sincronizar</item>
+        <item quantity="other">%d emisoras no se pudieron sincroniz</item>
+    </plurals>
+    <string name="account_sync_unsyncable_message">Su ID pertenece a una versión anterior de la aplicación. Al corregirlo, se le asignará uno nuevo; su historial, pistas guardadas y programaciones se conservarán.</string>
+    <string name="account_sync_fix">Corregir</string>
+    <string name="library_sync_offline">No tienes conexión. Se sincronizará cuando vuelvas a estar en línea.</string>
+    <string name="sync_review_title">Revisar cambios</string>
+    <string name="sync_review_message">Estas emisoras son diferentes en este dispositivo y en tu cuenta. Elige cuáles quieres conservar. No cambiará nada hasta que apliques los cambios.</string>
+    <plurals name="sync_review_stations">
+        <item quantity="one">%d emisora por revisar</item>
+        <item quantity="few">%d stacje do przejrzenia</item>
+        <item quantity="many">%d emisoras por revisar</item>
+        <item quantity="other">%d emisoras por revisar</item>
+    </plurals>
+    <string name="sync_review_waiting">Los cambios realizados en este dispositivo no se enviarán hasta que los revises.</string>
+    <string name="sync_review_open">Revisar</string>
+    <string name="sync_review_section_changed">Diferente en tu cuenta</string>
+    <string name="sync_review_section_removed">Eliminado en otro dispositivo</string>
+    <string name="sync_review_device">Este dispositivo</string>
+    <string name="sync_review_account">Cuenta</string>
+    <string name="sync_review_all">Para todos</string>
+    <string name="sync_review_keep">Mantener emisora</string>
+    <string name="sync_review_remove">Quitar</string>
+    <string name="sync_review_unsent">Este dispositivo tiene cambios que nunca llegaron a tu cuenta.</string>
+    <plurals name="sync_review_songs">
+        <item quantity="one">%d pista guardada en este dispositivo va con la emisora</item>
+        <item quantity="few">%d zapisane utwory na tym urządzeniu są powiązane ze stacją</item>
+        <item quantity="many">%d pistas guardadas en este dispositivo van con la emisora</item>
+        <item quantity="other">%d pistas guardadas en este dispositivo van con la emisora</item>
+    </plurals>
+    <string name="sync_review_apply">Aplicar</string>
+    <string name="station_sync_synced">Sincronizado con la cuenta</string>
+    <string name="station_sync_waiting">Esperando para sincronizar</string>
+    <string name="station_sync_conflict">Modificado aquí y en tu cuenta</string>
+    <string name="station_sync_account_full">No sincronizado: la cuenta está llena</string>
+    <string name="station_sync_refused">No sincronizado: el servidor lo rechazó</string>
+    <string name="station_sync_old_id">No sincronizado: corrígelo en la pantalla Cuenta</string>
+    <string name="library_remove_all">Quitar todas las emisoras</string>
+    <plurals name="library_remove_all_title">
+        <item quantity="one">¿Quitar %d emisora?</item>
+        <item quantity="many">¿Quitar %d emisoras?</item>
+        <item quantity="other">¿Quitar %d emisoras?</item>
+    </plurals>
+    <string name="library_remove_all_message">Sus programaciones también se cancelarán. Esta acción no se puede deshacer.</string>
+    <string name="library_remove_all_sync_message">¿Quieres quitarlas también de tu cuenta y de otros dispositivos, o solo de este dispositivo? Si las quitas de todas partes, también se eliminarán sus pistas guardadas. Si las quitas solo de este dispositivo, únicamente se desactivará la sincronización.</string>
+    <string name="library_remove_all_everywhere">Quitar de todas partes</string>
+    <string name="library_remove_all_device">Quitar solo de este dispositivo</string>
 </resources>
