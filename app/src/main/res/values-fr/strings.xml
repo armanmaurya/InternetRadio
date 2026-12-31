@@ -97,7 +97,7 @@
     <string name="home_tab_browse">Parcourir</string>
     <string name="home_tab_recent">Récents</string>
     <string name="home_tab_library">Favoris</string>
-    <string name="home_tab_recordings">Enreg.</string>
+    <string name="home_tab_recordings">Enregistrements</string>
     <string name="home_tab_schedules">Planning</string>
     <string name="home_filters_active">Filtres actifs</string>
     <string name="home_use_filters">Filtrer</string>
@@ -187,7 +187,7 @@
     <string name="import_field_station_name">Nom</string>
     <string name="import_field_tags">Tags</string>
     <string name="import_field_icon">Icône</string>
-    <string name="import_field_homepage">Site web</string>
+    <string name="import_field_homepage">Page d\'accueil</string>
     <string name="import_field_country">Pays</string>
     <string name="import_field_language">Langue</string>
     <string name="import_field_audio">Format audio</string>
@@ -283,7 +283,7 @@
     <string name="edit_station_cd_remove_language">Retirer la langue</string>
     <string name="edit_station_cd_remove_tag">Retirer le tag</string>
     <string name="edit_station_refresh_metadata">Actualiser les métadonnées</string>
-    <string name="player_buffering">Chargement…</string>
+    <string name="player_buffering">Mise en mémoire tampon</string>
     <string name="player_no_track_data">Aucune info sur le titre</string>
     <string name="player_label_tags">Tags</string>
     <string name="player_label_website">Site web</string>
